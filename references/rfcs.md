@@ -1,6 +1,6 @@
 # RFC 与协议资料
 
-查阅日期：2026-12-11。当前用于[第 2 章](../part01-fundamentals/02-network-models-and-encapsulation.md)与[第 3 章](../part01-fundamentals/03-ethernet-ip-tcp-udp-overview.md)。本索引记录实际使用范围和已核对的主要版本关系，不声称覆盖每份规范的全部后续更新及勘误。
+查阅日期：2026-12-11。当前用于第 2—6 章的协议概念和实验地址说明，章节顺序见[全书目录](../SUMMARY.md)。本索引记录实际使用范围和已核对的主要版本关系，不声称覆盖每份规范的全部后续更新及勘误。
 
 ## 协议规范
 
@@ -11,7 +11,13 @@
 | [RFC 2464：Transmission of IPv6 Packets over Ethernet Networks](https://www.rfc-editor.org/rfc/rfc2464.html) | IPv6 EtherType 和 Ethernet 承载关系 | 取代 RFC 1972；本次不使用其地址生成细节 |
 | [RFC 791：Internet Protocol](https://www.rfc-editor.org/rfc/rfc791.html) | IPv4 基本首部与长度、协议和转发字段 | 后续更新随 IPv4 专题继续核对 |
 | [RFC 8200：Internet Protocol, Version 6 (IPv6) Specification](https://www.rfc-editor.org/rfc/rfc8200.html) | IPv6 基本首部、扩展首部链与分片职责 | 取代 RFC 2460；后续更新随 IPv6 专题继续核对 |
-| [RFC 9293：Transmission Control Protocol (TCP)](https://www.rfc-editor.org/rfc/rfc9293.html) | TCP 字节流、可靠性、端口与基本首部 | 取代 RFC 793，并更新 RFC 1122 的部分 TCP 要求；完整更新清单见原文 |
+| [RFC 9293：Transmission Control Protocol (TCP)](https://www.rfc-editor.org/rfc/rfc9293.html) | TCP 字节流、基本首部、序号、握手、关闭与状态 | 取代 RFC 793，并更新 RFC 1122 的部分 TCP 要求；完整更新清单见原文 |
+| [RFC 5681：TCP Congestion Control](https://www.rfc-editor.org/rfc/rfc5681.html) | 第 4 章窗口约束、慢启动、拥塞避免与经典快速重传 | 取代 RFC 2581；不将经典 Reno 模型当作全部算法的共同实现 |
+| [RFC 6298：Computing TCP's Retransmission Timer](https://www.rfc-editor.org/rfc/rfc6298.html) | RTO 估计与超时退避 | 取代 RFC 2988；具体 Linux 定时器参数待源码核对 |
+| [RFC 2018：TCP Selective Acknowledgment Options](https://www.rfc-editor.org/rfc/rfc2018.html) | SACK 能力通告与不连续字节块确认 | 不代替累计 ACK，后续恢复算法按专题扩展 |
+| [RFC 7323：TCP Extensions for High Performance](https://www.rfc-editor.org/rfc/rfc7323.html) | 接收窗口扩大概念 | 取代 RFC 1323；本次不展开时间戳与 PAWS |
+| [RFC 8985：The RACK-TLP Loss Detection Algorithm for TCP](https://www.rfc-editor.org/rfc/rfc8985.html) | 说明现代丢失检测不只依赖三个重复 ACK | 仅作机制对照，不宣称已核对 Linux 6.1.194 的启用条件 |
+| [RFC 9438：CUBIC for Fast and Long-Distance Networks](https://www.rfc-editor.org/rfc/rfc9438.html) | CUBIC 与经典 Reno 模型的区分 | 取代 RFC 8312，更新 RFC 5681；不等同于特定内核逐项实现 |
 | [RFC 768：User Datagram Protocol](https://www.rfc-editor.org/rfc/rfc768.html) | UDP 数据报、固定首部与长度语义 | IPv6 相关要求需结合相应规范，本文仅作概览 |
 | [RFC 792：Internet Control Message Protocol](https://www.rfc-editor.org/rfc/rfc792.html) | ICMP Echo 首部及实验长度推导 | 仅用于 Echo 格式，其他要求与更新待 ICMP 专题核对 |
 | [RFC 5737：IPv4 Address Blocks Reserved for Documentation](https://www.rfc-editor.org/rfc/rfc5737.html) | 实验说明中的 `192.0.2.0/24` 示例网段 | 文档地址用途，不表示已经完成实验环境配置 |
