@@ -1,0 +1,20 @@
+# 编辑器与系统文件
+.DS_Store
+*.swp
+*.swo
+*~
+
+# 本地依赖与缓存
+.venv/
+__pycache__/
+*.py[cod]
+.cache/
+
+# 统一的临时输出目录；小型、可复用的素材另行明确纳入版本管理
+/build/
+/dist/
+/downloads/
+/vendor/
+/tmp/
+/labs/**/output/
+/examples/**/build/

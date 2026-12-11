@@ -1,0 +1,7 @@
+# 第 142 章 嵌入式路由器综合研发与性能稳定性验证
+
+> 状态：待编写（目录占位）。
+
+TODO：按用户指定的章节范围建立 V0.2 知识笔记。
+
+[全书目录](../SUMMARY.md) · [本篇说明](README.md) · [上一章](141-router-logging-and-hardware-software-debugging.md)

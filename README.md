@@ -1,0 +1,60 @@
+# 现代 Linux 网络
+
+**Modern Linux Networking**  
+基于 Linux 6.1.194 · 原理、源码、实验与路由器开发
+
+以 Markdown 与 Git 维护的 Linux 网络技术书籍和个人知识库，覆盖协议原理、Linux 实现、内核源码、可复现实验与嵌入式路由器研发。
+
+## 当前进度
+
+- 阶段：**V0.2 进行中**，采用 V0.1 规划的七篇、142 章目录。
+- 第 1—3 章已建立知识笔记初稿，其余 139 章为目录占位，后续按用户指定章节逐步编写。
+- 书稿进入 V0.2 不代表全部章节已完成；实验验证状态单独记录。
+
+## 阅读与编写入口
+
+- [全书目录](SUMMARY.md)
+- [第 1 章：Linux 网络全景与全书学习路线](part01-fundamentals/01-linux-network-overview.md)
+- [第 2 章：网络分层模型与数据包封装](part01-fundamentals/02-network-models-and-encapsulation.md)
+- [第 3 章：Ethernet、IP、TCP 与 UDP 协议概览](part01-fundamentals/03-ethernet-ip-tcp-udp-overview.md)
+- [全书编写主提示词](PROMPT.md)
+- [AI 协作规则](AGENTS.md)
+- [编写规范](docs/writing-guide.md)
+- [版本基线](docs/version-baseline.md)
+- [版本与修改记录](CHANGELOG.md)
+- [V0.1 目录规划记录](docs/planning/outline-v0.1.md)
+
+## 仓库结构
+
+| 路径 | 用途 |
+| --- | --- |
+| `part01-fundamentals/` | 网络基础与实验方法 |
+| `part02-layer2/` | 二层交换与链路组织 |
+| `part03-layer3/` | IP 网络与路由机制 |
+| `part04-linux-router/` | 软件路由器与网络服务 |
+| `part05-kernel-networking/` | 网络子系统与内核实现 |
+| `part06-advanced-networking/` | 代理、异地组网与高级数据平面 |
+| `part07-embedded-router/` | 嵌入式路由器研发与产品工程 |
+| `docs/` | 编写规范、技术基线与规划记录 |
+| `templates/` | 章节与实验模板 |
+| `appendices/` | 术语、命令与源码查询入口 |
+| `diagrams/` | 独立维护的可编辑图源 |
+| `labs/` | 实验说明、配置及专用脚本 |
+| `examples/` | 可复用示例程序 |
+| `scripts/` | 全书共用的维护工具 |
+| `references/` | RFC、官方文档与项目索引 |
+| `assets/` | 截图、插图及图源导出文件 |
+
+章节文件名采用“全书章号-英文主题名.md”，例如 `01-linux-network-overview.md`、`16-linux-bridge.md`；章号至少两位，第 100 章起使用三位。章号和阅读顺序由 `SUMMARY.md` 维护，不按篇重新编号。每篇的 `README.md` 说明篇章定位，不重复完整目录。
+
+## 本地检查
+
+需要 Python 3.9 或更新版本，无第三方依赖。在仓库根目录运行：
+
+```sh
+python3 scripts/check_book.py
+```
+
+检查章节编号、文件与目录的一致性、Markdown 相对链接目标及文本编码。外部链接、页面锚点、Mermaid 渲染和 Linux 实验不在此检查范围内。
+
+网络实验应在隔离 Linux 环境中运行。书稿可以在 macOS 等系统编辑，编辑环境与实验环境分别记录，见[版本基线](docs/version-baseline.md)。
