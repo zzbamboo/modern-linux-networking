@@ -24,6 +24,20 @@ TODO：在对应章节开始后继续登记 OpenWrt、FRRouting、代理与 VPN 
 | Wireshark [显示过滤器](https://www.wireshark.org/docs/wsug_html_chunked/ChWorkBuildDisplayFilterSection.html)、[TCP](https://www.wireshark.org/docs/dfref/t/tcp.html) 和 [IPv4](https://www.wireshark.org/docs/dfref/i/ip.html) 字段、[校验和说明](https://www.wireshark.org/docs/wsug_html_chunked/ChAdvChecksums.html) | 第 13 章双向及单向过滤、发送校验和卸载 |
 | iputils [ping(8)](https://man7.org/linux/man-pages/man8/ping.8.html)、procps [sysctl(8)](https://man7.org/linux/man-pages/man8/sysctl.8.html) | iputils 页面标注 20250605。Echo 请求次数、超时与 TTL，实验节点 IPv4 转发参数读写 |
 
+## 第 15—23 章二层配置与实验工具
+
+2026-12-14 复核上列 iproute2 `v6.1.0` 发行包的 SHA-256 与留存清单一致，按该版本核对下列参数和显示逻辑。工具未在实验机运行。
+
+| 资料 | 使用范围 |
+| --- | --- |
+| [bridge(8)](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/bridge.8?h=v6.1.0)、[ip-link(8)](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-link.8.in?h=v6.1.0)、[ip-maddress(8)](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-maddress.8?h=v6.1.0) | 设备关系、端口属性、FDB/MDB、VLAN 成员、协议组与链路层组地址的区别 |
+| [`bridge.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/bridge/bridge.c?h=v6.1.0)、[`link.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/bridge/link.c?h=v6.1.0)、[`monitor.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/bridge/monitor.c?h=v6.1.0) | 可用子命令、命名空间切换、端口状态和事件监控。该版本的命令表未提供 `bridge mst` |
+| [`fdb.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/bridge/fdb.c?h=v6.1.0)、[`mdb.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/bridge/mdb.c?h=v6.1.0)、[`vlan.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/bridge/vlan.c?h=v6.1.0) | FDB 操作主体和默认类型、时间字段显示、VID 筛选及端口标志 |
+| [`iplink_bridge.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/ip/iplink_bridge.c?h=v6.1.0)、[`iplink_vlan.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/ip/iplink_vlan.c?h=v6.1.0)、[`iplink_bond.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/ip/iplink_bond.c?h=v6.1.0) | 桥过滤与侦听、标签协议、绑定模式和监测选项 |
+| [Python 3.9 Socket](https://docs.python.org/3.9/library/socket.html)、[tcpdump(8)](https://man7.org/linux/man-pages/man8/tcpdump.8.html)、[ping(8)](https://man7.org/linux/man-pages/man8/ping.8.html) | [二层实验](../labs/vlan-aware-bridge/README.md)的 IPv4 组播请求、抓包参数与 Echo 对照。Python 文档标注 3.9.25，系统接口另见[内核资料](kernel.md) |
+
+命名空间、Veth 和定点清除邻居项沿用第 7—14 章资料中的 `ip-netns(8)`、`link_veth.c` 和 `ip-neighbour(8)`。
+
 ## 第 29—31 章路由工具
 
 2026-12-14 核对以下发行包的 SHA-256、版本字段及列出的源码或手册。版本固定用于阅读，实验机上的实际版本待记录。

@@ -6,7 +6,9 @@
 
 ### 2026-12-14
 
-- 完成第一篇第 7—14 章 V0.2 初稿，补齐网络配置、命名空间、虚拟设备、Socket 与事件驱动 I/O、Netlink、抓包和数据包路径。第一篇 14 章均有初稿，全书共 17 章初稿、125 章占位。
+- 完成[第二篇](part02-layer2/README.md)第 15—23 章 V0.2 初稿，覆盖以太网与网桥、FDB、VLAN 与 QinQ、生成树、组播侦听、链路聚合和故障排查。全书共 26 章初稿、116 章占位。
+- 按 Linux `v6.1.194` 和 iproute2 `v6.1.0` 发布包核对相关入口，补充协议与项目索引。新增[二层交换与 VLAN 隔离实验](labs/vlan-aware-bridge/README.md)及章内叠加接口、主备选择步骤，Linux 实验均未运行。
+- 完成第一篇第 7—14 章 V0.2 初稿，补齐网络配置、命名空间、虚拟设备、Socket 与事件驱动 I/O、Netlink、抓包和数据包路径。第一篇 14 章均有初稿，当时全书共 17 章初稿、125 章占位。
 - 按 Linux `v6.1.194` 和 iproute2 `v6.1.0` 发布包核对相关入口。扩展[基础网络隔离实验](labs/network-basics/README.md)的地址变更与通知观察，新增[IPv4 本地交付与单跳转发实验](labs/ipv4-forwarding/README.md)。Linux 实验均未运行。
 - 完成第 29—31 章 V0.2 初稿，覆盖 IPv4 路由模型、最长前缀匹配、下一跳和 `fwmark` 策略选表。此时全书有 9 章初稿、133 章占位。
 - 新增[IPv4 路由查找实验](labs/routing-lookup/README.md)，尚未在 Linux 中运行。按 Linux 6.1.194、iproute2 6.1.0 和 nftables 1.0.6 发布包核对相关条目，补充资料索引。网站构建排除 Git 已忽略的 `downloads/`。

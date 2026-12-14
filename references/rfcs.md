@@ -1,6 +1,6 @@
 # RFC 与协议资料
 
-第 2—6 章资料于 2026-12-11 查阅。2026-12-14 补查第 7—14 章的实验地址、ICMP Echo 和 TTL，以及第 29—31 章的路由概念和实验地址。章节顺序见[全书目录](../SUMMARY.md)。本索引记录实际使用范围和已核对的主要版本关系，不声称覆盖每份规范的全部后续更新及勘误。
+第 2—6 章资料于 2026-12-11 查阅。2026-12-14 补查第 7—14 章的实验地址、ICMP Echo 和 TTL，第 15—23 章的二层协议与组播资料，以及第 29—31 章的路由概念和实验地址。章节顺序见[全书目录](../SUMMARY.md)。本索引记录实际使用范围和已核对的主要版本关系，不声称覆盖每份规范的全部后续更新及勘误。
 
 ## 协议规范
 
@@ -24,6 +24,20 @@
 | [RFC 1812 第 5.2.4.3 节](https://www.rfc-editor.org/rfc/rfc1812.html#section-5.2.4.3) | IPv4 路由器的 FIB、下一跳选择与最长匹配 | 第 29、30 章的协议模型。Linux 的具体规则和度量另查内核与工具手册 |
 | [RFC 8349 第 5.2 节](https://www.rfc-editor.org/rfc/rfc8349.html#section-5.2) | 第 29 章 RIB 的概念与控制平面职责 | 只引用路由管理模型，不据此推断 Linux 内部数据结构 |
 | [RFC 5737：IPv4 Address Blocks Reserved for Documentation](https://www.rfc-editor.org/rfc/rfc5737.html) | 实验示例网段 `192.0.2.0/24`、`198.51.100.0/24` 和 `203.0.113.0/24` | 文档地址用途，不表示已经完成实验环境配置 |
+
+## 第二篇的以太网、桥接与组播资料
+
+IEEE 链接为工作组项目说明。协议目标、厂商的技术示例和 Linux `v6.1.194` 实现分别核对。ARP、帧长与组播映射还参考上表的 RFC 894、RFC 2464 以及下表的 Wireshark Ethernet。
+
+| 资料 | 使用范围 |
+| --- | --- |
+| [RFC 9542](https://www.rfc-editor.org/rfc/rfc9542.html)、[RFC 826](https://www.rfc-editor.org/rfc/rfc826.html) | MAC 首字节中的组地址位与通用/本地位，Ethernet/IPv4 ARP 的格式与广播查询、直接应答 |
+| [IEEE 802.1Q-2022](https://1.ieee802.org/maintenance/p802-1q-rev/)、[802.1ad](https://www.ieee802.org/1/pages/802.1ad.html)、[RFC 7133](https://www.rfc-editor.org/rfc/rfc7133.html) | 网桥与 VLAN、提供商桥接、客户与服务标签的排列和协议编号 |
+| IEEE [802.1w](https://www.ieee802.org/1/pages/802.1w.html)、[802.1s](https://www.ieee802.org/1/pages/802.1s.html) | 快速重配置和多生成树的设计目标，作为历史项目说明使用 |
+| Cisco [RSTP](https://www.cisco.com/c/en/us/support/docs/lan-switching/spanning-tree-protocol/24062-146.html)、[MSTP](https://www.cisco.com/c/en/us/support/docs/lan-switching/spanning-tree-protocol/24248-147.html) | 在线技术说明，未固定产品版本。用于端口角色、提议与同意握手、区域配置与 VLAN 映射示例 |
+| [RFC 1112](https://www.rfc-editor.org/rfc/rfc1112.html)、[RFC 4541](https://www.rfc-editor.org/rfc/rfc4541.html) | IPv4 组播到 Ethernet 的地址映射，IGMP/MLD 侦听、路由器端口与控制报文处理建议。RFC 4541 为信息性文档 |
+| [RFC 9776](https://www.rfc-editor.org/rfc/rfc9776.html)、[RFC 9777](https://www.rfc-editor.org/rfc/rfc9777.html) | IGMPv3 和 MLDv2 的查询、报告与源过滤语义。两份规范分别取代 RFC 3376、RFC 3810 |
+| [IEEE 802.1AX-2020](https://1.ieee802.org/tsn/802-1ax-rev/) | 链路聚合组与逻辑链路的关系。Linux 模式名和参数见[Bonding 资料](kernel.md) |
 
 ## 模型、协议编号与抓包说明
 
