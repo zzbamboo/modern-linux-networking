@@ -1,11 +1,13 @@
 # IPv4 路由查找实验
 
 > 状态：步骤已编写，未验证。
-> 对应章节：[第 29 章](../../part03-layer3/29-linux-routing-model-and-fib.md)、[第 30 章](../../part03-layer3/30-longest-prefix-match-and-nexthops.md)、[第 31 章](../../part03-layer3/31-policy-routing-and-fwmark.md)。
+> 对应章节：[第 29 章](../../part03-layer3/29-linux-routing-model-and-fib.md)、[第 30 章](../../part03-layer3/30-longest-prefix-match-and-nexthops.md)、[第 31 章](../../part03-layer3/31-policy-routing-and-fwmark.md)、[第 32 章](../../part03-layer3/32-ecmp-and-path-symmetry.md)。
 
 ## 目标
 
 固定目的地址 `203.0.113.70`，依次改变路由的前缀、同前缀的度量值和查找时的标记。每次先预测出口，再用 `ip route get fibmatch` 确认命中的前缀。全部操作只验证路由查找，网关没有真实对端。
+
+步骤 D 另用 `203.0.113.200` 对比多路径散列策略。它需要 `CONFIG_IP_ROUTE_MULTIPATH`、`sysctl` 和可写的实验命名空间参数。缺少相应参数或工具时跳过，A—C 的条件不变。
 
 ## 环境与前置条件
 
@@ -83,6 +85,24 @@ ip4 route get 192.0.2.2 mark 0x1
 ip4 route add throw 203.0.113.70/32 table 100
 ip4 route get fibmatch 203.0.113.70 mark 0x1
 ip4 route get fibmatch 203.0.113.71 mark 0x1
+
+echo 'D  固定地址对，只改变 TCP 源端口'
+if command -v sysctl >/dev/null &&
+    ip netns exec "$ns" test -w /proc/sys/net/ipv4/fib_multipath_hash_policy; then
+    ip4 route add 203.0.113.192/27 \
+        nexthop via 192.0.2.1 dev wan0 weight 1 \
+        nexthop via 198.51.100.1 dev wan1 weight 1
+    ip4 route show 203.0.113.192/27
+    for policy in 0 1; do
+        ip netns exec "$ns" sysctl -w "net.ipv4.fib_multipath_hash_policy=$policy"
+        for port in 41000 41000 41001 41002 41003 41004 41005 41006 41007; do
+            printf 'sport=%s\n' "$port"
+            ip4 route get 203.0.113.200 from 192.0.2.2 ipproto tcp sport "$port" dport 443
+        done
+    done
+else
+    echo '缺少多路径参数、写权限或 sysctl，跳过 D'
+fi
 ROUTES
 ```
 
@@ -99,6 +119,8 @@ ROUTES
 | C | 表 100 增加默认路由 | `0x1`、`0x101` 选表 100 的默认路由走 `wan1`。`0x0`、`0x2` 仍走 `wan0` |
 | C | `192.0.2.2` 带 `0x1` | 更早的 `local` 规则已经给出本地交付结果 |
 | C | 加入 `throw` 后，同带 `0x1` | `.70` 回到 `main` 的 `/26`，相邻的 `.71` 仍走表 100 的默认路由 |
+| D | 不带标记，`.200` 命中新加的 `/27` | `show` 展示两个下一跳，普通 `get` 给出一次选择。两种策略下各自重复 `41000` 应选到相同出口 |
+| D | 同一策略下改变 `sport` | 策略 0 下出口应保持一致。策略 1 会考虑端口，可能选到不同出口，不要求小样本均分 |
 
 若结果不符，先对照 A、C 的规则顺序，再看两张表中覆盖目标的前缀。若添加网关失败，检查地址、接口状态和网关所在的直连前缀。命令报错时本次执行会停止，修正环境后从头重跑。
 
@@ -113,6 +135,7 @@ ROUTES
 ## 参考资料
 
 - iproute2 `v6.1.0` 的 [ip-route(8)](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-route.8.in?h=v6.1.0) 与 [ip-rule(8)](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-rule.8?h=v6.1.0)。
+- Linux `v6.1.194` 的[IP 参数说明](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/Documentation/networking/ip-sysctl.rst?h=v6.1.194)，参见 IPv4 的 `fib_multipath_hash_policy`。
 - [ip-netns(8)](https://man7.org/linux/man-pages/man8/ip-netns.8.html)、[ip-link(8)](https://man7.org/linux/man-pages/man8/ip-link.8.html)与 [ip-address(8)](https://man7.org/linux/man-pages/man8/ip-address.8.html) 的在线手册。
 
 [实验索引](../README.md) · [版本基线](../../docs/version-baseline.md)

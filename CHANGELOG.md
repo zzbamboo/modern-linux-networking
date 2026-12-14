@@ -6,7 +6,9 @@
 
 ### 2026-12-14
 
-- 完成[第二篇](part02-layer2/README.md)第 15—23 章 V0.2 初稿，覆盖以太网与网桥、FDB、VLAN 与 QinQ、生成树、组播侦听、链路聚合和故障排查。全书共 26 章初稿、116 章占位。
+- 补齐[第三篇](part03-layer3/README.md)第 24—28、32—36 章 V0.2 初稿，补充第 29—31 章的转发对照与 VRF 规则说明。前三篇第 1—36 章均有初稿，余下 106 章为目录占位。
+- 核对 Linux `v6.1.194` 与 iproute2 `v6.1.0` 发布包并更新资料索引。新增[双栈转发与故障定位实验](labs/dual-stack-routing/README.md)，扩展[IPv4 路由查找实验](labs/routing-lookup/README.md)的 ECMP 对照，补充 VRF、源地址选择与组播查询。Linux 实验均未运行。
+- 完成[第二篇](part02-layer2/README.md)第 15—23 章 V0.2 初稿，覆盖以太网与网桥、FDB、VLAN 与 QinQ、生成树、组播侦听、链路聚合和故障排查。当时全书共 26 章初稿、116 章占位。
 - 按 Linux `v6.1.194` 和 iproute2 `v6.1.0` 发布包核对相关入口，补充协议与项目索引。新增[二层交换与 VLAN 隔离实验](labs/vlan-aware-bridge/README.md)及章内叠加接口、主备选择步骤，Linux 实验均未运行。
 - 完成第一篇第 7—14 章 V0.2 初稿，补齐网络配置、命名空间、虚拟设备、Socket 与事件驱动 I/O、Netlink、抓包和数据包路径。第一篇 14 章均有初稿，当时全书共 17 章初稿、125 章占位。
 - 按 Linux `v6.1.194` 和 iproute2 `v6.1.0` 发布包核对相关入口。扩展[基础网络隔离实验](labs/network-basics/README.md)的地址变更与通知观察，新增[IPv4 本地交付与单跳转发实验](labs/ipv4-forwarding/README.md)。Linux 实验均未运行。

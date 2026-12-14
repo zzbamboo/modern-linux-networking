@@ -11,10 +11,13 @@
 | [基础网络隔离实验](network-basics/README.md) | 第 4—9、11—13 章共用。观察双命名空间直连、TCP 连接与半关闭、Veth 状态、地址及路由变更通知 |
 | [IPv4 本地交付与单跳转发实验](ipv4-forwarding/README.md) | 第 13、14 章。用三节点拓扑对照路由器本地应答与转发，比较双侧 MAC、IP 地址和 TTL |
 | [二层交换与 VLAN 隔离实验](vlan-aware-bridge/README.md) | 第 15—21、23 章共用。对照接入口与干道口、FDB 与邻居表，验证 VLAN 隔离，复现未知单播和 PVID 故障，可选观察 IGMP/MDB 与经典 STP |
-| [IPv4 路由查找实验](routing-lookup/README.md) | 第 29—31 章共用。用两个 Dummy 接口观察本地交付、最长前缀、同前缀度量、标记选表和 `throw` 回退 |
+| [IPv4 路由查找实验](routing-lookup/README.md) | 第 29—32 章共用。用两个 Dummy 接口观察本地交付、最长前缀、同前缀度量、标记选表和 `throw` 回退，可选比较两种 ECMP 散列策略 |
+| [双栈转发与故障定位实验](dual-stack-routing/README.md) | 第 24—30、34、36 章。复用 IPv4 单跳拓扑，加入 IPv6，对照邻居解析、正常转发、跳数耗尽、回程缺路及 MTU 边界 |
 
 第 1—3 章的基础观察命令和小型抓包示例，以及[第 9 章的 Dummy 与回环对照](../part01-fundamentals/09-veth-dummy-loopback.md)、[第 10 章的 TUN/TAP 生命周期](../part01-fundamentals/10-tun-tap.md)和[第 11 章的 epoll 就绪实验](../part01-fundamentals/11-socket-programming-and-event-driven-io.md)保留在对应章节，均未实际运行。
 
 第二篇的[第 18 章](../part02-layer2/18-vlan-and-qinq.md)在共用实验中补充双层 VLAN 接口检查。[第 22 章](../part02-layer2/22-bonding-and-lacp.md)单独用两对 Veth 观察 Bonding 主备选择。两项均未验证。
+
+第三篇的[第 33 章](../part03-layer3/33-vrf.md)在临时命名空间中对比两个 VRF 的重叠前缀。[第 34 章](../part03-layer3/34-ipv6-ra-slaac-and-address-selection.md)在双栈实验中改变 IPv6 地址的首选寿命。[第 35 章](../part03-layer3/35-ip-multicast-routing.md)在二层实验的加组步骤中补查组播路由缓存。三项均未验证。
 
 实验只在自有或授权的隔离 Linux 环境运行，文档维护脚本不会执行这些实验。

@@ -38,6 +38,18 @@ TODO：在对应章节开始后继续登记 OpenWrt、FRRouting、代理与 VPN 
 
 命名空间、Veth 和定点清除邻居项沿用第 7—14 章资料中的 `ip-netns(8)`、`link_veth.c` 和 `ip-neighbour(8)`。
 
+## 第 24—28、32—36 章双栈与多路径工具
+
+2026-12-14 复核 iproute2 `v6.1.0` 发布包的 SHA-256 与留存清单一致。沿用前述命名空间、Veth、抓包、sysctl 和 Python 加组资料。下面的版本用于查阅，未运行 Linux 命令。
+
+| 资料 | 使用范围 |
+| --- | --- |
+| [ip-address(8)](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-address.8.in?h=v6.1.0)、[ip-neighbour(8)](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-neighbour.8?h=v6.1.0)、[ip-monitor(8)](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-monitor.8?h=v6.1.0) | IPv6 地址状态、有效与首选寿命、动态邻居状态、按目标和设备清除、事件监听 |
+| [ip-route(8)](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-route.8.in?h=v6.1.0)、[`ip/iproute.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/ip/iproute.c?h=v6.1.0) | 路由内多个下一跳与权重，查询中的入接口、源地址、VRF、协议与端口 |
+| [ip-link(8)](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-link.8.in?h=v6.1.0)、[`ip/iplink_vrf.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/ip/iplink_vrf.c?h=v6.1.0) | VRF 设备创建与表号属性、成员接口关系、MTU 设置 |
+| [ip-maddress(8)](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-maddress.8?h=v6.1.0)、[ip-mroute(8)](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-mroute.8?h=v6.1.0)、[`ip/ipmroute.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/ip/ipmroute.c?h=v6.1.0) | 链路层组地址管理、IPv4 和 IPv6 组播路由缓存列举 |
+| iputils [ping(8)](https://man7.org/linux/man-pages/man8/ping.8.html)，在线手册标注 20250605，Tag `20250605` 的 [ping6_common.c](https://raw.githubusercontent.com/iputils/iputils/20250605/ping/ping6_common.c) | 双栈探测的地址族、跳数、Echo 数据长度与 `-M do` 的路径 MTU 检查。源码核对 `IPV6_UNICAST_HOPS` 和 `IPV6_MTU_DISCOVER` 的设置，实验安装版本待记录 |
+
 ## 第 29—31 章路由工具
 
 2026-12-14 核对以下发行包的 SHA-256、版本字段及列出的源码或手册。版本固定用于阅读，实验机上的实际版本待记录。

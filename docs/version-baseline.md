@@ -6,7 +6,7 @@
 
 | 对象 | 当前记录 | 状态与适用范围 |
 | --- | --- | --- |
-| 书稿 | V0.2 进行中 | 第 1—23 章及第 29—31 章共 26 章初稿，其余 116 章待编写 |
+| 书稿 | V0.2 进行中 | 前三篇第 1—36 章已有初稿，其余 106 章待编写 |
 | Linux 内核版本 | **6.1.194** | 2026-12-11 按用户要求固定为全书最终基线 |
 | 源码仓库 | `https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git` | Linux 稳定树，6.1.y 系列 |
 | Git Tag | `v6.1.194` | 固定补丁版本，不跟随稳定分支 HEAD |
@@ -15,12 +15,14 @@
 | 第 4、6 章源码索引 | 稳定树 Tag `v6.1.194` | 在线文件访问未成功，仅登记待核对入口；未据此分析调用关系、成员布局或默认行为 |
 | 第 7—14 章源码索引 | 稳定树 Tag `v6.1.194` | 2026-12-14 按发布包核对 IPv4 配址、命名空间、虚拟设备、Socket 与 epoll、Netlink、包套接字及普通 IPv4 本地收发和转发。具体入口见[内核资料](../references/kernel.md) |
 | 第 15—23 章源码索引 | 稳定树 Tag `v6.1.194` | 2026-12-14 按发布包核对以太网、桥端口与 FDB、VLAN、经典 STP、MST 实例状态、组播侦听和 Bonding，范围见[内核资料](../references/kernel.md) |
+| 第 24—28、32—36 章源码索引 | 稳定树 Tag `v6.1.194` | 2026-12-14 按发布包核对双栈收发、邻居、差错、分片与 MSS、IPv4 多路径、VRF、RA 接收与地址选择、组播成员及转发入口。见[内核资料](../references/kernel.md) |
 | 第 29—31 章源码索引 | 稳定树 Tag `v6.1.194` | 2026-12-14 核对 IPv4 地址路由、查表、网关校验、策略规则与标记相关代码，范围见[内核资料](../references/kernel.md) |
 | 内核官方文档 | `docs.kernel.org/6.1/` | 6.1 系列辅助资料，不等同于 6.1.194 的逐项实现依据 |
 | Linux man-pages | 第 1—6 章原记录为 6.19，第 7—14 章本次查阅页面标注 6.20 | 用于用户空间接口语义，版本独立于内核。各次查阅范围见[系统接口资料](../references/kernel.md) |
 | 第 4—6 章工具资料 | iproute2、ethtool 在线手册 | ip-link、ip-address、ip-netns、ss 与 ethtool 的实际安装版本待记录 |
 | 第 7—14 章工具资料 | iproute2 `v6.1.0`，iputils 在线手册标注 20250605 | 2026-12-14 核对 iproute2 发行包、命令手册和源码，另查 tcpdump、libpcap、Wireshark、ethtool 与 sysctl 在线资料。实验安装版本待记录 |
 | 第 15—23 章协议与工具资料 | IEEE 802.1Q-2022、802.1AX-2020 项目说明，iproute2 `v6.1.0`，Linux man-pages 6.20 | 2026-12-14 查阅[协议资料](../references/rfcs.md)，核对[工具手册和源码](../references/projects.md)。Python Socket 沿用 3.9 系列文档，实际安装版本待记录 |
+| 第 24—28、32—36 章协议与工具资料 | iproute2 `v6.1.0`、iputils `20250605` 的手册与 IPv6 探测源码 | 2026-12-14 查阅[协议资料](../references/rfcs.md)并核对[项目资料](../references/projects.md)。tcpdump、sysctl 沿用在线资料，实际工具版本待记录 |
 | 第 29—31 章工具资料 | iproute2 `v6.1.0`、nftables `v1.0.6` | 2026-12-14 按[发行包源码与手册](../references/projects.md)核对参数和标记语义。未编译或运行工具 |
 | tcpdump 与 iputils | 在线手册；实验安装版本待记录 | 第 2、3 章抓包及 Echo 观察参考，尚未运行 |
 | Python Socket 与 select 文档 | 3.9 系列在线文档，查阅时页面标注 3.9.25 | 第 3 章 UDP、基础网络隔离实验的 TCP 示例、第 11 章 `socketpair()` 与 `epoll`、第 21 章 IPv4 组播加入。Linux 实验中的 Python 版本待记录 |
@@ -35,7 +37,9 @@
 | [IPv4 本地交付与单跳转发实验](../labs/ipv4-forwarding/README.md) | `labs/ipv4-forwarding/`，未验证 | 三个网络命名空间、两对 Veth，在中间节点比较本地应答和转发请求的双侧抓包 |
 | [二层交换与 VLAN 隔离实验](../labs/vlan-aware-bridge/README.md) | `labs/vlan-aware-bridge/`，未验证 | 第 15—21、23 章。四个命名空间，两组 VLAN，比较 FDB 学习、未知单播泛洪、入口 PVID 故障、组播成员和 STP 状态 |
 | 第二篇章内实验 | 第 18、22 章，未验证 | 在共用拓扑检查 VLAN 接口叠加，另用独立命名空间观察 Bonding 主备切换。未验证 QinQ 端到端传输或 LACP 协商 |
-| [IPv4 路由查找实验](../labs/routing-lookup/README.md) | `labs/routing-lookup/`，未验证 | 单命名空间、两个 Dummy 接口，比较表内选择、标记选表与回退 |
+| [IPv4 路由查找实验](../labs/routing-lookup/README.md) | `labs/routing-lookup/`，未验证 | 单命名空间、两个 Dummy 接口，比较表内选择、标记选表与回退，可选对照 ECMP 散列输入 |
+| [双栈转发与故障定位实验](../labs/dual-stack-routing/README.md) | `labs/dual-stack-routing/`，未验证 | 复用 IPv4 单跳拓扑，比较邻居解析、双栈转发、跳数耗尽、IPv6 回程缺路与 1400 字节出口 MTU |
+| 第三篇章内实验 | 第 33—35 章，未验证 | VRF 重叠前缀、静态 IPv6 地址首选寿命、加组与组播路由缓存对照。未验证 RA 收发、SLAAC 或跨网段组播转发 |
 
 主线 `v6.1`、稳定树 `v6.1.194` 与厂商定制内核分别记录；其他版本的代码仅作对照，并注明与最终基线的差异。固定版本不代表已经完成源码分析或实验验证。
 

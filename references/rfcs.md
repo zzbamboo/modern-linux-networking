@@ -1,6 +1,6 @@
 # RFC 与协议资料
 
-第 2—6 章资料于 2026-12-11 查阅。2026-12-14 补查第 7—14 章的实验地址、ICMP Echo 和 TTL，第 15—23 章的二层协议与组播资料，以及第 29—31 章的路由概念和实验地址。章节顺序见[全书目录](../SUMMARY.md)。本索引记录实际使用范围和已核对的主要版本关系，不声称覆盖每份规范的全部后续更新及勘误。
+第 2—6 章资料于 2026-12-11 查阅。2026-12-14 补查第 7—14 章的实验地址、ICMP Echo 和 TTL，第 15—23 章的二层协议与组播资料，以及第 24—36 章的双栈、路由与实验资料。章节顺序见[全书目录](../SUMMARY.md)。本索引记录实际使用范围和已核对的主要版本关系，不声称覆盖每份规范的全部后续更新及勘误。
 
 ## 协议规范
 
@@ -19,7 +19,7 @@
 | [RFC 8985：The RACK-TLP Loss Detection Algorithm for TCP](https://www.rfc-editor.org/rfc/rfc8985.html) | 说明现代丢失检测不只依赖三个重复 ACK | 仅作机制对照，不宣称已核对 Linux 6.1.194 的启用条件 |
 | [RFC 9438：CUBIC for Fast and Long-Distance Networks](https://www.rfc-editor.org/rfc/rfc9438.html) | CUBIC 与经典 Reno 模型的区分 | 取代 RFC 8312，更新 RFC 5681；不等同于特定内核逐项实现 |
 | [RFC 768：User Datagram Protocol](https://www.rfc-editor.org/rfc/rfc768.html) | UDP 数据报、固定首部与长度语义 | IPv6 相关要求需结合相应规范，本文仅作概览 |
-| [RFC 792：Internet Control Message Protocol](https://www.rfc-editor.org/rfc/rfc792.html) | ICMP Echo 首部、实验长度推导与第 14 章标识符和序号对照 | 仅用于 Echo 格式，其他要求与更新待 ICMP 专题核对 |
+| [RFC 792：Internet Control Message Protocol](https://www.rfc-editor.org/rfc/rfc792.html) | ICMP Echo 首部、标识符与序号、目的不可达和超时消息 | 第 27、28 章结合 RFC 1812、RFC 1191 阅读差错内容与下一跳 MTU |
 | [RFC 1812 第 5.3.1 节](https://www.rfc-editor.org/rfc/rfc1812.html#section-5.3.1) | 第 14 章普通 IPv4 单播转发的 TTL 要求 | 转发时至少减 1，实验的具体递减量另按 Linux `v6.1.194` 核对 |
 | [RFC 1812 第 5.2.4.3 节](https://www.rfc-editor.org/rfc/rfc1812.html#section-5.2.4.3) | IPv4 路由器的 FIB、下一跳选择与最长匹配 | 第 29、30 章的协议模型。Linux 的具体规则和度量另查内核与工具手册 |
 | [RFC 8349 第 5.2 节](https://www.rfc-editor.org/rfc/rfc8349.html#section-5.2) | 第 29 章 RIB 的概念与控制平面职责 | 只引用路由管理模型，不据此推断 Linux 内部数据结构 |
@@ -38,6 +38,22 @@ IEEE 链接为工作组项目说明。协议目标、厂商的技术示例和 Li
 | [RFC 1112](https://www.rfc-editor.org/rfc/rfc1112.html)、[RFC 4541](https://www.rfc-editor.org/rfc/rfc4541.html) | IPv4 组播到 Ethernet 的地址映射，IGMP/MLD 侦听、路由器端口与控制报文处理建议。RFC 4541 为信息性文档 |
 | [RFC 9776](https://www.rfc-editor.org/rfc/rfc9776.html)、[RFC 9777](https://www.rfc-editor.org/rfc/rfc9777.html) | IGMPv3 和 MLDv2 的查询、报告与源过滤语义。两份规范分别取代 RFC 3376、RFC 3810 |
 | [IEEE 802.1AX-2020](https://1.ieee802.org/tsn/802-1ax-rev/) | 链路聚合组与逻辑链路的关系。Linux 模式名和参数见[Bonding 资料](kernel.md) |
+
+## 第三篇的双栈协议与路由
+
+下表按第三篇实际用到的机制归类。第 29—31 章的路由模型与地址块另见上表的 RFC 1812、RFC 8349 和 RFC 5737。
+
+| 资料 | 使用范围 |
+| --- | --- |
+| [RFC 791](https://www.rfc-editor.org/rfc/rfc791.html)、[RFC 4632](https://www.rfc-editor.org/rfc/rfc4632.html)、[RFC 3021](https://www.rfc-editor.org/rfc/rfc3021.html)、[RFC 1918](https://www.rfc-editor.org/rfc/rfc1918.html) | IPv4 首部长度、分片、前缀表示、点到点 `/31` 与私有地址范围 |
+| [RFC 4291](https://www.rfc-editor.org/rfc/rfc4291.html)、[RFC 4007](https://www.rfc-editor.org/rfc/rfc4007.html)、[RFC 4193](https://www.rfc-editor.org/rfc/rfc4193.html)、[RFC 3849](https://www.rfc-editor.org/rfc/rfc3849.html) | IPv6 地址类别、链路本地区域标识、唯一本地地址与 `2001:db8::/32` 文档前缀 |
+| [RFC 8200](https://www.rfc-editor.org/rfc/rfc8200.html)、[RFC 9673](https://www.rfc-editor.org/rfc/rfc9673.html) | IPv6 基本首部、扩展首部、跳数、分片与逐跳选项处理。后者更新逐跳选项的处理要求，不据此推定内核实现 |
+| [RFC 826](https://www.rfc-editor.org/rfc/rfc826.html)、[RFC 5227](https://www.rfc-editor.org/rfc/rfc5227.html)、[RFC 2464 第 7 节](https://www.rfc-editor.org/rfc/rfc2464.html#section-7)、[RFC 4861](https://www.rfc-editor.org/rfc/rfc4861.html) | ARP 请求与冲突探测、IPv6 组播到以太网映射、地址解析、邻居可达性与路由器发现 |
+| [RFC 792](https://www.rfc-editor.org/rfc/rfc792.html)、[RFC 1812 第 4.3.2 节](https://www.rfc-editor.org/rfc/rfc1812.html#section-4.3.2)、[RFC 4443](https://www.rfc-editor.org/rfc/rfc4443.html) | 两类回显、超时和不可达，差错引用范围与发送限制 |
+| [RFC 1191](https://www.rfc-editor.org/rfc/rfc1191.html)、[RFC 8201](https://www.rfc-editor.org/rfc/rfc8201.html)、[RFC 9293 第 3.7.1 节](https://www.rfc-editor.org/rfc/rfc9293.html#section-3.7.1)、[RFC 6691](https://www.rfc-editor.org/rfc/rfc6691.html) | 双栈 PMTUD、TCP MSS 通告与实际段长度的计算。TCP 当前规范以 RFC 9293 为准，RFC 6691 用于对照选项开销 |
+| [RFC 2992](https://www.rfc-editor.org/rfc/rfc2992.html) | 等价多路径按散列区间选路与成员变化的影响。具体字段与权重另查固定版本内核 |
+| [RFC 4861 第 4.2 节](https://www.rfc-editor.org/rfc/rfc4861.html#section-4.2)、[RFC 4861 第 4.6.2 节](https://www.rfc-editor.org/rfc/rfc4861.html#section-4.6.2)、[RFC 4862](https://www.rfc-editor.org/rfc/rfc4862.html)、[RFC 5942](https://www.rfc-editor.org/rfc/rfc5942.html)、[RFC 6724 第 5 节](https://www.rfc-editor.org/rfc/rfc6724.html#section-5) | RA、前缀的 L 和 A 标志、DAD、地址寿命、链上判定及源地址选择 |
+| [RFC 1112](https://www.rfc-editor.org/rfc/rfc1112.html)、[RFC 9776](https://www.rfc-editor.org/rfc/rfc9776.html)、[RFC 9777](https://www.rfc-editor.org/rfc/rfc9777.html)、[RFC 7761](https://www.rfc-editor.org/rfc/rfc7761.html) | 主机成员模型、IGMPv3 与 MLDv2 的源过滤，PIM-SM 的共享树、源树及上游检查 |
 
 ## 模型、协议编号与抓包说明
 
