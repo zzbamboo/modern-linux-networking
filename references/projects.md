@@ -1,0 +1,46 @@
+# 用户空间与嵌入式项目资料
+
+按项目分别记录资料版本和验证范围，不由 Linux 内核版本推定工具或软件版本。Python Socket 资料于 2026-12-11 首次查阅，2026-12-14 补查第 11 章相关接口。
+
+| 资料 | 文档版本 | 使用范围与验证状态 |
+| --- | --- | --- |
+| [Python Socket 官方文档](https://docs.python.org/3.9/library/socket.html) | 3.9 系列，查阅时页面标注 3.9.25 | 第 3 章 UDP 与[基础网络隔离实验](../labs/network-basics/README.md)的 TCP 示例接口参考，包括循环接收、半关闭和上下文管理；实验未运行，Linux 环境的实际 Python 版本待记录 |
+| [Python select](https://docs.python.org/3.9/library/select.html) 与 [socketpair](https://docs.python.org/3.9/library/socket.html#socket.socketpair) | 3.9.25 | 第 11 章本地流式 Socket 对和 epoll 注册、等待与关闭，未运行 |
+
+TODO：在对应章节开始后继续登记 OpenWrt、FRRouting、代理与 VPN 等项目的官方文档、源码地址、实际 Tag/Commit 及验证范围。
+
+## 第 7—14 章配置和观测工具
+
+2026-12-14 按 iproute2 `v6.1.0` [发行包](https://cdn.kernel.org/pub/linux/utils/net/iproute2/iproute2-6.1.0.tar.xz)核对以下文件。复查归档 SHA-256 与[官方清单](https://cdn.kernel.org/pub/linux/utils/net/iproute2/sha256sums.asc)一致，`include/version.h` 标注 6.1.0。其他工具使用在线资料，运行版本待记录。
+
+| 项目资料 | 使用范围 |
+| --- | --- |
+| iproute2 [`ip.8`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip.8?h=v6.1.0)、[`ip-link.8.in`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-link.8.in?h=v6.1.0)、[`ip-address.8.in`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-address.8.in?h=v6.1.0)、[`ip-neighbour.8`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-neighbour.8?h=v6.1.0)、[`ip-route.8.in`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-route.8.in?h=v6.1.0)、[`ip-rule.8`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-rule.8?h=v6.1.0) | 全局选项、链路与地址配置、邻居、策略和带入接口的查找 |
+| iproute2 [`ip-netns.8.in`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-netns.8.in?h=v6.1.0)、[`ip-monitor.8`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-monitor.8?h=v6.1.0)、[`ss.8`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ss.8?h=v6.1.0) | 命名空间操作、事件订阅、Socket 状态和端口过滤 |
+| iproute2 [`ip.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/ip/ip.c?h=v6.1.0)、[`utils.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/lib/utils.c?h=v6.1.0)、[`ipaddress.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/ip/ipaddress.c?h=v6.1.0)、[`iproute.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/ip/iproute.c?h=v6.1.0) | 选项与批处理、地址和路由请求的类型与标志 |
+| iproute2 [`ipnetns.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/ip/ipnetns.c?h=v6.1.0)、[`namespace.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/lib/namespace.c?h=v6.1.0)、[`iplink.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/ip/iplink.c?h=v6.1.0)、[`link_veth.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/ip/link_veth.c?h=v6.1.0) | 命名空间绑定挂载、切换、Veth 端点的命名空间参数 |
+| iproute2 [`iptuntap.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/ip/iptuntap.c?h=v6.1.0)、[`ipmonitor.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/ip/ipmonitor.c?h=v6.1.0)、[`libnetlink.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/lib/libnetlink.c?h=v6.1.0) | TUN/TAP 持久标志、事件组选择、Netlink 请求与列举处理 |
+| [tcpdump(8)](https://man7.org/linux/man-pages/man8/tcpdump.8.html)、[pcap-filter(7)](https://man7.org/linux/man-pages/man7/pcap-filter.7.html)、[ethtool(8)](https://man7.org/linux/man-pages/man8/ethtool.8.html) | 抓包位置、显示与保存选项、抓包过滤表达式、设备统计和卸载信息 |
+| Wireshark [显示过滤器](https://www.wireshark.org/docs/wsug_html_chunked/ChWorkBuildDisplayFilterSection.html)、[TCP](https://www.wireshark.org/docs/dfref/t/tcp.html) 和 [IPv4](https://www.wireshark.org/docs/dfref/i/ip.html) 字段、[校验和说明](https://www.wireshark.org/docs/wsug_html_chunked/ChAdvChecksums.html) | 第 13 章双向及单向过滤、发送校验和卸载 |
+| iputils [ping(8)](https://man7.org/linux/man-pages/man8/ping.8.html)、procps [sysctl(8)](https://man7.org/linux/man-pages/man8/sysctl.8.html) | iputils 页面标注 20250605。Echo 请求次数、超时与 TTL，实验节点 IPv4 转发参数读写 |
+
+## 第 29—31 章路由工具
+
+2026-12-14 核对以下发行包的 SHA-256、版本字段及列出的源码或手册。版本固定用于阅读，实验机上的实际版本待记录。
+
+| 项目与版本 | 核对范围 |
+| --- | --- |
+| iproute2 `v6.1.0`，[发行包](https://cdn.kernel.org/pub/linux/utils/net/iproute2/iproute2-6.1.0.tar.xz)与[校验清单](https://cdn.kernel.org/pub/linux/utils/net/iproute2/sha256sums.asc) | `include/version.h`、[`ip/iproute.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/ip/iproute.c?h=v6.1.0) 的路由度量与查找请求、[`ip/iprule.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/ip/iprule.c?h=v6.1.0) 的规则优先级、标记及掩码 |
+| iproute2 `v6.1.0` 手册 | [ip-route(8)](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-route.8.in?h=v6.1.0)、[ip-rule(8)](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-rule.8?h=v6.1.0)、[ip-address(8)](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-address.8.in?h=v6.1.0) 的命令语义 |
+| nftables `v1.0.6`，[发行包](https://www.netfilter.org/projects/nftables/files/nftables-1.0.6.tar.xz)与[校验值](https://www.netfilter.org/projects/nftables/files/nftables-1.0.6.tar.xz.sha256sum) | `configure.ac`、[`doc/primary-expression.txt`](https://git.netfilter.org/nftables/tree/doc/primary-expression.txt?h=v1.0.6) 的包标记、[`doc/payload-expression.txt`](https://git.netfilter.org/nftables/tree/doc/payload-expression.txt?h=v1.0.6) 的连接标记及[`doc/statements.txt`](https://git.netfilter.org/nftables/tree/doc/statements.txt?h=v1.0.6) 的赋值方向 |
+
+## 网站维护资料
+
+- [VitePress 部署指南](https://vitepress.dev/guide/deploy)与[路由和重写](https://vitepress.dev/guide/routing)：用于网站根路径、静态构建及 README 首页映射；项目固定 VitePress 2.0.0-alpha.21。
+- [VitePress `v2.0.0-alpha.21` 项目元数据](https://github.com/vuejs/vitepress/blob/v2.0.0-alpha.21/package.json)：核对使用的版本。
+- [VitePress Markdown 扩展](https://vitepress.dev/guide/markdown#advanced-configuration)、[默认主题扩展](https://vitepress.dev/guide/extending-default-theme)与 [SSR 兼容说明](https://vitepress.dev/guide/ssr-compat)：2026-12-14 查阅，用于 Mermaid 围栏转换、全局组件注册和浏览器挂载后动态加载。
+- [Mermaid API 用法](https://mermaid.js.org/config/usage.html#api-usage)：2026-12-14 查阅，页面标注 12.4.1；项目固定 Mermaid 12.4.1，使用 `initialize` 和 `render` 生成 SVG。
+- [GitHub Pages 自定义工作流](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages)：用于部署权限、产物上传及发布步骤；远程部署结果以实际运行记录为准。
+- [GitHub Pages 自定义域名管理](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site)与[多仓库域名规则](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/about-custom-domains-and-github-pages#using-a-custom-domain-across-multiple-repositories)：2026-12-14 查阅，用于 `net.zhumouren.cn` 的仓库绑定、CNAME 解析和 HTTPS 设置；线上访问确认见[网站部署说明](../docs/site-deployment.md#当前线上状态)。
+
+[参考资料入口](README.md) · [版本基线](../docs/version-baseline.md)

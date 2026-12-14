@@ -1,0 +1,118 @@
+# IPv4 路由查找实验
+
+> 状态：步骤已编写，未验证。
+> 对应章节：[第 29 章](../../part03-layer3/29-linux-routing-model-and-fib.md)、[第 30 章](../../part03-layer3/30-longest-prefix-match-and-nexthops.md)、[第 31 章](../../part03-layer3/31-policy-routing-and-fwmark.md)。
+
+## 目标
+
+固定目的地址 `203.0.113.70`，依次改变路由的前缀、同前缀的度量值和查找时的标记。每次先预测出口，再用 `ip route get fibmatch` 确认命中的前缀。全部操作只验证路由查找，网关没有真实对端。
+
+## 环境与前置条件
+
+| 项目 | 要求或实际记录 |
+| --- | --- |
+| 运行环境 | 自有或授权的隔离 Linux 虚拟机，发行版、架构和日期待记录 |
+| 内核 | 目标 Linux 6.1.194，需网络命名空间、Dummy 设备、IPv4 和多路由表支持 |
+| 工具 | 按 iproute2 `v6.1.0` 编写，需完整的 `ip` 命令和 POSIX Shell。实际版本待记录 |
+| 权限 | 在专用虚拟机内使用 `sudo`，允许创建命名空间、配置设备和路由 |
+| 验证状态 | 未验证，无实测输出 |
+
+按[第 5 章](../../part01-fundamentals/05-network-lab-environment.md)记录环境。检查 `uname -r` 和 `ip -V`，确认使用的内核与工具版本。实验无需启用 IP 转发、安装防火墙规则或访问公网。
+
+## 拓扑与资源归属
+
+| 临时命名空间内的设备 | 本机地址 | 用于查表的网关 |
+| --- | --- | --- |
+| `wan0`（Dummy） | `192.0.2.2/24` | `192.0.2.1` |
+| `wan1`（Dummy） | `198.51.100.2/24` | `198.51.100.1` |
+
+地址取自 [RFC 5737](https://www.rfc-editor.org/rfc/rfc5737.html)。两个虚拟出口都不连接外部网络。不要用 `ping` 能否成功判断这组查询，也不要把示例路由加在虚拟机的管理接口上。
+
+## 搭建与操作
+
+在同一终端**整块执行**。Shell 以自身进程号生成名称，创建失败就退出。只有创建成功后才登记清理操作。`ip4` 将 IPv4 命令限定在这个命名空间中。
+
+```sh
+sudo sh -eu <<'ROUTES'
+ns="mln-fib-$$"
+ip netns add "$ns"
+trap 'ip netns del "$ns"' EXIT
+printf '实验命名空间 %s\n' "$ns"
+ip4() { ip -n "$ns" -4 "$@"; }
+
+ip -n "$ns" link set lo up
+for dev in wan0 wan1; do
+    ip -n "$ns" link add "$dev" type dummy
+    ip -n "$ns" link set "$dev" up
+done
+ip4 address add 192.0.2.2/24 dev wan0
+ip4 address add 198.51.100.2/24 dev wan1
+
+echo 'A  本机与直连'
+ip4 rule show
+ip4 route show table local
+ip4 route show table main
+ip4 route get 192.0.2.2
+ip4 route get 192.0.2.9
+ip4 route get fibmatch 192.0.2.9
+
+echo 'B  逐步增加前缀和同前缀候选'
+ip4 route add default via 192.0.2.1 dev wan0 metric 10
+ip4 route add 203.0.113.0/25 via 198.51.100.1 dev wan1 metric 100
+ip4 route get fibmatch 203.0.113.70
+ip4 route add 203.0.113.64/26 via 192.0.2.1 dev wan0 metric 500
+ip4 route get fibmatch 203.0.113.70
+ip4 route add 203.0.113.64/26 via 198.51.100.1 dev wan1 metric 700
+ip4 route show table main
+ip4 route get fibmatch 203.0.113.70
+ip4 route get fibmatch 203.0.113.42
+ip4 route get fibmatch 203.0.113.200
+
+echo 'C  同一条规则，依次观察表内未命中、默认路由和 throw'
+ip4 route add 198.51.100.0/24 dev wan1 scope link table 100
+ip4 rule add priority 1000 fwmark 0x1/0xff lookup 100
+ip4 rule show
+ip4 route get fibmatch 203.0.113.70 mark 0x1
+ip4 route add default via 198.51.100.1 dev wan1 table 100
+ip4 route show table 100
+for mark in 0x0 0x1 0x101 0x2; do
+    printf 'mark=%s\n' "$mark"
+    ip4 route get fibmatch 203.0.113.70 mark "$mark"
+done
+ip4 route get 192.0.2.2 mark 0x1
+ip4 route add throw 203.0.113.70/32 table 100
+ip4 route get fibmatch 203.0.113.70 mark 0x1
+ip4 route get fibmatch 203.0.113.71 mark 0x1
+ROUTES
+```
+
+## 验证与预期结果
+
+以路由类型、匹配前缀、网关和设备为准。工具可能省略表名 `main`，也可能把表号显示为本机定义的别名。
+
+| 步骤 | 观察点 | 预期结果 |
+| --- | --- | --- |
+| A | `192.0.2.2` 和 `192.0.2.9` | 前者为本地交付，后者经 `wan0` 直连。`fibmatch` 可见覆盖后者的 `192.0.2.0/24` |
+| B | 连续三次查询 `.70` | 先选 `/25` 的 `wan1`，再选 `/26` 的 `wan0`。加入同前缀 `metric 700` 后仍选 `metric 500` |
+| B | `.42` 和 `.200` | 前者匹配 `/25` 走 `wan1`，后者仅匹配默认路由走 `wan0` |
+| C | 表 100 只有直连前缀，`.70` 带 `0x1` | 规则匹配但表内未命中，继续查到 `main` 的 `/26` |
+| C | 表 100 增加默认路由 | `0x1`、`0x101` 选表 100 的默认路由走 `wan1`。`0x0`、`0x2` 仍走 `wan0` |
+| C | `192.0.2.2` 带 `0x1` | 更早的 `local` 规则已经给出本地交付结果 |
+| C | 加入 `throw` 后，同带 `0x1` | `.70` 回到 `main` 的 `/26`，相邻的 `.71` 仍走表 100 的默认路由 |
+
+若结果不符，先对照 A、C 的规则顺序，再看两张表中覆盖目标的前缀。若添加网关失败，检查地址、接口状态和网关所在的直连前缀。命令报错时本次执行会停止，修正环境后从头重跑。
+
+## 实际结果
+
+未验证。本实验把 `mark` 作为查询参数，不产生业务报文，也不验证标记写入、邻居应答或回程路径。
+
+## 清理
+
+正常结束或因命令失败退出时，退出钩子删除本次创建的命名空间。用 `sudo ip netns list` 确认打印的名称已经消失。若被强制中断，先用 `sudo ip netns pids 名称` 核对残留进程，确认资源归属后再用 `sudo ip netns del 名称` 清理该名称。重复运行会新建独立环境。
+
+## 参考资料
+
+- iproute2 `v6.1.0` 的 [ip-route(8)](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-route.8.in?h=v6.1.0) 与 [ip-rule(8)](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-rule.8?h=v6.1.0)。
+- [ip-netns(8)](https://man7.org/linux/man-pages/man8/ip-netns.8.html)、[ip-link(8)](https://man7.org/linux/man-pages/man8/ip-link.8.html)与 [ip-address(8)](https://man7.org/linux/man-pages/man8/ip-address.8.html) 的在线手册。
+
+[实验索引](../README.md) · [版本基线](../../docs/version-baseline.md)

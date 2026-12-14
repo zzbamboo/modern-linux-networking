@@ -1,0 +1,83 @@
+# Linux 内核与系统接口资料
+
+第 1—6 章资料于 2026-12-11 查阅，第 7—14、29—31 章资料于 2026-12-14 核对。章节顺序见[全书目录](../SUMMARY.md)。最终源码基线为 Linux 6.1.194，稳定树 Tag `v6.1.194`。第 1、4、6 章原列源码入口的补丁级内容仍待逐项复核。
+
+| 资料 | 版本与用途 |
+| --- | --- |
+| [Linux 6.1.194 官方变更记录](https://cdn.kernel.org/pub/linux/kernel/v6.x/ChangeLog-6.1.194) | 已核对发布版本及首个提交，即版本基线记录的发布 Commit |
+| [Linux 6.1.194 Makefile](https://raw.githubusercontent.com/gregkh/linux/v6.1.194/Makefile) | 已核对版本字段 6、1、194 |
+| [Linux Networking](https://docs.kernel.org/6.1/networking/index.html) | 6.1 系列辅助文档，网络子系统主题入口 |
+| [Network Devices, the Kernel, and You](https://docs.kernel.org/6.1/networking/netdevices.html) | 6.1 系列辅助文档，网络设备模型 |
+| [Operational States](https://docs.kernel.org/6.1/networking/operstates.html) | 6.1 系列辅助文档，第 6 章管理状态、carrier 与运行状态 |
+| [Interface statistics](https://docs.kernel.org/6.1/networking/statistics.html) | 6.1 系列辅助文档，标准接口统计与驱动统计的区别 |
+| [IP Sysctl](https://docs.kernel.org/6.1/networking/ip-sysctl.html) | 6.1 系列辅助文档，第 4 章拥塞控制选择与已注册算法查询 |
+| [网络源码入口](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net?h=v6.1.194) | 稳定树 Tag `v6.1.194`，内容待复核 |
+| [`netdevice.h`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/linux/netdevice.h?h=v6.1.194) | 稳定树 Tag `v6.1.194`，网络设备结构入口，内容待复核 |
+| [`skbuff.h`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/linux/skbuff.h?h=v6.1.194) | 稳定树 Tag `v6.1.194`，数据包缓冲结构入口，内容待复核 |
+| [socket(7)](https://man7.org/linux/man-pages/man7/socket.7.html) | 在线 man-pages 6.19，Socket 接口概念，第 31 章补查 `SO_MARK` |
+| [network_namespaces(7)](https://man7.org/linux/man-pages/man7/network_namespaces.7.html) | 在线 man-pages 6.19，网络命名空间隔离范围 |
+| [tcp(7)](https://man7.org/linux/man-pages/man7/tcp.7.html) | 在线 man-pages 6.19，TCP Socket 与用户空间接口概念 |
+| [veth(4)](https://man7.org/linux/man-pages/man4/veth.4.html) | 在线 man-pages 6.19，Veth 成对收发、状态依赖与销毁语义 |
+| [ip(8)](https://man7.org/linux/man-pages/man8/ip.8.html) | 在线 iproute2 手册，接口和路由查询命令；未固定实验安装版本 |
+| [ip-link(8)](https://man7.org/linux/man-pages/man8/ip-link.8.html) | 在线 iproute2 手册，第 5、6 章虚拟链路创建、属性与状态查询 |
+| [ip-address(8)](https://man7.org/linux/man-pages/man8/ip-address.8.html) | 在线 iproute2 手册，接口地址配置与查询 |
+| [ip-netns(8)](https://man7.org/linux/man-pages/man8/ip-netns.8.html) | 在线 iproute2 手册，命名空间创建、执行命令、进程与清理 |
+| [ip-route(8)](https://man7.org/linux/man-pages/man8/ip-route.8.html)、[ip-rule(8)](https://man7.org/linux/man-pages/man8/ip-rule.8.html)、[ip-neighbour(8)](https://man7.org/linux/man-pages/man8/ip-neighbour.8.html) | 第 29—31 章查表、策略规则与邻居查询的在线手册。固定版本的阅读范围见[项目资料](projects.md) |
+| [ss(8)](https://man7.org/linux/man-pages/man8/ss.8.html) | 在线 iproute2 手册，监听/连接状态、TCP 信息和过滤语法；未固定实验安装版本 |
+| [ethtool(8)](https://man7.org/linux/man-pages/man8/ethtool.8.html) | 在线工具手册，第 6 章驱动、链路和卸载特性查询；安装版本待记录 |
+| [udp(7)](https://man7.org/linux/man-pages/man7/udp.7.html) | 在线 man-pages 6.19，UDP 数据报及 `connect` 等接口语义 |
+| [tcpdump(8)](https://man7.org/linux/man-pages/man8/tcpdump.8.html) | 上游工具手册的 man7 镜像，核对抓包参数；实验安装版本待记录 |
+| [ping(8)](https://man7.org/linux/man-pages/man8/ping.8.html) | 在线页面标注 iputils 20250605，核对 Echo 数据长度等参数；实验安装版本待记录 |
+
+在线 man-pages 的版本独立于 Linux 内核版本；以上资料不构成实验运行记录。全书稳定补丁基线见[版本基线](../docs/version-baseline.md)。
+
+## 第 7—14 章的系统接口与源码
+
+2026-12-14 查阅的下列 Linux man-pages 页面标注 6.20。上表保留较早章节查阅时的 6.19 记录。iproute2、抓包与 Python 工具资料见[项目索引](projects.md)。
+
+| 接口资料 | 使用范围 |
+| --- | --- |
+| [namespaces(7)](https://man7.org/linux/man-pages/man7/namespaces.7.html)、[network_namespaces(7)](https://man7.org/linux/man-pages/man7/network_namespaces.7.html)、[veth(4)](https://man7.org/linux/man-pages/man4/veth.4.html) | 命名空间引用、网络资源隔离与成对设备 |
+| [socket(7)](https://man7.org/linux/man-pages/man7/socket.7.html)、[accept(2)](https://man7.org/linux/man-pages/man2/accept.2.html)、[connect(2)](https://man7.org/linux/man-pages/man2/connect.2.html)、[recv(2)](https://man7.org/linux/man-pages/man2/recv.2.html)、[send(2)](https://man7.org/linux/man-pages/man2/send.2.html) | 非阻塞连接、部分读写、EOF 与错误条件 |
+| [select(2)](https://man7.org/linux/man-pages/man2/select.2.html)、[poll(2)](https://man7.org/linux/man-pages/man2/poll.2.html)、[epoll(7)](https://man7.org/linux/man-pages/man7/epoll.7.html)、[epoll_ctl(2)](https://man7.org/linux/man-pages/man2/epoll_ctl.2.html) | 就绪通知、关注项、水平和边缘触发 |
+| [netlink(7)](https://man7.org/linux/man-pages/man7/netlink.7.html)、[netlink(3)](https://man7.org/linux/man-pages/man3/netlink.3.html)、[rtnetlink(7)](https://man7.org/linux/man-pages/man7/rtnetlink.7.html) | 端口标识、接收与遍历、ACK、列举及通知 |
+| [packet(7)](https://man7.org/linux/man-pages/man7/packet.7.html)、[Linux 6.1 分段卸载](https://docs.kernel.org/6.1/networking/segmentation-offloads.html) | 包套接字、捕获视角和分段聚合 |
+| [Linux 6.1 TUN/TAP](https://docs.kernel.org/6.1/networking/tuntap.html) | 设备类型、读写接口及队列 |
+
+以下按 [Linux 6.1.194 发布包](https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.1.194.tar.xz)核对，归档 SHA-256 与[官方清单](https://cdn.kernel.org/pub/linux/kernel/v6.x/sha256sums.asc)一致。链接均指向稳定树 `v6.1.194`，只覆盖列出的阅读范围。
+
+| 源码与随附文档 | 核对范围 |
+| --- | --- |
+| [`devinet.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/devinet.c?h=v6.1.194)、[`fib_frontend.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/fib_frontend.c?h=v6.1.194) | 第 7、12 章 IPv4 地址请求、通知、本地与前缀路由。第 14 章转发参数的注册与修改 |
+| [`net_namespace.h`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/net/net_namespace.h?h=v6.1.194)、[`net_namespace.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/net_namespace.c?h=v6.1.194)、[`Kconfig`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/init/Kconfig?h=v6.1.194) | 第 8 章 `struct net`、创建与清理入口、`CONFIG_NET_NS` |
+| [`veth.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/drivers/net/veth.c?h=v6.1.194)、[`dummy.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/drivers/net/dummy.c?h=v6.1.194)、[`loopback.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/drivers/net/loopback.c?h=v6.1.194)、[`route.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/route.c?h=v6.1.194) | 第 9 章的成对收发、载波、Dummy 发送和回环处理，第 14 章的入站路由分支 |
+| [`Kconfig`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/drivers/net/Kconfig?h=v6.1.194)、[`if_tun.h`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/uapi/linux/if_tun.h?h=v6.1.194)、[`tun.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/drivers/net/tun.c?h=v6.1.194)、[`tuntap.rst`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/Documentation/networking/tuntap.rst?h=v6.1.194) | 第 9、10 章的虚拟设备配置项、TUN/TAP 标志、队列读写和设备持久性 |
+| [`socket.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/socket.c?h=v6.1.194)、[`eventpoll.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/fs/eventpoll.c?h=v6.1.194) | 第 11 章 Socket 系统调用、就绪回调与 LT 重新入列 |
+| [`netlink.h`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/uapi/linux/netlink.h?h=v6.1.194)、[`rtnetlink.h`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/uapi/linux/rtnetlink.h?h=v6.1.194)、[`if_link.h`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/uapi/linux/if_link.h?h=v6.1.194)、[`af_netlink.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/netlink/af_netlink.c?h=v6.1.194)、[`rtnetlink.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/rtnetlink.c?h=v6.1.194) | 第 12 章消息头、属性、ACK 及接口列举分派 |
+| [`af_packet.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/packet/af_packet.c?h=v6.1.194)、[`dev.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/dev.c?h=v6.1.194) | 第 13 章包套接字权限、接收与常规发送观察位置。设备生命周期仍按第 6 章单独复核 |
+| [`ip_input.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/ip_input.c?h=v6.1.194)、[`ip_forward.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/ip_forward.c?h=v6.1.194)、[`ip.h`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/net/ip.h?h=v6.1.194)、[`ip_output.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/ip_output.c?h=v6.1.194)、[`icmp.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/icmp.c?h=v6.1.194)、[`ip-sysctl.rst`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/Documentation/networking/ip-sysctl.rst?h=v6.1.194) | 第 14 章普通 IPv4 入站、本机交付、Echo 回复、转发、TTL 递减、输出处理和转发参数 |
+
+## 第 29—31 章已核对的路由源码
+
+按 [Linux 6.1.194 发布包](https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.1.194.tar.xz)和[官方校验清单](https://cdn.kernel.org/pub/linux/kernel/v6.x/sha256sums.asc)核对，以下链接均固定到稳定树 `v6.1.194`。核对限于表中列出的 IPv4 机制。
+
+| 源码 | 核对范围 |
+| --- | --- |
+| [`include/uapi/linux/rtnetlink.h`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/uapi/linux/rtnetlink.h?h=v6.1.194)、[`include/net/ip_fib.h`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/net/ip_fib.h?h=v6.1.194) | 路由类型、表号、`fib_lookup()` 的查找分支 |
+| [`fib_frontend.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/fib_frontend.c?h=v6.1.194)、[`route.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/route.c?h=v6.1.194) | 地址路由、建表、度量属性、`RTM_GETROUTE` 和 `fibmatch` |
+| [`fib_trie.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/fib_trie.c?h=v6.1.194)、[`fib_semantics.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/fib_semantics.c?h=v6.1.194) | 前缀树、候选顺序、网关校验和特殊路由类型 |
+| [`net/core/fib_rules.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/fib_rules.c?h=v6.1.194)、[`net/ipv4/fib_rules.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/fib_rules.c?h=v6.1.194) | 规则遍历、标记掩码、初始规则和查表动作 |
+| [`ip_input.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/ip_input.c?h=v6.1.194)、[`nft_chain_route.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/netfilter/nft_chain_route.c?h=v6.1.194)、[`nft_meta.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/netfilter/nft_meta.c?h=v6.1.194)、[`nft_ct.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/netfilter/nft_ct.c?h=v6.1.194) | 入站查找时机、IPv4 输出链重新选路条件、包标记与连接标记 |
+
+## 第 4、6 章待核对源码入口
+
+下列链接固定到 Linux 稳定树 Tag `v6.1.194`。第 4、6 章编写时在线访问未成功，原计划的内容尚未逐项核对。后续章节对同一文件的局部核对只覆盖上文列出的范围。
+
+| 入口 | 计划核对范围 |
+| --- | --- |
+| [`tcp_input.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/tcp_input.c?h=v6.1.194)、[`tcp_output.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/tcp_output.c?h=v6.1.194) | TCP 接收、确认、发送与重传 |
+| [`tcp_timer.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/tcp_timer.c?h=v6.1.194)、[`tcp_cong.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/tcp_cong.c?h=v6.1.194) | TCP 定时器和拥塞控制框架 |
+| [`include/uapi/linux/if.h`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/uapi/linux/if.h?h=v6.1.194) | 接口标志与运行状态定义 |
+| [`net/core/dev.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/dev.c?h=v6.1.194)、[`link_watch.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/link_watch.c?h=v6.1.194) | 设备管理和链路状态处理；结构入口复用上表 `netdevice.h` |
+
+**TODO：需要进一步查阅 Linux 6.1.194 源码或对应项目源码确认。**
