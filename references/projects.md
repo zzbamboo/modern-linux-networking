@@ -75,6 +75,16 @@ TODO：在对应章节开始后继续登记 OpenWrt、代理与 VPN 等项目的
 | [iperf3 调用说明](https://software.es.net/iperf/invoking.html)，查阅页面标注 3.22.1 | 受控 TCP 客户端和服务端、绑定地址与目标速率。仅用于流表路径对照 |
 | [Python 3.9 ipaddress](https://docs.python.org/3.9/library/ipaddress.html)，页面标注 3.9.25 | 第 43、49 章的两段离线计算在 macOS 的 Python 3.9.6 上通过 |
 
+## 第 52—74 章源码阅读与观测工具
+
+2026-12-15 复核 iproute2 `v6.1.0` 发布包摘要。以下是本篇补查项目，网络探测、nftables、conntrack、DNS、iperf3 与抓包工具沿用相应实验的版本和资料。实际 Linux 工具版本待记录。
+
+| 项目资料 | 使用范围 |
+| --- | --- |
+| iproute2 [`ip/iplink.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/ip/iplink.c?h=v6.1.0)、[`man/man8/ip-link.8.in`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-link.8.in?h=v6.1.0)、[`man/man8/ss.8`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ss.8?h=v6.1.0) | 第 54、58、69 章的接口别名，链路创建、修改的消息类型与选项，以及 TCP 内部信息 |
+| iproute2 [`tc/tc_qdisc.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/tc/tc_qdisc.c?h=v6.1.0)、[`tc/q_fifo.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/tc/q_fifo.c?h=v6.1.0)、[`man/man8/tc.8`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/tc.8?h=v6.1.0)、[`man/man8/tc-bfifo.8`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/tc-bfifo.8?h=v6.1.0) | 第 73 章的根规则添加、统计显示和 FIFO 容量单位 |
+| Python 3.9.25 [socket](https://docs.python.org/3.9/library/socket.html) 与 [contextlib.ExitStack](https://docs.python.org/3.9/library/contextlib.html#contextlib.ExitStack) | 第 70 章的 UDP 组播回送和多个套接字的清理。仅检查 Python 语法，未在 Linux 上运行 |
+
 ## 网站维护资料
 
 - [VitePress 部署指南](https://vitepress.dev/guide/deploy)与[路由和重写](https://vitepress.dev/guide/routing)：用于网站根路径、静态构建及 README 首页映射；项目固定 VitePress 2.0.0-alpha.21。

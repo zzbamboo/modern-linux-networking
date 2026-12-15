@@ -14,6 +14,7 @@
 | [IPv4 路由查找实验](routing-lookup/README.md) | 第 29—32 章共用。用两个 Dummy 接口观察本地交付、最长前缀、同前缀度量、标记选表和 `throw` 回退，可选比较两种 ECMP 散列策略 |
 | [双栈转发与故障定位实验](dual-stack-routing/README.md) | 第 24—30、34、36 章。复用 IPv4 单跳拓扑，加入 IPv6，对照邻居解析、正常转发、跳数耗尽、回程缺路及 MTU 边界 |
 | [软件路由器与双栈访问控制实验](linux-router/README.md) | 第 37—42、44、49—51 章。复用双栈拓扑，验证本机与转发策略、连接标记、DNS 缓存，可选对照 IPv4 伪装和软件 Flowtable |
+| [内核收发跟踪与回归实验](kernel-tracing/README.md) | 第 61、62、66、74 章。复用单跳拓扑，用独立 tracefs 实例对照两侧抓包，比较本地应答、正常转发与 TTL 耗尽 |
 
 第 1—3 章的基础观察命令和小型抓包示例，以及[第 9 章的 Dummy 与回环对照](../part01-fundamentals/09-veth-dummy-loopback.md)、[第 10 章的 TUN/TAP 生命周期](../part01-fundamentals/10-tun-tap.md)和[第 11 章的 epoll 就绪实验](../part01-fundamentals/11-socket-programming-and-event-driven-io.md)保留在对应章节，均未实际运行。
 
@@ -22,5 +23,7 @@
 第三篇的[第 33 章](../part03-layer3/33-vrf.md)在临时命名空间中对比两个 VRF 的重叠前缀。[第 34 章](../part03-layer3/34-ipv6-ra-slaac-and-address-selection.md)在双栈实验中改变 IPv6 地址的首选寿命。[第 35 章](../part03-layer3/35-ip-multicast-routing.md)在二层实验的加组步骤中补查组播路由缓存。三项均未验证。
 
 第四篇的[第 45 章](../part04-linux-router/45-ppp-and-pppoe.md)用双栈拓扑模拟 1492 字节的出口限制，[第 46 章](../part04-linux-router/46-multi-wan-and-failover.md)复用路由查找实验。第 47、48 章提供已搭建 FRR 环境的只读观察步骤。这些网络操作均未验证。第 43、49 章的离线计算只检查地址边界和换算。
+
+第五篇的[第 52 章](../part05-kernel-networking/52-kernel-source-reading.md)在独立目录构建内核目标。[第 54 章](../part05-kernel-networking/54-network-initialization-and-netns.md)和[第 70 章](../part05-kernel-networking/70-udp-and-multicast-internals.md)复用直连拓扑观察回环别名、UDP 组播回送。[第 63 章](../part05-kernel-networking/63-segmentation-and-checksum-offloads.md)比较两端的 TCP 序号范围，[第 73 章](../part05-kernel-networking/73-qdisc-internals.md)在单跳拓扑临时挂接 FIFO 队列。以上 Linux 操作均未验证。
 
 实验只在自有或授权的隔离 Linux 环境运行，文档维护脚本不会执行这些实验。

@@ -1,7 +1,52 @@
 # 第 65 章 Neighbor 子系统与邻居状态机实现
 
-> 状态：待编写（目录占位）。
+> 状态：V0.2 知识笔记初稿。
+> 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
+> 软件与文档版本：iproute2 `v6.1.0`、iputils `20250605` 资料，实际版本待记录。
+> 实验状态：Linux 实验未验证。
 
-TODO：按用户指定的章节范围建立 V0.2 知识笔记。
+## 1. 概述
+
+[第 26 章](../part03-layer3/26-arp-ndp-and-neighbors.md)中，第一次访问下一跳可能先看到地址解析，隔了一段时间再访问，邻居显示 `STALE` 却仍能发包。区别在于“有没有可用链路层地址”和“最近是否确认了可达性”是两个判断。
+
+## 2. 通用对象与协议方法
+
+`struct neighbour` 把协议地址、设备、链路层地址 `ha` 和邻居不可达检测（NUD）状态 `nud_state` 联系起来。`confirmed` 表示可达性确认时间，`used` 记录使用情况。转发到远端时，应按路由选择的下一跳查找该对象。
+
+IPv4 地址解析协议（ARP）的 `arp_tbl` 与 IPv6 邻居发现（ND）的 `nd_tbl` 复用通用框架。探测分别由 `arp_solicit()` 与 `ndisc_solicit()` 等方法实现。应答处理还要经过各自的协议检查，不能把收到任意 ARP 或邻居通告都解释为确认可达。例如 `arp_process()` 更新已有映射时，ARP 请求或广播应答按 `NUD_STALE` 提交更新。
+
+## 3. 谁推动状态变化
+
+| 当前情况 | 触发条件与后果 |
+| --- | --- |
+| 没有可用映射 | `__neigh_event_send()` 在允许探测时进入 `INCOMPLETE`。待发 skb 可排入 `arp_queue`，首次解析失败可能影响多包 |
+| 映射变为有效 | `__neigh_update()` 处理状态和地址更新，原先无效的条目变为有效时可取出等待包继续输出 |
+| `REACHABLE` 的确认过期 | `neigh_timer_handler()` 根据最近使用时间转入 `STALE`，或直接进入 `DELAY` |
+| 使用 `STALE` 映射 | 可用原地址发包并转入 `DELAY`。若获得新确认可恢复，否则进入 `PROBE` 主动探测 |
+| 探测达到上限 | `INCOMPLETE` 或 `PROBE` 可进入 `FAILED`，执行失败处理。以后新流量仍可触发解析 |
+
+等待队列也有内存代价。实现用 `arp_queue_len_bytes` 和 `skb->truesize` 对照字节限制，新包到来时可能淘汰旧包。队列名称含 ARP，但这段代码位于通用邻居层。观察到路由存在、出口只有探测包时，应先检查等待的是哪个邻居。
+
+## 4. 内核源码索引与参考资料
+
+| Linux `v6.1.194` | 阅读重点 |
+| --- | --- |
+| [`include/net/neighbour.h`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/net/neighbour.h?h=v6.1.194#n137)、[`net/core/neighbour.c` 第 1087 行](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/neighbour.c?h=v6.1.194#n1087) | 设备、状态、时间戳和定时器 |
+| [`net/core/neighbour.c` 第 1176 行](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/neighbour.c?h=v6.1.194#n1176)、[`net/core/neighbour.c` 第 1302 行](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/neighbour.c?h=v6.1.194#n1302) | 发送触发、排队、有效映射更新与等待包释放 |
+| [`net/ipv4/arp.c` 第 333 行](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/arp.c?h=v6.1.194#n333)、[`net/ipv4/arp.c` 第 930 行](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/arp.c?h=v6.1.194#n930)、[`net/ipv6/ndisc.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv6/ndisc.c?h=v6.1.194#n739) | 两个协议族的探测和应答处理 |
+
+## 5. 基础验证
+
+按[双栈转发实验](../labs/dual-stack-routing/README.md)步骤 A、B，只清除指定邻居，先访问 R，再访问 B。分别在 A 的 `a0` 和 R 的 `r1` 记录邻居项，并重复一次访问。
+
+**预期结果**为 A 解析 R 的地址，R 在右侧解析 B。已有可用映射时后续请求不必逐包等待 ARP 或邻居请求。状态快照可能错过短暂的 `INCOMPLETE`，可结合报文时序判断。按原步骤停止抓包并清理。
+
+## 6. 本章小结
+
+解析决定有没有可用地址，确认和探测决定何时需要重新验证。等待包和定时器把控制报文的结果传回数据路径。
+
+## 7. TODO
+
+- [ ] 在可控的无应答链路记录探测次数、等待包释放及下一次访问的状态变化。
 
 [全书目录](../SUMMARY.md) · [本篇说明](README.md) · [上一章](64-bridge-and-vlan-internals.md) · [下一章](66-ipv4-stack-internals.md)

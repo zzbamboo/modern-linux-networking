@@ -1,7 +1,61 @@
 # 第 66 章 IPv4 协议栈实现
 
-> 状态：待编写（目录占位）。
+> 状态：V0.2 知识笔记初稿。
+> 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
+> 软件与文档版本：同版 IPv4 源码，查询与探测沿用单跳实验。
+> 实验状态：Linux 实验未验证。
 
-TODO：按用户指定的章节范围建立 V0.2 知识笔记。
+## 1. 概述
+
+R 收到两个请求，一个目标是它的 `192.0.2.254`，另一个目标是 B 的 `198.51.100.2`。两者从同一接口进入，都通过 IPv4 基本检查。决定是否交给本地协议的关键是附在 skb 上的目的对象及其输入方法。
+
+## 2. 接收检查与输入分派
+
+以普通 IPv4 单播、无隧道和快速转发为范围。下图是单包主路径的简化，省略错误、异步排队和重注入分支。
+
+```mermaid
+flowchart TD
+    A["ip_rcv 与 ip_rcv_core"] --> B["PRE_ROUTING"]
+    B --> C["ip_rcv_finish_core 确保路由有效"]
+    C --> D{"dst_input 调用哪个方法"}
+    D -->|本地| E["ip_local_deliver"]
+    E --> F["必要时重组，再经 LOCAL_IN"]
+    F --> G["按 Protocol 分派"]
+    D -->|转发| H["ip_forward"]
+    H --> I["检查 TTL 与 MTU，经过 FORWARD"]
+    I --> J["dst_output"]
+```
+
+`ip_rcv_core()` 先保证首部可访问，再检查版本、首部长度（IHL）、首部校验和和总长度。总长度小于首部长度会失败，超出 IP 总长度的链路填充可裁掉。无效包可能在进入 `PRE_ROUTING` 前就被丢弃。
+
+`ip_rcv_finish_core()` 可尝试早期分用，若没有有效目的信息才调用 `ip_route_input_noref()`。`dst_input()` 调用目的对象的输入回调。批量接收也会执行共同检查，但可利用前一个包提供的路由提示。
+
+## 3. 本地交付与本地输出
+
+本地交付遇到仍为分片的报文时，`ip_local_deliver()` 先尝试重组。若其他功能已提前重组，这里无需重复。经过 `LOCAL_IN` 后，`ip_protocol_deliver_rcu()` 按协议号寻找接收者。TCP、UDP 在此之后还要按各自规则查套接字。
+
+本机生成的应答是新的报文。普通 `__ip_local_out()` 设置总长度、计算 IPv4 首部校验和并经过 `LOCAL_OUT`。允许继续时由 `dst_output()` 分派。普通单播的 `ip_output()` 在通常条件下经过 `POST_ROUTING`，然后检查分段、分片及邻居输出。转发包可汇入输出路径，但不因发出接口就变成本地生成。
+
+## 4. 内核源码索引与参考资料
+
+| Linux `v6.1.194` | 阅读重点 |
+| --- | --- |
+| [`net/ipv4/ip_input.c` 第 462 行](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/ip_input.c?h=v6.1.194#n462)、[`net/ipv4/ip_input.c` 第 323 行](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/ip_input.c?h=v6.1.194#n323) | 基本校验、早期分用、路由和批量接收 |
+| [`include/net/dst.h`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/net/dst.h?h=v6.1.194#n455)、[`net/ipv4/route.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/route.c?h=v6.1.194#n1938)、[`net/ipv4/ip_input.c` 第 248 行](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/ip_input.c?h=v6.1.194#n248) | 输入与输出回调、本地重组和协议分派 |
+| [`net/ipv4/ip_forward.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/ip_forward.c?h=v6.1.194#n86)、[`net/ipv4/ip_output.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/ip_output.c?h=v6.1.194#n99) | 转发入口、本机输出及发送前处理 |
+
+## 5. 基础验证
+
+复用[IPv4 单跳实验](../labs/ipv4-forwarding/README.md)，在 R 上先做两次带 `iif r0` 的路由查询，再用相同初始 TTL 发出两组请求。[第 74 章](74-kernel-network-debugging-and-regression.md)补充跟踪事件。
+
+**预期结果**为请求 R 时只在左侧看到请求和本地应答。请求 B 时两侧可用 ICMP 标识符、序号及地址对齐同一请求，TTL 从 8 变到 7。应答的 TTL 单独记录。按实验页清理，不把路由查询当成实际发包。
+
+## 6. 本章小结
+
+入口检查决定报文能否继续，目的对象决定本地或转发分支。分析应答时需重新从输出路径开始。
+
+## 7. TODO
+
+- [ ] 用可控分片对比仅本地重组和启用连接跟踪后的较早重组位置。
 
 [全书目录](../SUMMARY.md) · [本篇说明](README.md) · [上一章](65-neighbor-state-machine.md) · [下一章](67-ipv6-stack-internals.md)

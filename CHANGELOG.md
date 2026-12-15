@@ -6,6 +6,8 @@
 
 ### 2026-12-15
 
+- 完成[第五篇](part05-kernel-networking/README.md)第 52—74 章 V0.2 知识笔记初稿。前五篇共 74 章已有初稿，余下 68 章为目录占位。
+- 按 Linux `v6.1.194` 发布包核对网络对象、驱动与协议收发、调度及跟踪事件，补充[源码索引](references/kernel.md)和[工具资料](references/projects.md)。新增[内核收发跟踪与回归实验](labs/kernel-tracing/README.md)，复用单跳拓扑。未编译内核或运行 Linux 网络实验。
 - 完成[第四篇](part04-linux-router/README.md)第 37—51 章 V0.2 知识笔记初稿。前四篇共 51 章已有初稿，余下 91 章为目录占位。
 - 按 Linux `v6.1.194`、iproute2 `v6.1.0` 与 nftables `v1.0.6` 发布包核对相关入口，登记 DHCPv6、VRRPv3、FRR 10.2 等协议和工具资料。
 - 新增[软件路由器与双栈访问控制实验](labs/linux-router/README.md)，对照双栈过滤、DNS 缓存、连接标记、地址伪装与软件流表。第 43、49 章离线地址计算通过，Linux 网络实验未运行。

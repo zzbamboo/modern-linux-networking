@@ -1,7 +1,63 @@
 # 第 54 章 网络子系统初始化与网络命名空间实现
 
-> 状态：待编写（目录占位）。
+> 状态：V0.2 知识笔记初稿。
+> 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
+> 软件与文档版本：iproute2 `v6.1.0`，实际安装版本待记录。
+> 实验状态：Linux 实验未验证。
 
-TODO：按用户指定的章节范围建立 V0.2 知识笔记。
+## 1. 概述
+
+[第 8 章](../part01-fundamentals/08-network-namespaces.md)中，两个空网络命名空间都能看到名为 `lo` 的回环设备。它们共享一套内核代码，各自的设备从何而来？从 `struct net` 和按命名空间注册的初始化回调可以找到答案。
+
+## 2. 全局注册和每个空间的实例
+
+网络命名空间（Network Namespace，netns）的内核对象是 `struct net`。初始空间用 `init_net` 表示。开启 `CONFIG_NET_NS` 时，`copy_net_ns()` 根据 `CLONE_NEWNET` 决定沿用旧空间并取得引用，或为新空间分配对象、执行 `setup_net()`。
+
+| 时机 | 代码做什么 |
+| --- | --- |
+| 启动 | `net_ns_init()` 为初始空间执行基础设置。稍后 `net_dev_init()` 注册回环设备操作，并设置网络收发软中断处理入口 |
+| 向已有系统注册功能 | 注册 `struct pernet_operations` 时，为已存在的空间运行相应初始化 |
+| 新空间创建 | `setup_net()` 遍历已注册的操作，为新对象逐项初始化。某项失败时，沿已成功部分逆序回退 |
+| 最后一个活动引用释放 | `__put_net()` 安排清理工作。`cleanup_net()` 分阶段从全局可见集合移除并逆序执行退出操作 |
+
+## 3. 跟踪一块回环设备
+
+`register_pernet_subsys()` 把子系统操作排在设备类操作之前，`register_pernet_device()` 把设备操作放在后面。逆序退出时，设备可在其依赖的子系统撤销前清理。
+
+`net_dev_init()` 注册 `loopback_net_ops`。其中的 `loopback_net_init()` 为传入的 `net` 分配 `lo`，用 `dev_net_set()` 指定归属，注册成功后保存到 `net->loopback_dev`。这也解释了为何设备名和接口索引都需要结合空间解释。
+
+用户空间的命名挂载点、持有该空间的进程和内核引用有各自的生命周期。删除命名挂载点后，仍有进程位于其中时不能据此宣布设备已经销毁。
+
+## 4. 内核源码索引与参考资料
+
+| Linux `v6.1.194` | 阅读重点 |
+| --- | --- |
+| [`init/main.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/init/main.c?h=v6.1.194#n1101)、[`init/Kconfig`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/init/Kconfig?h=v6.1.194#n1268)、[`include/net/net_namespace.h`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/net/net_namespace.h?h=v6.1.194#n60) | 初始化入口、命名空间选项和回环设备指针 |
+| [`net/core/net_namespace.c` 第 313 行](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/net_namespace.c?h=v6.1.194#n313)、[`net/core/net_namespace.c` 第 1196 行](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/net_namespace.c?h=v6.1.194#n1196) | 建立、回退、异步清理，以及为已有空间注册操作 |
+| [`net/core/dev.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/dev.c?h=v6.1.194#n11716)、[`drivers/net/loopback.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/drivers/net/loopback.c?h=v6.1.194#n215) | 回环操作注册和按空间分配的实例 |
+
+别名语义见 iproute2 `v6.1.0` 的 [ip-link(8)](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-link.8.in?h=v6.1.0)。
+
+## 5. 基础验证
+
+按[基础网络隔离实验](../labs/network-basics/README.md)搭建两端，先查看两个空间的回环设备，再只改 A 的回环别名。使用该实验新建且未设别名的 `lo`。如已运行过本步骤，先按实验页清理旧拓扑并重建。
+
+```sh
+sudo ip -n mln-a link show dev lo
+sudo ip -n mln-b link show dev lo
+sudo ip -n mln-a link set dev lo alias only-in-a
+sudo ip -n mln-a link show dev lo
+sudo ip -n mln-b link show dev lo
+```
+
+**预期结果**为只有 A 显示 `only-in-a`。两边即使都显示接口号 1，也能持有不同属性。结束后按原实验停止进程、删除本次两个空间，别名随之释放。
+
+## 6. 本章小结
+
+把“向系统注册一次操作”和“给每个空间建立一次对象”分开，就能理解已有空间与新空间为何都具有回环设备。
+
+## 7. TODO
+
+- [ ] 记录命名挂载点消失后仍有进程持有空间的例子，比较进程退出前后的设备可见性。
 
 [全书目录](../SUMMARY.md) · [本篇说明](README.md) · [上一章](53-network-context-locking-and-rcu.md) · [下一章](55-net-device-lifecycle.md)
