@@ -55,6 +55,8 @@ macOS 上的容器通常运行在额外的 Linux VM 中。需要记录的是承�
 
 ## 4. Linux 实现概览：工具与环境记录
 
+### 4.1 检查工具与权限
+
 | 能力 | 工具或条件 | 最小实验中的用途 |
 | --- | --- | --- |
 | 链路、地址、路由和命名空间 | iproute2：`ip`、`ss` | 建立拓扑、观察状态与 Socket |
@@ -83,7 +85,19 @@ ethtool --version
 python3 --version
 ```
 
-内核配置可从实际环境提供的 `/boot/config-<内核 release>` 或 `/proc/config.gz` 等位置读取，也可能不对运行环境开放。不要仅因文件缺失就判定未启用功能；结合内核构建记录和实际创建结果判断。目标源码配置项及发行版补丁需在源码阶段进一步核对。
+内核配置可从实际环境提供的 `/boot/config-<内核 release>` 或 `/proc/config.gz` 等位置读取，也可能不对运行环境开放。不要仅因文件缺失就判定未启用功能，需结合内核构建记录和实际创建结果判断。
+
+### 4.2 直连实验的内核配置索引
+
+2026-12-15 按 Linux `v6.1.194` 发布包核对以下配置定义。实际虚拟机是否启用这些选项、能否加载模块以及发行版补丁差异仍需单独记录。
+
+| 观察对象 | 源码入口 | 核对内容 |
+| --- | --- | --- |
+| 网络命名空间 | [`init/Kconfig`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/init/Kconfig?h=v6.1.194#n1268) | `CONFIG_NET_NS` 位于命名空间选项组内，依赖 `CONFIG_NET` |
+| Veth 设备对 | [`drivers/net/Kconfig`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/drivers/net/Kconfig?h=v6.1.194#n404) | `CONFIG_VETH` 为三态选项。若编译成模块，还要检查目标系统能否加载 |
+| IPv4 通信 | [`net/Kconfig`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/Kconfig?h=v6.1.194#n71) | `CONFIG_INET` 对应 TCP/IP 网络支持 |
+
+### 4.3 记录实际环境
 
 每个实验沿用[实验模板](../templates/lab.md)，至少填写以下记录：
 
@@ -112,10 +126,9 @@ python3 --version
 
 - [ ] 准备能够启动 Linux 6.1.194 的专用 VM，记录内核来源、配置和构建身份。
 - [ ] 填写第一份实际环境记录，运行并清理最小直连实验。
-- [ ] 在后续实验加入 IPv6、路由节点和故障注入，每次记录新增能力与版本要求。
+- [x] 核对直连实验的命名空间、Veth 与 IPv4 配置入口。
+- [ ] 在[双栈转发](../labs/dual-stack-routing/README.md)和[故障注入](../labs/traffic-control/README.md)实验中记录新增能力与版本要求。
 - [ ] 性能实验开始前补充 CPU、虚拟化方式、队列、卸载和负载记录。
-
-**TODO：需要进一步查阅 Linux 6.1.194 源码或对应项目源码确认。**
 
 ## 8. 参考资料
 
@@ -124,6 +137,6 @@ python3 --version
 - [RFC 5737](https://www.rfc-editor.org/rfc/rfc5737.html)：IPv4 文档地址。
 - [全书版本基线](../docs/version-baseline.md)、[Linux 内核和系统接口索引](../references/kernel.md)：版本身份与工具资料入口。
 
-查阅日期：2026-12-11。在线工具手册未固定实验安装版本，不作为运行成功的证据。
+协议和接口资料于 2026-12-11 查阅，内核配置定义于 2026-12-15 核对。在线工具手册未固定实验安装版本，不作为运行成功的证据。
 
 [全书目录](../SUMMARY.md) · [本篇说明](README.md) · [上一章](04-tcp-connections-and-congestion-control.md) · [下一章](06-network-interfaces-and-devices.md)

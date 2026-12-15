@@ -2,7 +2,7 @@
 
 > 状态：V0.2 知识笔记初稿。
 > 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`；Linux 6.1 系列文档作为辅助资料。
-> 源码核对状态：版本身份已确认，所列入口的补丁级内容待复核。
+> 源码核对状态：已按发布包核对网络目录、设备和数据包缓冲对象的定义。
 > 实验状态：本章 Linux 观察命令未运行，未验证。
 
 ## 1. 概述
@@ -85,15 +85,13 @@ flowchart TB
 
 ## 5. 内核源码索引
 
-本节仅列阅读入口，统一指向 Linux 稳定树 Tag `v6.1.194`，不分析函数调用链。发布 Commit 与版本身份核对依据见[版本基线](../docs/version-baseline.md)；所列入口在该补丁版本中的内容仍需逐项复核。
-
-**TODO：需要进一步查阅 Linux 6.1.194 源码或对应项目源码确认。**
+2026-12-15 按 Linux 6.1.194 发布包核对下列入口，链接固定到稳定树 Tag `v6.1.194`。发布 Commit 与归档核对依据见[版本基线](../docs/version-baseline.md)。
 
 | 路径 | 用途 |
 | --- | --- |
-| [`net/`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net?h=v6.1.194) | 网络协议栈与通用网络机制的主要源码入口 |
-| [`include/linux/netdevice.h`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/linux/netdevice.h?h=v6.1.194) | 网络设备抽象与 `struct net_device` 的相关定义 |
-| [`include/linux/skbuff.h`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/linux/skbuff.h?h=v6.1.194) | `struct sk_buff` 及相关数据包缓冲接口 |
+| [`net/`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net?h=v6.1.194)、[`net/Makefile`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/Makefile?h=v6.1.194#n9) | 从构建目标找到 `socket.o`、`core/` 和受 `CONFIG_INET` 控制的 `ipv4/` |
+| [`include/linux/netdevice.h`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/linux/netdevice.h?h=v6.1.194#n2042) | 网络设备对象 `struct net_device` 与设备操作表 `struct net_device_ops` |
+| [`include/linux/skbuff.h`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/linux/skbuff.h?h=v6.1.194#n851) | 数据包缓冲对象 `struct sk_buff`，可结合 `skb_is_nonlinear()` 判断是否有非线性数据 |
 
 `struct sk_buff` 描述数据包元数据并关联实际数据缓冲，不宜简单理解为一段连续报文字节。网络设备和缓冲对象的生命周期分别留待[第 55 章](../part05-kernel-networking/55-net-device-lifecycle.md)与[第 56 章](../part05-kernel-networking/56-skbuff-page-pool-and-memory.md)学习。
 
@@ -136,9 +134,8 @@ Linux 网络可以从协议、执行位置、功能平面和数据路径四个�
 
 - [ ] 在统一 Linux 实验环境运行观察命令，记录实际版本和现象。
 - [x] 将全书内核基线固定为 Linux 6.1.194，并记录发布 Commit。
-- [ ] 按稳定树 Tag `v6.1.194` 逐项复核本章源码入口及其内容。
-- [ ] 后续结合第 14 章补充数据包路径观察案例。
-- [ ] 随后续章节完善跨篇引用和术语索引。
+- [x] 按 Linux `v6.1.194` 复核本章源码入口，补充[术语表](../appendices/glossary.md)和[源码索引](../appendices/source-index.md)。
+- [ ] 结合[第 14 章](14-packet-path-overview.md)的[单跳实验](../labs/ipv4-forwarding/README.md)，记录本地交付与转发的双侧抓包差异。
 
 ## 9. 参考资料
 
@@ -149,6 +146,6 @@ Linux 网络可以从协议、执行位置、功能平面和数据路径四个�
 - [socket(7)](https://man7.org/linux/man-pages/man7/socket.7.html)、[network_namespaces(7)](https://man7.org/linux/man-pages/man7/network_namespaces.7.html)：查阅时标注 Linux man-pages 6.19，独立于内核版本。
 - [ip(8)](https://man7.org/linux/man-pages/man8/ip.8.html)、[ss(8)](https://man7.org/linux/man-pages/man8/ss.8.html)：在线 iproute2 工具手册，所查页面未固定为实验安装版本。
 
-以上资料查阅日期：2026-12-11。统一索引见[内核与系统接口资料](../references/kernel.md)。
+以上资料首次查阅于 2026-12-11。补丁版本源码复核范围见[内核与系统接口资料](../references/kernel.md)。
 
 [全书目录](../SUMMARY.md) · [本篇说明](README.md) · [下一章](02-network-models-and-encapsulation.md)

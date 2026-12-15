@@ -82,6 +82,8 @@ TCP 首部中的端口定位通信端点，序号与确认号服务于字节流�
 
 ## 4. Linux 实现概览
 
+### 4.1 用户空间接口与工具
+
 | 用户空间入口 | 用途 |
 | --- | --- |
 | `AF_INET`、`AF_INET6` | 选择 IPv4、IPv6 Socket 地址族 |
@@ -91,7 +93,18 @@ TCP 首部中的端口定位通信端点，序号与确认号服务于字节流�
 | `ss -t`、`ss -u` | 分别观察 TCP、UDP Socket |
 | `tcpdump`、Wireshark | 观察协议标识、首部字段和载荷 |
 
-本表描述普通 IP Socket 使用方式，接口概念与[第 11 章](11-socket-programming-and-event-driven-io.md)衔接。Socket API 说明见 [socket(7)](https://man7.org/linux/man-pages/man7/socket.7.html)；在线手册版本独立于本书内核基线，具体实现留待 Linux 6.1.194 源码阶段核对。
+本表描述普通 IP Socket 使用方式，接口概念与[第 11 章](11-socket-programming-and-event-driven-io.md)衔接。Socket API 说明见 [socket(7)](https://man7.org/linux/man-pages/man7/socket.7.html)，在线手册版本独立于本书内核基线。
+
+### 4.2 首部与接收分派源码索引
+
+2026-12-15 按 Linux `v6.1.194` 发布包核对以下定义与本地交付入口。抓包字段的协议含义以对应规范为准。
+
+| 协议 | 首部定义 | 阅读入口 |
+| --- | --- | --- |
+| Ethernet II | [`struct ethhdr`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/uapi/linux/if_ether.h?h=v6.1.194#n173) | 从 `h_proto` 对照 [`eth_type_trans()`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ethernet/eth.c?h=v6.1.194#n155) 对普通以太网帧的协议识别 |
+| IPv4 | [`struct iphdr`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/uapi/linux/ip.h?h=v6.1.194#n87) | `protocol` 对应的本地协议分派见 [`ip_protocol_deliver_rcu()`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/ip_input.c?h=v6.1.194#n187) |
+| IPv6 | [`struct ipv6hdr`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/uapi/linux/ipv6.h?h=v6.1.194#n118) | 从 `nexthdr` 追踪扩展首部与最终协议，见 [`ip6_protocol_deliver_rcu()`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv6/ip6_input.c?h=v6.1.194#n363) |
+| TCP、UDP | [`struct tcphdr`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/uapi/linux/tcp.h?h=v6.1.194#n25)、[`struct udphdr`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/uapi/linux/udp.h?h=v6.1.194#n23) | 对照源端口和目的端口，再分别看 TCP 的 `seq`、`ack_seq` 和 UDP 的 `len`。IPv4 协议注册见 [`net/ipv4/af_inet.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/af_inet.c?h=v6.1.194#n2005) |
 
 ## 5. 基础实验：观察本地 UDP 数据报
 
@@ -140,10 +153,8 @@ Ethernet、IP、TCP 与 UDP 分别处理链路传送、跨网络传送和应用�
 
 - [ ] 在 Linux 6.1.194 环境运行 UDP 实验，记录工具版本和实际现象。
 - [ ] 补充 IPv6 UDP 与 TCP 的最小观察案例。
-- [ ] 按稳定树 Tag `v6.1.194` 核对协议首部定义与接收分派的源码入口。
-- [ ] 在后续章节补充校验和、TCP 状态机和路径 MTU 等机制。
-
-**TODO：需要进一步查阅 Linux 6.1.194 源码或对应项目源码确认。**
+- [x] 按稳定树 Tag `v6.1.194` 核对协议首部定义与接收分派的源码入口。
+- [ ] 对照[第 4 章](04-tcp-connections-and-congestion-control.md)、[第 28 章](../part03-layer3/28-fragmentation-pmtu-and-mss.md)和[第 63 章](../part05-kernel-networking/63-segmentation-and-checksum-offloads.md)，记录连接状态、路径 MTU 与校验和卸载对抓包解读的影响。
 
 ## 8. 参考资料
 
@@ -155,6 +166,6 @@ Ethernet、IP、TCP 与 UDP 分别处理链路传送、跨网络传送和应用�
 - [socket(7)](https://man7.org/linux/man-pages/man7/socket.7.html)、[udp(7)](https://man7.org/linux/man-pages/man7/udp.7.html)：Linux 用户空间接口。
 - [tcpdump(8)](https://man7.org/linux/man-pages/man8/tcpdump.8.html)、[Python 3.9 Socket 文档](https://docs.python.org/3.9/library/socket.html)：实验所用接口的参考资料，独立于实际运行版本。
 
-查阅日期：2026-12-11。本文只概览基础格式，相关 RFC 的后续更新与勘误在深入对应主题时继续核对；统一索引见[协议资料](../references/rfcs.md)与[系统接口资料](../references/kernel.md)。
+协议和接口资料于 2026-12-11 查阅，源码入口于 2026-12-15 核对。后续专题继续核对相关 RFC 更新与勘误。统一索引见[协议资料](../references/rfcs.md)与[系统接口资料](../references/kernel.md)。
 
 [全书目录](../SUMMARY.md) · [本篇说明](README.md) · [上一章](02-network-models-and-encapsulation.md) · [下一章](04-tcp-connections-and-congestion-control.md)

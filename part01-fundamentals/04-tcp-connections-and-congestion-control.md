@@ -1,7 +1,7 @@
 # 第 4 章 TCP 连接管理、可靠传输与拥塞控制
 
 > 状态：V0.2 知识笔记初稿。
-> 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`；本章源码入口尚未完成补丁级核对。
+> 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。已核对第 5 节所列 TCP 源码入口。
 > 软件与文档版本：RFC 与 Linux 6.1 系列文档；在线 tcp(7) 页面标注 man-pages 6.19，iproute2 实验版本待记录。
 > 实验状态：未验证；没有实测抓包、状态变化或性能数据。
 
@@ -119,16 +119,14 @@ Reno 的经典模型适合入门，但实际连接可能使用 CUBIC 等其他�
 
 ## 5. 内核源码索引
 
-以下为 Linux 稳定树 Tag `v6.1.194` 的后续阅读入口，**本次在线访问未成功，尚未核对文件内容，不据此给出调用关系**：
+2026-12-15 按 Linux `v6.1.194` 发布包核对以下入口。具体连接的算法和恢复过程仍需结合运行配置与观测记录判断。
 
-| 入口 | 后续核对目标 |
+| 入口 | 已核对的处理位置 |
 | --- | --- |
-| [`net/ipv4/tcp_input.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/tcp_input.c?h=v6.1.194) | ACK、接收状态和恢复相关处理 |
-| [`net/ipv4/tcp_output.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/tcp_output.c?h=v6.1.194) | 发送、分段与重传相关处理 |
-| [`net/ipv4/tcp_timer.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/tcp_timer.c?h=v6.1.194) | TCP 定时器处理 |
-| [`net/ipv4/tcp_cong.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/tcp_cong.c?h=v6.1.194) | 拥塞控制算法的注册与选择 |
-
-**TODO：需要进一步查阅 Linux 6.1.194 源码或对应项目源码确认。**
+| [`net/ipv4/tcp_input.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/tcp_input.c?h=v6.1.194#n3885) | `tcp_ack()` 处理收到的确认。接收状态与恢复判断分别查看 `tcp_rcv_state_process()` 和 `tcp_fastretrans_alert()` |
+| [`net/ipv4/tcp_output.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/tcp_output.c?h=v6.1.194#n2630) | 发送与分段查看 `tcp_write_xmit()` 和 `tcp_fragment()`，重传查看 `tcp_retransmit_skb()` |
+| [`net/ipv4/tcp_timer.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/tcp_timer.c?h=v6.1.194#n633) | `tcp_write_timer_handler()` 按事件分派，重传超时分支进入 `tcp_retransmit_timer()` |
+| [`net/ipv4/tcp_cong.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/tcp_cong.c?h=v6.1.194#n82) | `tcp_register_congestion_control()` 注册算法。命名空间默认选择和单个连接的设置分别查看 `tcp_set_default_congestion_control()` 和 `tcp_set_congestion_control()` |
 
 ## 6. 基础实验
 
@@ -145,9 +143,11 @@ TCP 用连接状态管理通信生命周期，用序号、确认和重传维持�
 ## 8. TODO
 
 - [ ] 在 Linux 6.1.194 环境执行最小实验，记录工具版本、连接状态与抓包差异。
-- [ ] 核对指定 Tag 的 TCP 源码入口，补充实际的算法选择与恢复机制说明。
-- [ ] 在后续专题加入可控丢包、乱序与持续负载实验，区分重传检测和拥塞控制。
-- [ ] 在 Socket 编程章节扩展超时、错误处理与应用消息定界。
+- [x] 核对 Linux `v6.1.194` 的 TCP 收发、定时器和拥塞控制入口。
+- [ ] 进一步核对 Linux `v6.1.194` 的 RACK 与尾部丢失探测启用条件，再对照 RFC 8985。
+- [ ] 结合[第 69 章](../part05-kernel-networking/69-tcp-stack-and-congestion-control-internals.md)，对照实际连接的算法选择、ACK 反馈和超时恢复过程。
+- [ ] 在[故障注入实验](../labs/traffic-control/README.md)的丢包和持续负载对照基础上增加乱序场景，区分重传检测和拥塞控制。
+- [ ] 结合[第 11 章](11-socket-programming-and-event-driven-io.md)补充超时、错误处理与应用消息定界的对照案例。
 
 ## 9. 参考资料
 
@@ -157,6 +157,6 @@ TCP 用连接状态管理通信生命周期，用序号、确认和重传维持�
 - [RFC 8985](https://www.rfc-editor.org/rfc/rfc8985.html)、[RFC 9438](https://www.rfc-editor.org/rfc/rfc9438.html)：RACK-TLP 与 CUBIC；不代替指定版本源码核对。
 - [Linux 6.1 IP Sysctl](https://docs.kernel.org/6.1/networking/ip-sysctl.html)、[tcp(7)](https://man7.org/linux/man-pages/man7/tcp.7.html)、[ss(8)](https://man7.org/linux/man-pages/man8/ss.8.html)：配置与观察接口。
 
-查阅日期：2026-12-11。统一索引见[协议资料](../references/rfcs.md)与[内核和系统接口资料](../references/kernel.md)。
+协议和接口资料于 2026-12-11 查阅，TCP 源码入口于 2026-12-15 核对。统一索引见[协议资料](../references/rfcs.md)与[内核和系统接口资料](../references/kernel.md)。
 
 [全书目录](../SUMMARY.md) · [本篇说明](README.md) · [上一章](03-ethernet-ip-tcp-udp-overview.md) · [下一章](05-network-lab-environment.md)

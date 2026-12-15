@@ -1,7 +1,7 @@
 # 第 6 章 网络接口、链路状态与设备模型
 
 > 状态：V0.2 知识笔记初稿。
-> 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`；本章源码入口尚未完成补丁级核对。
+> 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。已核对第 5 节所列设备与链路状态入口。
 > 软件与文档版本：Linux 6.1 系列网络设备文档及在线 iproute2、ethtool 手册；实验工具版本待记录。
 > 实验状态：未验证；接口状态与计数器变化均为预期现象。
 
@@ -103,18 +103,14 @@ ethtool -k "$dev"
 
 ## 5. 内核源码索引
 
-以下链接固定到 Linux 稳定树 Tag `v6.1.194`。本次未能在线取得文件内容，属于**待核对的阅读入口**：
+2026-12-15 按 Linux `v6.1.194` 发布包核对以下入口。可用第 3.2 节的三个状态对照接口标志与内核处理位置。
 
-| 入口 | 后续核对目标 |
+| 入口 | 已核对的对象与机制 |
 | --- | --- |
-| [`include/linux/netdevice.h`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/linux/netdevice.h?h=v6.1.194) | `struct net_device` 与设备操作抽象 |
-| [`include/uapi/linux/if.h`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/uapi/linux/if.h?h=v6.1.194) | 用户空间可见的接口标志和运行状态定义 |
-| [`net/core/dev.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/dev.c?h=v6.1.194) | 网络设备管理与收发公共框架 |
-| [`net/core/link_watch.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/link_watch.c?h=v6.1.194) | 链路状态变化处理 |
-
-本章依据系列文档解释设备模型，不列出未经 6.1.194 核对的成员布局、回调顺序或执行上下文。
-
-**TODO：需要进一步查阅 Linux 6.1.194 源码或对应项目源码确认。**
+| [`include/linux/netdevice.h`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/linux/netdevice.h?h=v6.1.194#n2042) | `struct net_device` 表示设备，`struct net_device_ops` 定义操作表，`netif_carrier_ok()` 查询载波状态 |
+| [`include/uapi/linux/if.h`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/uapi/linux/if.h?h=v6.1.194#n85) | `IFF_UP`、`IFF_LOWER_UP` 等接口标志和 `IF_OPER_*` 运行状态枚举 |
+| [`net/core/dev.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/dev.c?h=v6.1.194#n10199) | 注册看 `register_netdevice()`，启停看 `dev_open()` 和 `dev_close()`。通用收发入口包括 `netif_receive_skb()`、`__dev_queue_xmit()` |
+| [`net/core/link_watch.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/link_watch.c?h=v6.1.194#n148) | `linkwatch_do_dev()` 调用 `rfc2863_policy()` 更新运行状态。默认状态计算见 `default_operstate()` |
 
 ## 6. 基础实验
 
@@ -131,9 +127,9 @@ Linux 用统一网络设备抽象组织物理和虚拟接口。接口名称、�
 ## 8. TODO
 
 - [ ] 在基线环境完成 Veth 状态实验，记录状态字段与事件顺序的实际差异。
-- [ ] 核对指定 Tag 的设备模型与状态处理源码，补充与系列文档的对应关系。
-- [ ] 在驱动与硬件章节分别记录物理端口、PHY、DSA 和虚拟化网卡的状态来源。
-- [ ] 在统计和卸载专题补充计数器口径、分段聚合对抓包的影响。
+- [x] 核对 Linux `v6.1.194` 的设备模型、接口标志和运行状态处理入口。
+- [ ] 对照[虚拟机网卡](../part06-advanced-networking/114-virtio-vhost-and-sriov.md)、[PHY 链路管理](../part07-embedded-router/131-phylib-phylink-and-link-management.md)与 [DSA 端口](../part07-embedded-router/132-dsa-and-bridge-vlan-integration.md)，记录各自的状态来源。
+- [ ] 结合[第 63 章](../part05-kernel-networking/63-segmentation-and-checksum-offloads.md)和[第 118 章](../part06-advanced-networking/118-network-observability.md)，对照分段聚合前后的抓包和接口计数。
 
 ## 9. 参考资料
 
@@ -142,6 +138,6 @@ Linux 用统一网络设备抽象组织物理和虚拟接口。接口名称、�
 - [ip-link(8)](https://man7.org/linux/man-pages/man8/ip-link.8.html)、[ip-address(8)](https://man7.org/linux/man-pages/man8/ip-address.8.html)、[ethtool(8)](https://man7.org/linux/man-pages/man8/ethtool.8.html)：用户空间查询接口。
 - [veth(4)](https://man7.org/linux/man-pages/man4/veth.4.html)、[network_namespaces(7)](https://man7.org/linux/man-pages/man7/network_namespaces.7.html)：实验设备与隔离范围。
 
-查阅日期：2026-12-11。系列文档不替代 6.1.194 源码核对，在线工具手册不代表实验安装版本；统一索引见[内核与系统接口资料](../references/kernel.md)。
+系列文档与工具手册于 2026-12-11 查阅，设备与链路状态源码入口于 2026-12-15 核对。实验安装版本待记录，统一索引见[内核与系统接口资料](../references/kernel.md)。
 
 [全书目录](../SUMMARY.md) · [本篇说明](README.md) · [上一章](05-network-lab-environment.md) · [下一章](07-iproute2-and-network-configuration.md)

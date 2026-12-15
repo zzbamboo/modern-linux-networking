@@ -1,6 +1,6 @@
 # 全书目录
 
-> 当前阶段：V0.2 进行中。七篇 142 章均已建立知识笔记初稿，实验验证状态见各章与[实验索引](labs/README.md)。
+> 当前阶段：V0.3 完善技术原理。V0.2 已完成，七篇 142 章均有知识笔记初稿。各章扩写进度见章首，实验验证状态见[实验索引](labs/README.md)。
 
 [项目首页](README.md) · [编写规范](docs/writing-guide.md) · [版本基线](docs/version-baseline.md)
 
