@@ -1,12 +1,15 @@
 # 书籍版本与修改记录
 
-书稿版本与内核、工具、实验环境版本分别维护。当前工作阶段为 V0.2，尚未形成 V0.2 完整书稿或发布版本。
+书稿版本与内核、工具、实验环境版本分别维护。当前工作阶段为 V0.2，七篇 142 章均有知识笔记初稿，尚未发布 V0.2 版本。
 
 ## 未发布：V0.2 进行中
 
 ### 2026-12-15
 
-- 完成[第六篇](part06-advanced-networking/README.md)第 75—120 章 V0.2 知识笔记初稿。前六篇共 120 章已有初稿，第七篇 22 章保持占位。
+- 完成[第七篇](part07-embedded-router/README.md)第 121—142 章 V0.2 知识笔记初稿，全书 142 章均有初稿。保留原章序，仍处于 V0.2。
+- 按 Linux `v6.1.194` 发布包核对 BPI-R64 设备树、MAC 与 PHY、DSA、Switchdev、Devlink、PPE、无线和恢复机制。按 OpenWrt `v24.10.0` 核对构建与管理组件，单列 MT7622 目标的内核差异，详见[技术基线](docs/version-baseline.md)。
+- 新增[嵌入式路由器样机验证](labs/router-validation/README.md)。已执行包率、分区容量与百分位统计断言及设备树检索。未交叉编译、运行样机实验或执行固件升级。
+- 完成[第六篇](part06-advanced-networking/README.md)第 75—120 章 V0.2 知识笔记初稿。当时前六篇共 120 章已有初稿，第七篇 22 章保持占位。
 - 按 Linux `v6.1.194` 发布归档复核 TC、隧道、透明代理、VPN、BPF、虚拟设备及性能分析入口。同步[技术基线](docs/version-baseline.md)、[协议](references/rfcs.md)和[项目版本](references/projects.md)。
 - 新增[分类与故障注入](labs/traffic-control/README.md)、[双端隧道](labs/site-tunnel/README.md)及[透明接入对照](labs/proxy-ingress/README.md)三组实验。第 106、107 章离线算例与第 108、110 章只读检索已执行，Linux 网络实验未运行。
 - 完成[第五篇](part05-kernel-networking/README.md)第 52—74 章 V0.2 知识笔记初稿。前五篇共 74 章已有初稿，余下 68 章为目录占位。

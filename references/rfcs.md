@@ -1,6 +1,6 @@
 # RFC 与协议资料
 
-第 2—6 章资料于 2026-12-11 查阅。2026-12-14 补查第 7—14 章的实验地址、ICMP Echo 和 TTL，第 15—23 章的二层协议与组播资料，以及第 24—36 章的双栈、路由与实验资料。第四、六篇资料于 2026-12-15 补查。章节顺序见[全书目录](../SUMMARY.md)。本索引记录实际使用范围和已核对的主要版本关系，不声称覆盖每份规范的全部后续更新及勘误。
+第 2—6 章资料于 2026-12-11 查阅。2026-12-14 补查第 7—14 章的实验地址、ICMP Echo 和 TTL，第 15—23 章的二层协议与组播资料，以及第 24—36 章的双栈、路由与实验资料。第四、六、七篇资料于 2026-12-15 补查。章节顺序见[全书目录](../SUMMARY.md)。本索引记录实际使用范围和已核对的主要版本关系，不声称覆盖每份规范的全部后续更新及勘误。
 
 ## 协议规范
 
@@ -91,6 +91,16 @@ IEEE 链接为工作组项目说明。协议目标、厂商的技术示例和 Li
 | 第 106 章 mDNS、DNS-SD 与 DNS 术语 | [RFC 6762](https://www.rfc-editor.org/rfc/rfc6762.html)、[RFC 6763](https://www.rfc-editor.org/rfc/rfc6763.html)、[RFC 9499](https://www.rfc-editor.org/rfc/rfc9499.html) |
 | 第 105、107、118—119 章时延变化、丢失与测量方法 | [RFC 3393](https://www.rfc-editor.org/rfc/rfc3393.html)、[RFC 7680](https://www.rfc-editor.org/rfc/rfc7680.html)、[RFC 7799](https://www.rfc-editor.org/rfc/rfc7799.html)、[RFC 7679](https://www.rfc-editor.org/rfc/rfc7679.html) |
 | 第 120 章 TCP 拥塞响应、重传定时与 RACK | [RFC 5681](https://www.rfc-editor.org/rfc/rfc5681.html)、[RFC 6298](https://www.rfc-editor.org/rfc/rfc6298.html)、[RFC 8985](https://www.rfc-editor.org/rfc/rfc8985.html) |
+
+## 第七篇的管理、升级与产品验收
+
+2026-12-15 查阅。管理和固件规范用于解释设计取舍，不表示 OpenWrt 已实现文中示例的事务或双槽策略。样机实验仅借鉴测试环境和记录方法，未执行完整标准测试。
+
+| 核对范围 | 一手资料 |
+| --- | --- |
+| 第 121、142 章帧长、隔离环境和业务负载记录 | [RFC 2544](https://www.rfc-editor.org/rfc/rfc2544.html)、[RFC 6815](https://www.rfc-editor.org/rfc/rfc6815.html)、[RFC 9411](https://www.rfc-editor.org/rfc/rfc9411.html) |
+| 第 138 章 NMDA 预期与运行状态、NETCONF 确认提交 | [RFC 8342](https://www.rfc-editor.org/rfc/rfc8342.html)、[RFC 6241](https://www.rfc-editor.org/rfc/rfc6241.html) |
+| 第 139、140 章固件更新架构、清单兼容性和单调序列号 | [RFC 9019](https://www.rfc-editor.org/rfc/rfc9019.html)、[RFC 9124](https://www.rfc-editor.org/rfc/rfc9124.html) |
 
 ## 模型、协议编号与抓包说明
 
