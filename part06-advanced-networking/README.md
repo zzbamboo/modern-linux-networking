@@ -14,6 +14,18 @@
 
 ## 阅读入口
 
-章序与章节链接统一在[全书目录](../SUMMARY.md)维护。本篇内的“待编写”文件仅作为目录占位。
+第 75—120 章共 46 章，均已建立 V0.2 知识笔记初稿。章序与章节链接统一在[全书目录](../SUMMARY.md)维护。
+
+第一次阅读可从[第 75 章](75-traffic-control-and-actions.md)开始。排查具体问题时，可以先明确自己观察的是一个包、一条连接，还是一次跨站点请求。
+
+| 问题 | 阅读入口 |
+| --- | --- |
+| 上传占满后，交互请求在哪里等待 | [队列与整形](76-queueing-shaping-and-aqm.md)和[分类与故障注入实验](../labs/traffic-control/README.md) |
+| 客户端连接 B，为什么 R 的进程能接收 | [连接与 TLS 边界](82-proxy-architecture-and-tls.md)、[透明接入对照实验](../labs/proxy-ingress/README.md)与[TUN 代理](89-tun-proxy-and-userspace-stacks.md) |
+| 隧道握手正常，为什么业务仍然不通 | [内外层路由](78-overlay-underlay-and-tunnel-forwarding.md)、[双端隧道实验](../labs/site-tunnel/README.md)与[跨站点路由](106-cross-site-routing-addressing-and-dns.md) |
+| 节点在线，怎样区分直连和中继 | [连接候选](99-stun-turn-and-ice.md)、[协调服务](102-tailscale-and-headscale.md)和[直连率口径](107-remote-networking-labs-and-troubleshooting.md) |
+| 网卡有计数，为什么常规抓包看不到 | [XDP](109-xdp-and-af-xdp.md)、[虚拟机网络](114-virtio-vhost-and-sriov.md)、[用户空间数据平面](117-dpdk-vpp-and-userspace-dataplanes.md)与[丢包定位](120-packet-loss-retransmission-and-latency.md) |
+
+第 106、107 章的离线计算和第 108、110 章的只读源码检索已运行。Linux 网络实验及性能测量未验证。软件版本和源码核对范围见[版本基线](../docs/version-baseline.md)与[参考资料](../references/README.md)。
 
 [返回项目首页](../README.md)

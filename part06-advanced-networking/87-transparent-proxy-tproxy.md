@@ -1,7 +1,45 @@
 # 第 87 章 TPROXY、透明 Socket 与策略路由
 
-> 状态：待编写（目录占位）。
+> 状态：V0.2 知识笔记初稿。
+> 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
+> 软件与文档版本：nftables `v1.0.6`，iproute2 `v6.1.0`。
+> 实验状态：未验证。
 
-TODO：按用户指定的章节范围建立 V0.2 知识笔记。
+## 1. 概述
+
+目标仍写着 B，R 为什么能接受连接？透明代理（TPROXY）把套接字选择和报文目的字段分开。只有同时解决监听资格、套接字查找与路由交付，程序才有机会读取数据。
+
+## 2. 三项条件如何配合
+
+1. 代理在绑定前为 IPv4 监听套接字启用 `IP_TRANSPARENT`，具备所需网络权限。IPv6 有对应的 `IPV6_TRANSPARENT`。普通监听器即使端口相同，也不满足透明检查。
+2. `prerouting` 中的 `tproxy to :18080` 选择本机端口上的透明套接字。指定的端口用于查找，原始 TCP 或 UDP 目的端口保留。
+3. 为匹配流量设置包标记。策略规则以 `fwmark` 选中含 `local` 类型路由的表，令该目的进入本地输入。输入策略仍须允许原始目的。此处 `dev lo` 描述本地路由，不能据此推断抓包必经回环设备。
+
+## 3. 一个容易漏掉的失败分支
+
+`nft_tproxy_eval_v4()` 先按包中地址寻找已有连接，再按需处理 TCP 的 TIME_WAIT 或查找监听者。找到透明套接字才关联到包，失败时设置 `NFT_BREAK`，跳过当前规则剩余部分，后续规则仍可能执行。`nft_tproxy_validate()` 将该表达式限制在预路由挂点。
+
+因此可把计数器分别放在尝试前与成功后。若代理停机时要求禁止直达，需要为目标集合设计后续拒绝路径，并单测停机情形。`tproxy` 本身不保证失败时丢弃。
+
+## 4. TCP 与 UDP 怎样取目标
+
+TCP 可在已接受的套接字上读本地端点。UDP 一个套接字可能服务多个目标，IPv4 可启用 `IP_RECVORIGDSTADDR`，用 `recvmsg()` 逐报文读取 `IP_ORIGDSTADDR` 辅助数据。它取自交付时的报文头，若前面已做 DNAT，不能把该值当作转换前的地址。
+
+## 5. 基础验证
+
+按[透明接入对照实验](../labs/proxy-ingress/README.md)验证相同入包在无标记和有标记时的路由类型，再发送测试请求。**预期结果**为命中透明监听后程序读到 B 原目的，R 不向 B 转发该请求。按实验顺序撤销规则、查表策略和专用路由。
+
+## 6. 本章小结
+
+套接字选择决定交给谁，策略路由决定能否本地交付，防火墙决定准不准交付。逐项观察才能定位缺失条件。
+
+## 7. TODO
+
+- [ ] 用同一个 UDP 监听器接收发往两个目标的数据报，核验逐包目的和回包源地址。
+
+## 8. 参考资料
+
+- 项目与工具 · [nftables v1.0.6 语句手册](https://git.netfilter.org/nftables/tree/doc/statements.txt?h=v1.0.6)、[`ip-rule.8`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-rule.8?h=v6.1.0)、[`ip-route.8.in`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-route.8.in?h=v6.1.0)。
+- Linux `v6.1.194` · [`net/netfilter/nft_tproxy.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/netfilter/nft_tproxy.c?h=v6.1.194#n21)、[`net/ipv4/ip_sockglue.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/ip_sockglue.c?h=v6.1.194#n168)、[`net/ipv6/ipv6_sockglue.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv6/ipv6_sockglue.c?h=v6.1.194#n540)、[`Documentation/networking/tproxy.rst`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/Documentation/networking/tproxy.rst?h=v6.1.194)、[`include/uapi/linux/in.h`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/uapi/linux/in.h?h=v6.1.194#n115)。
 
 [全书目录](../SUMMARY.md) · [本篇说明](README.md) · [上一章](86-transparent-proxy-redirect.md) · [下一章](88-local-forwarded-and-dual-stack-proxy-paths.md)

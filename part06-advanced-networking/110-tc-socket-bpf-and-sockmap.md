@@ -1,7 +1,54 @@
 # 第 110 章 TC BPF、Socket BPF 与 Sockmap
 
-> 状态：待编写（目录占位）。
+> 状态：V0.2 知识笔记初稿。
+> 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
+> 软件与文档版本：Linux `v6.1.194` 网络 BPF 接口，iproute2 `v6.1.0`。
+> 实验状态：已在 macOS 上执行本章只读源码检索，Linux 网络实验未验证。
 
-TODO：按用户指定的章节范围建立 V0.2 知识笔记。
+## 1. 概述
+
+一个过滤程序返回整数 0，包会通过还是被丢弃？TC 直接动作、传统套接字过滤和套接字消息裁决各有自己的返回约定。把一段逻辑移到另一个挂点之前，先检查输入对象和输出语义。
+
+## 2. 同一个数值的几种解释
+
+| 程序位置 | 处理对象 | 返回值或作用 |
+| --- | --- | --- |
+| TC BPF 分类器 | 设备入口或出口处的包 | 普通分类模式返回 0 可继续找其他匹配项 |
+| TC 直接动作（direct-action） | `__sk_buff` 上下文 | `TC_ACT_OK` 为 0，允许继续正常处理，`TC_ACT_SHOT` 丢弃 |
+| Socket Filter | 某个套接字的接收候选 | 0 拒绝向该套接字交付，正值影响保留长度 |
+| `SK_LOOKUP` | 传输层寻找本地接收者 | 可为 TCP 监听或未连接 UDP 选择套接字，已有连接另走查找路径 |
+
+`cls_bpf_classify()` 在集成动作分支解释动作码，普通分支解释类标识。`sk_filter_trim_cap()` 处理套接字过滤长度时还考虑调用方要求的最小保留值。过滤抓包套接字不会据此阻止系统其他服务接收。
+
+## 3. Sockmap 与 Sockhash 如何连接两端
+
+套接字映射（Sockmap）用整数索引，Sockhash 使用散列键。控制程序把满足条件的套接字放入表中，数据路径可以利用关联的程序决定是否传递或重定向。
+
+以 TCP 为例，`SK_SKB` 流解析程序可划定消息范围，裁决程序处理接收数据。`SK_MSG` 作用于发送消息路径，可用 `bpf_msg_redirect_map()` 选择目标。分段边界与应用消息边界可能不同。两端仍需建立连接并处理背压、半关闭和映射失效，参见[第 82 章](82-proxy-architecture-and-tls.md)。
+
+## 4. 基础验证
+
+在[第 52 章](../part05-kernel-networking/52-kernel-source-reading.md)的源码根目录比较两个返回值解释点，再看套接字加入映射的位置。
+
+```sh
+grep -nE 'exts_integrated|filter_res == 0' net/sched/cls_bpf.c
+grep -n 'pkt_len ? pskb_trim' net/core/filter.c
+grep -nE 'sock_map_link\(|bpf_msg_redirect_map,' net/core/sock_map.c
+```
+
+只读检索无需清理。若在已有隔离 TC 实例上用 `tc filter show dev r0 ingress` 复核，应先识别是否启用直接动作。**预期结果**为列表包含该入口的过滤器。Sockmap 内的连接需要另查。
+
+## 5. 本章小结
+
+先识别程序类型和触发时刻，再解释返回码。设备包、套接字接收副本与应用消息各有独立的处理范围。
+
+## 6. TODO
+
+- [ ] 对照一个消息跨多次写入和多个消息合并提交，记录解析与裁决次数。
+
+## 7. 参考资料
+
+- 项目与工具 · [`tc-bpf.8`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/tc-bpf.8?h=v6.1.0)。
+- Linux `v6.1.194` · [`net/sched/cls_bpf.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/sched/cls_bpf.c?h=v6.1.194#n80)、[`net/core/filter.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/filter.c?h=v6.1.194#n127)、[`net/core/sock_map.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/sock_map.c?h=v6.1.194#n217)、[`include/uapi/linux/bpf.h`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/uapi/linux/bpf.h?h=v6.1.194#n938)、[`Documentation/bpf/prog_sk_lookup.rst`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/Documentation/bpf/prog_sk_lookup.rst?h=v6.1.194)、[`include/uapi/linux/pkt_cls.h`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/uapi/linux/pkt_cls.h?h=v6.1.194#n64)。
 
 [全书目录](../SUMMARY.md) · [本篇说明](README.md) · [上一章](109-xdp-and-af-xdp.md) · [下一章](111-ebpf-network-applications.md)

@@ -1,7 +1,50 @@
 # 第 89 章 TUN 代理、tun2socks 与用户空间协议栈
 
-> 状态：待编写（目录占位）。
+> 状态：V0.2 知识笔记初稿。
+> 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
+> 软件与文档版本：tun2socks `v2.5.2`，sing-box `v1.10.7`。
+> 实验状态：未验证。
 
-TODO：按用户指定的章节范围建立 V0.2 知识笔记。
+## 1. 概述
+
+路由把一个 TCP SYN 发到 TUN 之后，用户进程拿到的是带 IP 头的包。SOCKS 上游却期望一条代理请求和随后的应用字节流。把这两种接口接起来，需要有人承担客户端一侧的传输协议状态。
+
+## 2. 从一个 SYN 到两条连接
+
+```text
+应用 → 系统路由 → TUN → 协议栈适配 → 目标与字节流 → SOCKS 出站
+应用 ← 系统接收 ← TUN ← 内层应答包 ← 字节流与状态 ← 上游连接
+```
+
+上图是概念模型。进程从 TUN 读包，处理 TCP 握手、确认、重组和窗口，再按恢复的目标建立代理会话。回程需要为内侧重新生成合法的 TCP/IP 包并写回 TUN。两边建连的先后由实现决定。UDP 则要保留报文边界、目标和关联期限，ICMP 处理能力另查。
+
+## 3. 谁承担协议栈
+
+| 入口 | 交给程序的数据 | 主要状态 |
+| --- | --- | --- |
+| [第 86 章](86-transparent-proxy-redirect.md)的 REDIRECT | 经转换的套接字 | 连接跟踪及目标恢复 |
+| [第 87 章](87-transparent-proxy-tproxy.md)的 TPROXY | 透明套接字上的连接或数据报 | 套接字匹配、策略路由与回包 |
+| TUN | 三层包 | 路由、协议栈适配、缓冲和会话映射 |
+
+tun2socks 所查版本使用 gVisor 用户空间网络栈。sing-box 该版本文档区分 `system`、`gvisor` 和 `mixed`，其中混合方式由系统处理 TCP、gVisor 处理 UDP。具体可选项依赖构建。Linux 的 `tun_net_xmit()` 面向设备发送，`tun_get_user()` 接收用户写入的数据，方向可与[第 10 章](../part01-fundamentals/10-tun-tap.md)对读。
+
+## 4. 基础验证
+
+在已启用 TUN 的隔离客户端，用 `ip route get` 分别查询测试服务和代理上游地址，查询时带上进程真实的路由标记。以 `ip -s link show dev tun0` 比较一次小请求前后的计数，接口名按实际替换。
+
+**预期结果**为业务请求进入 TUN，代理上游连接可独立到达物理出口。若持续读到发往上游自身的包，先查路由递归。结束测试请求，无需更改原配置。性能比较还要记录读写批量、复制、栈内存和 CPU 时间。
+
+## 5. 本章小结
+
+TUN 只提供三层边界。代理需要在该边界恢复传输语义，并为上游保留独立路径。
+
+## 6. TODO
+
+- [ ] 在相同 MTU、并发及上游下比较两种栈的 CPU 时间和 UDP 空闲状态回收。
+
+## 7. 参考资料
+
+- 项目与工具 · [tun2socks v2.5.2](https://github.com/xjasonlyu/tun2socks/blob/v2.5.2/README.md)、[sing-box v1.10.7 的 TUN 入站](https://github.com/SagerNet/sing-box/blob/v1.10.7/docs/configuration/inbound/tun.md)。
+- Linux `v6.1.194` · [`drivers/net/tun.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/drivers/net/tun.c?h=v6.1.194#n1079)。
 
 [全书目录](../SUMMARY.md) · [本篇说明](README.md) · [上一章](88-local-forwarded-and-dual-stack-proxy-paths.md) · [下一章](90-proxy-dns-and-fake-ip.md)

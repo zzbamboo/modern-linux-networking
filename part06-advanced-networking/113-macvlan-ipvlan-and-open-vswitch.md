@@ -1,7 +1,46 @@
 # 第 113 章 Macvlan、IPvlan 与 Open vSwitch
 
-> 状态：待编写（目录占位）。
+> 状态：V0.2 知识笔记初稿。
+> 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
+> 软件与文档版本：iproute2 `v6.1.0`，Open vSwitch `v3.3.0`，内核路径取 Linux 稳定树。
+> 实验状态：未验证。
 
-TODO：按用户指定的章节范围建立 V0.2 知识笔记。
+## 1. 概述
+
+宿主机只有一个物理端口，却要接入多个隔离工作负载。上游允许学习多少个 MAC 地址？工作负载需要二层广播吗？是否需要按多字段流表执行动作？这三个条件会把设计引向不同的实现。
+
+## 2. 复用一个下层接口
+
+| 方式 | 收发依据 | 上游与本机约束 |
+| --- | --- | --- |
+| Macvlan | 子接口通常使用独立 MAC，按目的 MAC 分派 | 上游需接受多个 MAC。`bridge` 模式允许同一父接口下相应子口本地互通，父口与子口直通需单独设计 |
+| IPvlan L2 | 共享下层二层身份，用三层地址区分端点 | 可处理广播与组播，检查上游邻居学习 |
+| IPvlan L3 | 由父侧网络栈参与路由，子口不收发普通广播、组播 | 上游须有到子网的路由，依赖广播的自动发现受限 |
+| IPvlan L3S | 在三层模式基础上提供对称的跟踪路径 | 核对编译支持及连接跟踪所在的命名空间 |
+
+Linux 的 `macvlan_handle_frame()` 与 `ipvlan_handle_frame()` 是比较接收分派的入口。共享父接口不会自动把这些子接口放进[第 16 章](../part02-layer2/16-linux-bridge.md)的 Linux Bridge。
+
+## 3. Open vSwitch 的两层规则视图
+
+开放虚拟交换机（OVS）可连接虚拟端口、物理口和隧道。以 Linux 内核数据路径为例，`ovs_dp_process_packet()` 根据流键查表。命中时执行动作，未命中时可通过 `ovs_dp_upcall()` 交给用户空间。用户空间按逻辑规则处理，并可安装供后续包使用的数据路径流。
+
+逻辑流表可能涉及多表与优先级，数据路径里则可缓存按掩码匹配的结果。两边条目数量和计数不要求相等。用户空间数据路径或硬件卸载另查实际执行者。
+
+## 4. 基础验证
+
+在已分别建立 Macvlan 和 IPvlan 的两组隔离节点上，用 `ip -d link show` 记下父子关系和模式，再从上游用 `ip neigh show` 对照两个工作负载的地址。**预期结果**为二层模式下 Macvlan 的不同地址可对应不同 MAC，IPvlan 可共享一个 MAC。已有 OVS 时另查逻辑端口和数据路径命中增量。结束测试流，不改动原有接口。
+
+## 5. 本章小结
+
+Macvlan 和 IPvlan 的关键差别在于下层如何区分端点。OVS 还需区分用户策略和实际执行的数据路径流。
+
+## 6. TODO
+
+- [ ] 补充上游只允许一个源 MAC 时的两组抓包，并对照 OVS 首次未命中与后续命中。
+
+## 7. 参考资料
+
+- 项目与工具 · [`ip-link.8.in`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-link.8.in?h=v6.1.0)、[`ip-neighbour.8`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-neighbour.8?h=v6.1.0)、[Open vSwitch v3.3.0 的内核数据路径](https://github.com/openvswitch/ovs/blob/v3.3.0/Documentation/topics/datapath.rst)。
+- Linux `v6.1.194` · [`drivers/net/macvlan.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/drivers/net/macvlan.c?h=v6.1.194#n445)、[`drivers/net/ipvlan/ipvlan_core.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/drivers/net/ipvlan/ipvlan_core.c?h=v6.1.194#n767)、[`Documentation/networking/ipvlan.rst`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/Documentation/networking/ipvlan.rst?h=v6.1.194)、[`net/openvswitch/datapath.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/openvswitch/datapath.c?h=v6.1.194#n224)。
 
 [全书目录](../SUMMARY.md) · [本篇说明](README.md) · [上一章](112-container-networking-and-cni.md) · [下一章](114-virtio-vhost-and-sriov.md)

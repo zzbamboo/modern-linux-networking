@@ -1,7 +1,45 @@
 # 第 96 章 OpenVPN 与 TLS VPN 架构
 
-> 状态：待编写（目录占位）。
+> 状态：V0.2 知识笔记初稿。
+> 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
+> 软件与文档版本：OpenVPN `v2.6.12` 与 2.6 系列手册。
+> 实验状态：未验证。
 
-TODO：按用户指定的章节范围建立 V0.2 知识笔记。
+## 1. 概述
+
+看到 TLS 握手成功后，为什么仍要单独检查数据通道算法、虚拟网卡和路由？OpenVPN 的 TLS 模式把身份与密钥协商放在控制通道，随后用独立的数据通道格式承载业务。
+
+## 2. 从控制通道到内网访问
+
+1. 客户端先按物理网络路由连接服务端。双方按配置核验证书链、服务端角色和预期身份，也可叠加用户认证。
+2. 控制通道协商数据保护参数并传递配置。客户端检查哪些地址、路由与解析设置获准采用。`data-ciphers` 的兼容性要和 TLS 自身密码套件分开核对。
+3. 业务包按路由进入虚拟网卡，经数据通道保护后送往对端。解密后的包还需进入对端转发或本机服务。反向要有回到客户端地址池的路径。
+
+## 3. Linux 上的几条分支
+
+| 选择 | 可见数据与影响 |
+| --- | --- |
+| TUN 与 TAP | TUN 提供 IP 包，TAP 提供以太网帧。桥接时还要考虑广播和环路 |
+| 外层 UDP 与 TCP | UDP 保留报文边界，TCP 有序交付。内外均为 TCP 时，外层缺口会推迟多个内层流的交付 |
+| 常规用户空间与数据通道卸载（DCO） | 常规路径由进程读写虚拟接口并处理数据。符合条件时，DCO 可把数据处理交给内核模块 |
+
+OpenVPN 2.6.12 的 DCO 说明涉及额外的 `ovpn-dco` 模块和功能限制。本书 Linux 6.1.194 基线不预设安装该模块。检查实际日志、模块和设备类型后，再解释 CPU 归属与抓包位置。
+
+## 4. 基础验证
+
+已有隔离客户端时，取一个允许的站点地址和当前服务端外层地址。用 `ip route get` 分别查询，结合 `ip -d link show`、协商日志与 `ip -s link`，发送一次站点请求。**预期结果**为业务路由进入 VPN，外层端点仍可经承载网到达。若只有控制流量，先查客户端是否接受路由、服务端是否知道该客户端后方子网。结束测试连接，无需重启共享实例。
+
+## 5. 本章小结
+
+依次核实 TLS 身份、数据算法、虚拟接口和双向路由。数据通道实际运行位置决定应当在哪里测量成本。
+
+## 6. TODO
+
+- [ ] 在相同外层协议和报文尺寸下，记录可用 DCO 环境与常规路径的 CPU 分布。
+
+## 7. 参考资料
+
+- 项目与工具 · [OpenVPN v2.6.12 的 TLS 选项](https://github.com/OpenVPN/openvpn/blob/v2.6.12/doc/man-sections/tls-options.rst)、[OpenVPN v2.6.12 数据通道](https://github.com/OpenVPN/openvpn/blob/v2.6.12/doc/man-sections/protocol-options.rst)、[OpenVPN v2.6.12 的 DCO 说明](https://github.com/OpenVPN/openvpn/blob/v2.6.12/README.dco.md)、[OpenVPN 2.6 手册](https://openvpn.net/community-docs/community-articles/openvpn-2-6-manual/)、[`ip-route.8.in`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-route.8.in?h=v6.1.0)。
+- Linux `v6.1.194` · [`Documentation/networking/tuntap.rst`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/Documentation/networking/tuntap.rst?h=v6.1.194)。
 
 [全书目录](../SUMMARY.md) · [本篇说明](README.md) · [上一章](95-ipsec-ikev2-xfrm-and-strongswan.md) · [下一章](97-wireguard-and-cryptokey-routing.md)

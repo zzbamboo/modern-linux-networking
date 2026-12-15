@@ -1,7 +1,46 @@
 # 第 119 章 网络性能基准、流量生成与 netem 故障注入
 
-> 状态：待编写（目录占位）。
+> 状态：V0.2 知识笔记初稿。
+> 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
+> 软件与文档版本：iproute2 `v6.1.0`，iperf3 3.22.1 在线手册，实际安装版本待记录。
+> 实验状态：未验证。
 
-TODO：按用户指定的章节范围建立 V0.2 知识笔记。
+## 1. 概述
+
+两次测试都显示“速率提高”，一次增加了 TCP 并发，另一次缩小了 UDP 报文。若没有相同的计量层次、方向、包长和负载，这两项结果不能直接说明转发性能变化。
+
+## 2. 先写测试条件和通过标准
+
+| 测试问题 | 固定条件 | 至少保留 |
+| --- | --- | --- |
+| 单流能否填满路径 | 连接数、拥塞控制、RTT、窗口与方向 | 收发两端有效吞吐、重传与 CPU |
+| 每包处理能力如何 | 线上帧长、流数、队列和卸载 | 实际发送包率、接收包率、丢失与乱序 |
+| 满载时交互是否受影响 | 同一背景负载和小请求模型 | 空载与负载时的中位数、尾部分位和失败数 |
+
+有效吞吐用接收端交付的有效字节乘 8 再除以测量秒数。若假设每报文有效载荷 1000 字节，每秒成功交付 10000 个，则有效吞吐为 80 Mbit/s，尚未计协议和链路开销。发送端目标速率、实际发出量与接收端交付量分别记录。
+
+## 3. 生成流量与注入故障
+
+iperf3 默认测试 TCP，`-u` 选择 UDP，`-b` 指定目标速率，`-R` 反向发送，`-P` 增加并行流。先确认生成器和接收端没有成为瓶颈。每组固定预热、测量时间与重复次数，保留每轮原始记录和离散程度。
+
+网络仿真器（netem）作为队列规则作用在指定设备发送方向。`netem_enqueue()` 处理损失判定和计划发送时刻，`netem_dequeue()` 在满足时间条件时交出报文。单侧出口加延迟通常只影响往返中的一段。队列容量、计时粒度与分段卸载都可能改变观测分布。
+
+## 4. 基础验证
+
+按[分类与故障注入实验](../labs/traffic-control/README.md)依次完成基线、整形、固定延迟和随机丢弃，每次只变一个条件，最后再测基线。**预期结果**为固定延迟改变 RTT，随机丢弃改变样本分布，短窗口损失比例可能偏离配置。按实验撤销队列和测试拓扑。命名空间实验不代表物理网卡线速。
+
+## 5. 本章小结
+
+先声明测量对象与允许误差，再校验流量生成能力和故障注入方向。报告中同时保留原始样本与恢复后的基线。
+
+## 6. TODO
+
+- [ ] 在两台物理端点间复测相同负载，记录 NUMA、队列、卸载与生成器 CPU 余量。
+
+## 7. 参考资料
+
+- 协议规范 · [RFC 7679](https://www.rfc-editor.org/rfc/rfc7679.html)、[RFC 7680](https://www.rfc-editor.org/rfc/rfc7680.html)、[RFC 3393](https://www.rfc-editor.org/rfc/rfc3393.html)。
+- 项目与工具 · [iperf3 调用手册](https://software.es.net/iperf/invoking.html)、[`tc-netem.8`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/tc-netem.8?h=v6.1.0)、[ping(8)](https://man7.org/linux/man-pages/man8/ping.8.html)、[tcpdump(8)](https://man7.org/linux/man-pages/man8/tcpdump.8.html)。
+- Linux `v6.1.194` · [`net/sched/sch_netem.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/sched/sch_netem.c?h=v6.1.194#n438)、[`net/sched/sch_netem.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/sched/sch_netem.c?h=v6.1.194#n691)。
 
 [全书目录](../SUMMARY.md) · [本篇说明](README.md) · [上一章](118-network-observability.md) · [下一章](120-packet-loss-retransmission-and-latency.md)

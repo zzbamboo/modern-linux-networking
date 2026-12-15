@@ -6,6 +6,9 @@
 
 ### 2026-12-15
 
+- 完成[第六篇](part06-advanced-networking/README.md)第 75—120 章 V0.2 知识笔记初稿。前六篇共 120 章已有初稿，第七篇 22 章保持占位。
+- 按 Linux `v6.1.194` 发布归档复核 TC、隧道、透明代理、VPN、BPF、虚拟设备及性能分析入口。同步[技术基线](docs/version-baseline.md)、[协议](references/rfcs.md)和[项目版本](references/projects.md)。
+- 新增[分类与故障注入](labs/traffic-control/README.md)、[双端隧道](labs/site-tunnel/README.md)及[透明接入对照](labs/proxy-ingress/README.md)三组实验。第 106、107 章离线算例与第 108、110 章只读检索已执行，Linux 网络实验未运行。
 - 完成[第五篇](part05-kernel-networking/README.md)第 52—74 章 V0.2 知识笔记初稿。前五篇共 74 章已有初稿，余下 68 章为目录占位。
 - 按 Linux `v6.1.194` 发布包核对网络对象、驱动与协议收发、调度及跟踪事件，补充[源码索引](references/kernel.md)和[工具资料](references/projects.md)。新增[内核收发跟踪与回归实验](labs/kernel-tracing/README.md)，复用单跳拓扑。未编译内核或运行 Linux 网络实验。
 - 完成[第四篇](part04-linux-router/README.md)第 37—51 章 V0.2 知识笔记初稿。前四篇共 51 章已有初稿，余下 91 章为目录占位。

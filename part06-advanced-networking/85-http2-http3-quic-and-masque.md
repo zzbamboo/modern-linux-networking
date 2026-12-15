@@ -1,7 +1,46 @@
 # 第 85 章 HTTP/2、HTTP/3、QUIC 与 MASQUE 代理传输
 
-> 状态：待编写（目录占位）。
+> 状态：V0.2 知识笔记初稿。
+> 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
+> 软件与文档版本：HTTP/2、HTTP/3 与 QUIC 按 RFC 9113、9114、9000，MASQUE 参考 RFC 9298、9484。
+> 实验状态：未验证。
 
-TODO：按用户指定的章节范围建立 V0.2 知识笔记。
+## 1. 概述
+
+一条多路复用的代理连接能同时承载多个目标。抓包只看外层五元组时，这些会话可能共用同一组地址和端口。区分连接、请求流和代理载荷，才能解释为什么一个传输受阻会影响其他请求。
+
+## 2. 从字节流到多路复用
+
+| 外层 | 一次代理会话的占用单位 | 丢包时的影响 |
+| --- | --- | --- |
+| HTTP/1.1 CONNECT | 成功后占用这条连接 | 隧道内字节按序交付 |
+| HTTP/2 | CONNECT 占用一条逻辑流 | 多流共享 TCP，缺失字节可能阻塞所有后续数据交付 |
+| HTTP/3 | 请求运行在 QUIC 流上 | 单流缺口通常只挡住该流的有序交付，连接拥塞窗口、流控和头部依赖仍可相互影响 |
+
+QUIC 使用 UDP 承载，提供加密、可靠流与拥塞控制。外层使用 UDP 并不说明应用获得了无序数据报服务。QUIC DATAGRAM 扩展可发送不由传输层重传的数据报，仍受拥塞控制和尺寸限制。
+
+## 3. MASQUE 代理什么
+
+MASQUE 是一组基于 HTTP 的代理机制。对 HTTP/2 或 HTTP/3 的扩展 CONNECT，先检查扩展协商，再检查具体协议和目标表示。
+
+- CONNECT-UDP 将一项请求与指定 UDP 目标关联，目标可由 URI 模板表示。随后用 HTTP Datagram 传递负载。
+- CONNECT-IP 承载 IP 包，涉及地址和路由范围的协商与授权，接近[第 78 章](78-overlay-underlay-and-tunnel-forwarding.md)的三层隧道。
+- HTTP Datagram 可经 QUIC DATAGRAM 传送，也可按协商通过可靠流中的 Capsule 传送。后一条路径仍会受到有序交付影响。
+
+## 4. 基础验证
+
+在已支持两种承载方式的隔离测试端，向同一 UDP 回显服务发送带序号的小报文。记录协商的 HTTP 版本、请求流标识、数据报承载方式及应用收到的序号。**预期结果**为两种方式都可传递业务数据报，可靠流模式下外层重传可能表现为应用等待。单看丢包率无法确定使用哪一种。结束回显与测试连接，清理临时会话记录。
+
+## 5. 本章小结
+
+外层协议、代理请求和内层负载需要分开描述。判断丢包影响时，关键是缺失数据在哪一层被重传和排序。
+
+## 6. TODO
+
+- [ ] 给两个并发请求加入可控的单向延迟，分别记录流完成时间与连接级拥塞变化。
+
+## 7. 参考资料
+
+- 协议规范 · [RFC 9000](https://www.rfc-editor.org/rfc/rfc9000.html)、[RFC 9113](https://www.rfc-editor.org/rfc/rfc9113.html)、[RFC 9114](https://www.rfc-editor.org/rfc/rfc9114.html)、[RFC 9221](https://www.rfc-editor.org/rfc/rfc9221.html)、[RFC 9297](https://www.rfc-editor.org/rfc/rfc9297.html)、[RFC 9298](https://www.rfc-editor.org/rfc/rfc9298.html)、[RFC 9484](https://www.rfc-editor.org/rfc/rfc9484.html)。
 
 [全书目录](../SUMMARY.md) · [本篇说明](README.md) · [上一章](84-encrypted-proxy-protocols.md) · [下一章](86-transparent-proxy-redirect.md)

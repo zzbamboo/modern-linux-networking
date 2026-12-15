@@ -1,6 +1,6 @@
 # RFC 与协议资料
 
-第 2—6 章资料于 2026-12-11 查阅。2026-12-14 补查第 7—14 章的实验地址、ICMP Echo 和 TTL，第 15—23 章的二层协议与组播资料，以及第 24—36 章的双栈、路由与实验资料。章节顺序见[全书目录](../SUMMARY.md)。本索引记录实际使用范围和已核对的主要版本关系，不声称覆盖每份规范的全部后续更新及勘误。
+第 2—6 章资料于 2026-12-11 查阅。2026-12-14 补查第 7—14 章的实验地址、ICMP Echo 和 TTL，第 15—23 章的二层协议与组播资料，以及第 24—36 章的双栈、路由与实验资料。第四、六篇资料于 2026-12-15 补查。章节顺序见[全书目录](../SUMMARY.md)。本索引记录实际使用范围和已核对的主要版本关系，不声称覆盖每份规范的全部后续更新及勘误。
 
 ## 协议规范
 
@@ -71,6 +71,26 @@ IEEE 链接为工作组项目说明。协议目标、厂商的技术示例和 Li
 | [RFC 2328](https://www.rfc-editor.org/rfc/rfc2328.html)、[RFC 5340](https://www.rfc-editor.org/rfc/rfc5340.html)、[RFC 4271](https://www.rfc-editor.org/rfc/rfc4271.html)、[RFC 8212](https://www.rfc-editor.org/rfc/rfc8212.html) | 第 47 章的 OSPFv2、OSPFv3、BGP 及 eBGP 的显式收发策略 |
 | [RFC 9568](https://www.rfc-editor.org/rfc/rfc9568.html) | 第 48 章的 VRRPv3 虚拟地址、角色与定时器。该规范取代 RFC 5798，FRR 10.2 的说明仍采用旧版术语 |
 | [RFC 6052](https://www.rfc-editor.org/rfc/rfc6052.html)、[RFC 6146](https://www.rfc-editor.org/rfc/rfc6146.html)、[RFC 6147](https://www.rfc-editor.org/rfc/rfc6147.html)、[RFC 6877](https://www.rfc-editor.org/rfc/rfc6877.html)、[RFC 6333](https://www.rfc-editor.org/rfc/rfc6333.html) | 第 49 章的 IPv4 嵌入地址、有状态 NAT64、DNS64、464XLAT 与 DS-Lite |
+
+## 第六篇的隧道、代理、组网与测量
+
+2026-12-15 按主题整理。非 RFC 协议和实现资料见[项目索引](projects.md)，包括 SOCKS4/4a、Shadowsocks、WireGuard、UPnP IGD、MEF 与 Virtio。
+
+| 章节与主题 | 协议资料 |
+| --- | --- |
+| 第 76—77 章 CoDel、FQ-CoDel、DSCP 与经典 ECN | [RFC 8289](https://www.rfc-editor.org/rfc/rfc8289.html)、[RFC 8290](https://www.rfc-editor.org/rfc/rfc8290.html)、[RFC 2474](https://www.rfc-editor.org/rfc/rfc2474.html)、[RFC 3168](https://www.rfc-editor.org/rfc/rfc3168.html) |
+| 第 78—79 章 IP 封装、路径 MTU、GRE 与 IPv6 过渡 | [RFC 2003](https://www.rfc-editor.org/rfc/rfc2003.html)、[RFC 7348](https://www.rfc-editor.org/rfc/rfc7348.html)、[RFC 8201](https://www.rfc-editor.org/rfc/rfc8201.html)、[RFC 2784](https://www.rfc-editor.org/rfc/rfc2784.html)、[RFC 2890](https://www.rfc-editor.org/rfc/rfc2890.html)、[RFC 4213](https://www.rfc-editor.org/rfc/rfc4213.html) |
+| 第 80 章 L2TPv3、以太网伪线与 Geneve，VXLAN 见上行 | [RFC 3931](https://www.rfc-editor.org/rfc/rfc3931.html)、[RFC 4719](https://www.rfc-editor.org/rfc/rfc4719.html)、[RFC 8926](https://www.rfc-editor.org/rfc/rfc8926.html) |
+| 第 81 章 MPLS 标签、流量类别、SRH 与 SRv6 行为 | [RFC 3031](https://www.rfc-editor.org/rfc/rfc3031.html)、[RFC 3032](https://www.rfc-editor.org/rfc/rfc3032.html)、[RFC 5462](https://www.rfc-editor.org/rfc/rfc5462.html)、[RFC 8754](https://www.rfc-editor.org/rfc/rfc8754.html)、[RFC 8986](https://www.rfc-editor.org/rfc/rfc8986.html) |
+| 第 82—83 章 TLS 身份、HTTP 目标形式、CONNECT 与 SOCKS5 | [RFC 8446](https://www.rfc-editor.org/rfc/rfc8446.html)、[RFC 9110](https://www.rfc-editor.org/rfc/rfc9110.html)、[RFC 9525](https://www.rfc-editor.org/rfc/rfc9525.html)、[RFC 9112](https://www.rfc-editor.org/rfc/rfc9112.html)、[RFC 1928](https://www.rfc-editor.org/rfc/rfc1928.html) |
+| 第 85 章 QUIC 流、HTTP 多路复用、数据报与 UDP、IP 代理 | [RFC 9000](https://www.rfc-editor.org/rfc/rfc9000.html)、[RFC 9113](https://www.rfc-editor.org/rfc/rfc9113.html)、[RFC 9114](https://www.rfc-editor.org/rfc/rfc9114.html)、[RFC 9221](https://www.rfc-editor.org/rfc/rfc9221.html)、[RFC 9297](https://www.rfc-editor.org/rfc/rfc9297.html)、[RFC 9298](https://www.rfc-editor.org/rfc/rfc9298.html)、[RFC 9484](https://www.rfc-editor.org/rfc/rfc9484.html) |
+| 第 90 章加密 DNS 的三种传输 | [RFC 7858](https://www.rfc-editor.org/rfc/rfc7858.html)、[RFC 8484](https://www.rfc-editor.org/rfc/rfc8484.html)、[RFC 9250](https://www.rfc-editor.org/rfc/rfc9250.html) |
+| 第 94—95 章 IPsec 架构、AH、ESP、IKEv2 与地址转换 | [RFC 4301](https://www.rfc-editor.org/rfc/rfc4301.html)、[RFC 4302](https://www.rfc-editor.org/rfc/rfc4302.html)、[RFC 4303](https://www.rfc-editor.org/rfc/rfc4303.html)、[RFC 7296](https://www.rfc-editor.org/rfc/rfc7296.html)、[RFC 3948](https://www.rfc-editor.org/rfc/rfc3948.html) |
+| 第 98 章 UDP 和 TCP 转换行为、共享地址与 CGNAT | [RFC 4787](https://www.rfc-editor.org/rfc/rfc4787.html)、[RFC 7857](https://www.rfc-editor.org/rfc/rfc7857.html)、[RFC 6598](https://www.rfc-editor.org/rfc/rfc6598.html)、[RFC 6888](https://www.rfc-editor.org/rfc/rfc6888.html)、[RFC 5382](https://www.rfc-editor.org/rfc/rfc5382.html) |
+| 第 99—100 章反射与中继、候选检查、打洞和端口租约 | [RFC 8489](https://www.rfc-editor.org/rfc/rfc8489.html)、[RFC 8656](https://www.rfc-editor.org/rfc/rfc8656.html)、[RFC 8445](https://www.rfc-editor.org/rfc/rfc8445.html)、[RFC 5128](https://www.rfc-editor.org/rfc/rfc5128.html)、[RFC 6886](https://www.rfc-editor.org/rfc/rfc6886.html)、[RFC 6887](https://www.rfc-editor.org/rfc/rfc6887.html) |
+| 第 106 章 mDNS、DNS-SD 与 DNS 术语 | [RFC 6762](https://www.rfc-editor.org/rfc/rfc6762.html)、[RFC 6763](https://www.rfc-editor.org/rfc/rfc6763.html)、[RFC 9499](https://www.rfc-editor.org/rfc/rfc9499.html) |
+| 第 105、107、118—119 章时延变化、丢失与测量方法 | [RFC 3393](https://www.rfc-editor.org/rfc/rfc3393.html)、[RFC 7680](https://www.rfc-editor.org/rfc/rfc7680.html)、[RFC 7799](https://www.rfc-editor.org/rfc/rfc7799.html)、[RFC 7679](https://www.rfc-editor.org/rfc/rfc7679.html) |
+| 第 120 章 TCP 拥塞响应、重传定时与 RACK | [RFC 5681](https://www.rfc-editor.org/rfc/rfc5681.html)、[RFC 6298](https://www.rfc-editor.org/rfc/rfc6298.html)、[RFC 8985](https://www.rfc-editor.org/rfc/rfc8985.html) |
 
 ## 模型、协议编号与抓包说明
 

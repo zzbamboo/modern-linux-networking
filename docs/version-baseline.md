@@ -6,7 +6,7 @@
 
 | 对象 | 当前记录 | 状态与适用范围 |
 | --- | --- | --- |
-| 书稿 | V0.2 进行中 | 前五篇第 1—74 章已有初稿，其余 68 章待编写 |
+| 书稿 | V0.2 进行中 | 前六篇第 1—120 章已有初稿，第七篇 22 章待编写 |
 | Linux 内核版本 | **6.1.194** | 2026-12-11 按用户要求固定为全书最终基线 |
 | 源码仓库 | `https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git` | Linux 稳定树，6.1.y 系列 |
 | Git Tag | `v6.1.194` | 固定补丁版本，不跟随稳定分支 HEAD |
@@ -32,7 +32,12 @@
 | 第四篇转发与观测工具 | iproute2 `v6.1.0`、nftables `v1.0.6`、conntrack 1.4.7、iperf3 3.22.1 文档 | 2026-12-15 核对本地发行包和[工具资料](../references/projects.md)。iputils、sysctl 和 tcpdump 沿用在线手册，Linux 实际版本待记录 |
 | 第四篇服务与路由 | dnsmasq 2.90、BIND 9.18.32、pppd 2.4.9、FRR 10.2 系列手册 | 2026-12-15 按[项目资料](../references/projects.md)核对选项和职责。DHCPv6 采用 RFC 9915，VRRPv3 采用 RFC 9568，FRR 的 VRRP 文档仍引用 RFC 5798。见[协议资料](../references/rfcs.md) |
 | 第 43、49 章地址计算 | Python 3.9.6，`ipaddress` 3.9 系列官方文档 | 2026-12-15 在 macOS 执行两段离线断言，子网边界与 /96 地址换算通过。未验证网络协议交互 |
-| OpenWrt、代理与组网软件 | TODO：在对应章节开始前确定 | 分别记录版本，不由 Linux 版本推定 |
+| 第六篇源码与网络工具 | Linux `v6.1.194`，iproute2 `v6.1.0`，nftables `v1.0.6` | 2026-12-15 复核发布包摘要，逐文件比对引用的[内核实现与文档](../references/kernel.md)和工具手册。bpftool、libbpf 取同版内核随树资料，iperf3 文档为 3.22.1。实际运行版本待记录 |
+| 第 82—93 章代理 | shadowsocks-rust `v1.21.2`、Trojan `v1.16.0`、Xray-core `v1.8.24`、tun2socks `v2.5.2`、sing-box `v1.10.7`、Mihomo `v1.18.10` | 2026-12-15 查阅所列版本的协议处理或项目文档。NGINX 1.26.2、HAProxy 3.0.0、Squid 6.10、Dante 1.4.4（手册为 1.4.x）、redsocks 0.5 用于入口和转发对照。见[项目资料](../references/projects.md) |
+| 第 94—107 章 VPN 与互联 | strongSwan 5.9.14、OpenVPN 2.6.12、wireguard-tools `v1.0.20210914`、Tailscale `v1.78.1`、Headscale `v0.25.1` | 2026-12-15 核对项目说明、选定源码与[协议资料](../references/rfcs.md)。OpenVPN DCO 作为独立可选模块讨论。未在目标内核部署服务 |
+| 第 103—105 章方案比较 | ZeroTier One 1.14.2、Nebula 1.9.5、NetBird 0.35.0、EasyTier 2.2.4、OpenSSH Portable `V_9_9_P2`、frp 0.61.0、rathole 0.5.0 | 2026-12-15 依据[项目资料](../references/projects.md)比较发现、授权、中继与服务入口。SD-WAN 参考 MEF 70.1，未验证互通或性能 |
+| 第 112—117 章虚拟化与数据平面 | CNI 规范 `spec-v1.1.0`、Open vSwitch `v3.3.0`、Virtio 1.2、DPDK `v23.11`、VPP 24.02 | 2026-12-15 查阅[项目资料](../references/projects.md)。Kubernetes 仅参考在线网络模型，未固定集群版本。未验证设备驱动和卸载能力 |
+| OpenWrt | TODO：在对应章节开始前确定 | 单独记录发行版和内核差异 |
 | 文档维护环境 | macOS（Darwin）；Python 3.9.6；Git 2.54.0 | 2026-12-11 读取，仅用于文档与本地检查 |
 | 网站工具链 | VitePress 2.0.0-alpha.21；pnpm 12.29.0；本地 Node.js 26.15.0 | 沿用用户已有版本；依赖由 `pnpm-lock.yaml` 锁定，GitHub Actions 配置使用 Node.js 24；部署结果以实际工作流为准 |
 | 网站发布 | GitHub Pages；[net.zhumouren.cn](https://net.zhumouren.cn/)；根路径 `/` | 2026-12-14 用户确认可通过 HTTPS 正常访问；维护步骤见[网站部署说明](site-deployment.md) |
@@ -50,6 +55,10 @@
 | 第四篇其他网络观察 | 第 38、45—48 章，未验证 | 复用双栈和路由查找实验，对照回程、1492 字节 MTU 及选表回退。FRR、VRRP 观察以已有隔离拓扑为前提 |
 | 第五篇源码阅读与章内验证 | macOS 只读检索，Linux 实验未验证 | 已运行第 52、53、56、57、59、60 章的只读源码命令。第 52 章内核构建、第 54 章回环别名、第 63 章双端抓包、第 70 章组播回送及第 73 章队列挂接未执行。未验证硬件 DMA 与中断行为 |
 | [内核收发跟踪与回归实验](../labs/kernel-tracing/README.md) | `labs/kernel-tracing/`，未验证 | 复用 IPv4 单跳拓扑，独立 tracefs 实例观察本地应答、转发与 TTL 耗尽。未取得目标内核的跟踪日志或回归结果 |
+| [分类、整形与故障注入](../labs/traffic-control/README.md) | `labs/traffic-control/`，未验证 | 第 75、76、119、120 章。入口分类、TBF、netem 与恢复基线，未记录性能数据 |
+| [双端隧道](../labs/site-tunnel/README.md) | `labs/site-tunnel/`，未验证 | 第 78、79、97、107 章。IPIP 和 WireGuard 的内外层路由与允许前缀，未验证站点转发或中继 |
+| [透明接入对照](../labs/proxy-ingress/README.md) | `labs/proxy-ingress/`，未验证 | 第 86、87、93 章。固定应答器只用于 IPv4 TCP 接入。已检查 Python 和 Shell 语法，未在 Linux 执行 `nft -c`、加载规则或验证套接字选项 |
+| 第六篇章内核验 | macOS，Python 3.9.6，Linux `v6.1.194` 发布源码 | 2026-12-15 执行第 106、107 章地址与比例断言和第 108、110 章只读检索。尚未加载 BPF 程序，其他 Linux 网络操作、硬件及跨站点测量均未验证 |
 
 主线 `v6.1`、稳定树 `v6.1.194` 与厂商定制内核分别记录；其他版本的代码仅作对照，并注明与最终基线的差异。固定版本不代表已经完成源码分析或实验验证。
 

@@ -1,7 +1,46 @@
 # 第 112 章 容器网络、网络命名空间组合与 CNI
 
-> 状态：待编写（目录占位）。
+> 状态：V0.2 知识笔记初稿。
+> 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
+> 软件与文档版本：容器网络接口规范 `spec-v1.1.0`，Kubernetes 参考在线网络模型，iproute2 `v6.1.0`。
+> 实验状态：未验证。
 
-TODO：按用户指定的章节范围建立 V0.2 知识笔记。
+## 1. 概述
+
+启动一个容器，看到其中有 `eth0` 和默认路由。创建它们的可能是多个协作组件。先确定运行时准备了什么、插件返回了什么，再沿实际转发路径寻找故障。
+
+## 2. 一个 Pod 共享哪些状态
+
+Linux 网络命名空间隔离设备、地址、路由和端口空间，见[第 8 章](../part01-fundamentals/08-network-namespaces.md)。典型 Kubernetes Pod 中的多个容器共享一个网络命名空间，可以通过回环通信，也会竞争同一监听地址和端口。共享网络不意味着共享所有进程或文件系统。
+
+在常见的 Veth 方案里，一端移入 Pod，另一端留在宿主机，可接网桥或走三层转发。跨节点还需底层可达、路由发布或[第 80 章](80-layer2-tunnels-and-overlay.md)的封装。服务虚拟地址、网络策略和集群 DNS 各有实现，仅凭接口创建成功无法证明它们都已就绪。
+
+## 3. CNI 如何描述一次接入
+
+容器网络接口（CNI）约定运行时和插件的调用方式。运行时通过环境变量提供操作、容器标识、目标命名空间和接口名等信息，通过标准输入传递 JSON 配置。插件按协议返回结果或错误。
+
+| 阶段 | 需要保留的依据 |
+| --- | --- |
+| `ADD` | 依序配置接口和地址，地址管理（IPAM）可委托子插件。链中后续插件通过 `prevResult` 接收前序结果 |
+| `CHECK` | 在适用且启用时检查已配置资源是否仍符合先前结果 |
+| `DEL` | 按链逆序释放资源，能处理重复删除和命名空间已消失的情况 |
+
+若地址已分配而后续插件失败，运行时仍需组织清理。命名空间销毁可以删除接口，却不能代替外部地址池释放。记录网络名、容器标识、接口名和结果，便于定位残留。
+
+## 4. 基础验证
+
+复用[基础隔离实验](../labs/network-basics/README.md)。在建链后分别执行 `sudo ip -n mln-a -d link show` 和 `sudo ip -n mln-b -d link show`，再从 A 端查询 `sudo ip -n mln-a route get 192.0.2.2`。**预期结果**为每端各有自己的设备视图，A 经 `mln-a0` 到达 B。按原实验清理。这只演示隔离和接线，未调用 CNI 或启动 Kubernetes。
+
+## 5. 本章小结
+
+CNI 管理接入生命周期，数据平面承担持续转发。排障既要查插件返回的资源，也要查接口以外的路由、地址池和服务状态。
+
+## 6. TODO
+
+- [ ] 在隔离运行时模拟插件链中途失败，检查重复 DEL 后的地址池与宿主端残留。
+
+## 7. 参考资料
+
+- 项目与工具 · [CNI 规范 spec-v1.1.0](https://github.com/containernetworking/cni/blob/spec-v1.1.0/SPEC.md)、[Kubernetes 集群网络模型](https://kubernetes.io/docs/concepts/cluster-administration/networking/)、[`ip-netns.8.in`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-netns.8.in?h=v6.1.0)、[`ip-link.8.in`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-link.8.in?h=v6.1.0)。
 
 [全书目录](../SUMMARY.md) · [本篇说明](README.md) · [上一章](111-ebpf-network-applications.md) · [下一章](113-macvlan-ipvlan-and-open-vswitch.md)
