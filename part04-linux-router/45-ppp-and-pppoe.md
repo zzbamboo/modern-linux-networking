@@ -1,7 +1,69 @@
 # 第 45 章 PPP、PPPoE 与 WAN 接入
 
-> 状态：待编写（目录占位）。
+> 状态：V0.2 知识笔记初稿。
+> 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
+> 软件与文档版本：pppd 2.4.9 手册，iproute2 `v6.1.0`，iputils `ping`。
+> 实验状态：未验证。
 
-TODO：按用户指定的章节范围建立 V0.2 知识笔记。
+## 1. 概述
+
+WAN 网口已有载波，拨号程序也找到了接入设备，仍然可能没有可用的 IP 路由。以太网上的点对点协议（PPP over Ethernet，PPPoE）先在以太网上建立会话，再在会话内协商点对点协议（PPP）。查故障要先确定最后成功的是哪一步。
+
+## 2. 从以太网到 IP
+
+| 阶段 | 双方交换什么 | 这一阶段能证明什么 |
+| --- | --- | --- |
+| 发现（Discovery） | 客户端广播 PADI，接入集中器（AC）返回 PADO，客户端选择后发 PADR，成功的 PADS 给出会话 ID | 已找到接入服务并建立会话标识 |
+| 链路建立 | 链路控制协议（LCP）协商最大接收单元（MRU）、是否认证等 | 双方接受了相应的 PPP 链路选项 |
+| 认证（如协商需要） | 按选定协议完成身份认证 | 已通过该阶段的接入检查 |
+| 网络层配置 | IPv4 控制协议（IPCP）与 IPv6 控制协议（IPv6CP）分别协商 | 分别核对 IPv4 地址、IPv6 接口标识及后续地址配置 |
+| 运行与断开 | 传送网络层报文，可由 PPP 终止链路或由 PADT 结束 PPPoE 会话 | 断开后需重新确认地址、路由和上游服务 |
+
+发现帧的 EtherType 为 `0x8863`，会话帧为 `0x8864`。排查时还要记录底层接口、VLAN 和对端 MAC，只看会话 ID 无法区分所有链路。IPv6CP 的接口标识协商没有替 LAN 取得前缀，后续仍要看[第 43 章](43-dhcp-and-prefix-delegation.md)的 PD。
+
+## 3. 1492 从哪里来
+
+按标准以太网可承载 1500 字节负载、PPPoE 头 6 字节和 PPP 协议字段 2 字节计算，IP 包可用 `1500 - 6 - 2 = 1492` 字节。发送方向的最大传输单元（MTU）还要满足对端 MRU 及整条承载路径的限制。
+
+若希望保留 1500 字节 IP MTU，按 [RFC 4638](https://www.rfc-editor.org/rfc/rfc4638.html) 需要双方在发现阶段支持相应的 PPP-Max-Payload 协商，底层还要能承载增加的开销。不能单靠修改 `ppp0` 的 MTU 推断链路满足条件。TCP 最大报文段长度调整也无法修复 UDP 的路径 MTU 问题。
+
+## 4. Linux 上分两层观察
+
+`pppd` 和 PPPoE 插件负责用户空间接入与协商。内核的 PPP 通用层提供网络设备，PPPoE 通道处理会话封装。`ppp0` 只是示例名，底层可能是[第 18 章](../part02-layer2/18-vlan-and-qinq.md)的 VLAN 接口。
+
+- 无 PADO 时，先查承载端口、VLAN 和服务选择。已收到 PADS 后反复断开，再分开查 LCP、认证、网络控制协议日志。避免保存明文凭据。
+- 协商成功后，查看逻辑接口地址、对端、MTU、默认路由和实际出接口。IP 转发规则若只匹配底层以太网设备，可能匹配不到 `ppp0`。
+- 重拨后对比新旧源地址和委派前缀，检查旧 NAT 绑定、策略表与 DNS 上游。LCP 对端应答只能证明相应链路，不能代表远端业务正常。
+
+## 5. 内核源码索引
+
+Linux `v6.1.194` 的 [`pppoe.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/drivers/net/ppp/pppoe.c?h=v6.1.194) 中，`pppoe_connect()` 设置通道并扣除封装开销，`pppoe_rcv()` 按会话号、源 MAC 和接口索引查找。通用层的发送与通道输入可看 [`ppp_generic.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/drivers/net/ppp/ppp_generic.c?h=v6.1.194) 的 `ppp_start_xmit()`、`ppp_input()`。
+
+## 6. 基础实验
+
+在全新[双栈转发实验](../labs/dual-stack-routing/README.md)步骤 A、B 后模拟 1492 的出口限制。确认 `r1` 原 MTU 为 1500，在 R 两侧保留抓包。逐条执行，第二次探测可能返回非零，仍需恢复 MTU。
+
+```sh
+sudo ip -n mln-router link set dev r1 mtu 1492
+sudo ip netns exec mln-left ping -4 -n -M do -c 1 -W 2 -s 1464 198.51.100.2
+sudo ip netns exec mln-left ping -4 -n -M do -c 1 -W 2 -s 1465 198.51.100.2
+sudo ip -n mln-router link set dev r1 mtu 1500
+sudo ip -n mln-router link show dev r1
+```
+
+**预期结果**为无选项的 IPv4 头和 Echo 头共占 28 字节，1464 字节数据恰好通过，多 1 字节时首次可见需要分片的差错。路径缓存会影响重试，见[第 28 章](../part03-layer3/28-fragmentation-pmtu-and-mss.md)。按实验页清理。此处只模拟长度限制，未建立 PPPoE 会话。
+
+## 7. 本章小结
+
+从底层帧确认会话，从 PPP 协商确认网络层参数，最后用实际出口和长度边界验证业务。每一层都可能独立失败。
+
+## 8. TODO
+
+- [ ] 在自有接入集中器上记录发现、双栈协商和重拨过程，核对 MTU 与前缀更新。
+
+## 9. 参考资料
+
+- [RFC 1661](https://www.rfc-editor.org/rfc/rfc1661.html) 说明 PPP 阶段，[RFC 2516](https://www.rfc-editor.org/rfc/rfc2516.html) 与 [RFC 4638](https://www.rfc-editor.org/rfc/rfc4638.html) 说明 PPPoE 发现和负载协商。
+- [RFC 1332](https://www.rfc-editor.org/rfc/rfc1332.html)、[RFC 5072](https://www.rfc-editor.org/rfc/rfc5072.html) 分别说明 IPCP 与 IPv6CP。Linux 用户空间选项见 [pppd(8)](https://manpages.debian.org/bookworm/ppp/pppd.8.en.html)，探测见 [ping(8)](https://man7.org/linux/man-pages/man8/ping.8.html)。
 
 [全书目录](../SUMMARY.md) · [本篇说明](README.md) · [上一章](44-dns-and-dnsmasq.md) · [下一章](46-multi-wan-and-failover.md)

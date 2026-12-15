@@ -55,6 +55,23 @@ IEEE 链接为工作组项目说明。协议目标、厂商的技术示例和 Li
 | [RFC 4861 第 4.2 节](https://www.rfc-editor.org/rfc/rfc4861.html#section-4.2)、[RFC 4861 第 4.6.2 节](https://www.rfc-editor.org/rfc/rfc4861.html#section-4.6.2)、[RFC 4862](https://www.rfc-editor.org/rfc/rfc4862.html)、[RFC 5942](https://www.rfc-editor.org/rfc/rfc5942.html)、[RFC 6724 第 5 节](https://www.rfc-editor.org/rfc/rfc6724.html#section-5) | RA、前缀的 L 和 A 标志、DAD、地址寿命、链上判定及源地址选择 |
 | [RFC 1112](https://www.rfc-editor.org/rfc/rfc1112.html)、[RFC 9776](https://www.rfc-editor.org/rfc/rfc9776.html)、[RFC 9777](https://www.rfc-editor.org/rfc/rfc9777.html)、[RFC 7761](https://www.rfc-editor.org/rfc/rfc7761.html) | 主机成员模型、IGMPv3 与 MLDv2 的源过滤，PIM-SM 的共享树、源树及上游检查 |
 
+## 第四篇的路由器协议与服务
+
+2026-12-15 查阅下列规范。协议版本与软件手册分开记录，特定实现的限制见[项目资料](projects.md)。
+
+| 资料 | 本次使用范围 |
+| --- | --- |
+| [RFC 1812](https://www.rfc-editor.org/rfc/rfc1812.html)、[RFC 3704](https://www.rfc-editor.org/rfc/rfc3704.html)、[RFC 5737](https://www.rfc-editor.org/rfc/rfc5737.html)、[RFC 3849](https://www.rfc-editor.org/rfc/rfc3849.html) | 第 37、38、46 章的 IPv4 转发、多宿主入口检查与双栈文档地址 |
+| [RFC 4890](https://www.rfc-editor.org/rfc/rfc4890.html)、[RFC 6092](https://www.rfc-editor.org/rfc/rfc6092.html) | 第 40、49、51 章的 ICMPv6 过滤与边缘 IPv6 入站控制 |
+| [RFC 3022](https://www.rfc-editor.org/rfc/rfc3022.html)、[RFC 4787](https://www.rfc-editor.org/rfc/rfc4787.html) | 第 42 章的传统 NAT 与 UDP 回流术语 |
+| [RFC 2131](https://www.rfc-editor.org/rfc/rfc2131.html)、[RFC 2132](https://www.rfc-editor.org/rfc/rfc2132.html)、[RFC 9915](https://www.rfc-editor.org/rfc/rfc9915.html) | 第 43 章的 DHCPv4 租约和选项、DHCPv6 地址与前缀委派。RFC 9915 取代 RFC 8415 |
+| [RFC 7084](https://www.rfc-editor.org/rfc/rfc7084.html)、[RFC 9096](https://www.rfc-editor.org/rfc/rfc9096.html)、[RFC 4861](https://www.rfc-editor.org/rfc/rfc4861.html)、[RFC 4862](https://www.rfc-editor.org/rfc/rfc4862.html)、[RFC 8106](https://www.rfc-editor.org/rfc/rfc8106.html) | 第 37、43、49 章的边缘路由器、前缀剩余寿命、RA、自动配置和 DNS 通告 |
+| [RFC 9499](https://www.rfc-editor.org/rfc/rfc9499.html)、[RFC 1034](https://www.rfc-editor.org/rfc/rfc1034.html)、[RFC 1035](https://www.rfc-editor.org/rfc/rfc1035.html)、[RFC 2308](https://www.rfc-editor.org/rfc/rfc2308.html)、[RFC 7766](https://www.rfc-editor.org/rfc/rfc7766.html)、[RFC 6761](https://www.rfc-editor.org/rfc/rfc6761.html) | 第 44、51 章的 DNS 角色、资源记录、负缓存、TCP 支持与测试域名 |
+| [RFC 1661](https://www.rfc-editor.org/rfc/rfc1661.html)、[RFC 2516](https://www.rfc-editor.org/rfc/rfc2516.html)、[RFC 4638](https://www.rfc-editor.org/rfc/rfc4638.html)、[RFC 1332](https://www.rfc-editor.org/rfc/rfc1332.html)、[RFC 5072](https://www.rfc-editor.org/rfc/rfc5072.html) | 第 45 章的 PPP、PPPoE、负载协商、IPCP 和 IPv6CP |
+| [RFC 2328](https://www.rfc-editor.org/rfc/rfc2328.html)、[RFC 5340](https://www.rfc-editor.org/rfc/rfc5340.html)、[RFC 4271](https://www.rfc-editor.org/rfc/rfc4271.html)、[RFC 8212](https://www.rfc-editor.org/rfc/rfc8212.html) | 第 47 章的 OSPFv2、OSPFv3、BGP 及 eBGP 的显式收发策略 |
+| [RFC 9568](https://www.rfc-editor.org/rfc/rfc9568.html) | 第 48 章的 VRRPv3 虚拟地址、角色与定时器。该规范取代 RFC 5798，FRR 10.2 的说明仍采用旧版术语 |
+| [RFC 6052](https://www.rfc-editor.org/rfc/rfc6052.html)、[RFC 6146](https://www.rfc-editor.org/rfc/rfc6146.html)、[RFC 6147](https://www.rfc-editor.org/rfc/rfc6147.html)、[RFC 6877](https://www.rfc-editor.org/rfc/rfc6877.html)、[RFC 6333](https://www.rfc-editor.org/rfc/rfc6333.html) | 第 49 章的 IPv4 嵌入地址、有状态 NAT64、DNS64、464XLAT 与 DS-Lite |
+
 ## 模型、协议编号与抓包说明
 
 | 资料 | 版本与用途 |

@@ -7,7 +7,7 @@
 | [Python Socket 官方文档](https://docs.python.org/3.9/library/socket.html) | 3.9 系列，查阅时页面标注 3.9.25 | 第 3 章 UDP 与[基础网络隔离实验](../labs/network-basics/README.md)的 TCP 示例接口参考，包括循环接收、半关闭和上下文管理；实验未运行，Linux 环境的实际 Python 版本待记录 |
 | [Python select](https://docs.python.org/3.9/library/select.html) 与 [socketpair](https://docs.python.org/3.9/library/socket.html#socket.socketpair) | 3.9.25 | 第 11 章本地流式 Socket 对和 epoll 注册、等待与关闭，未运行 |
 
-TODO：在对应章节开始后继续登记 OpenWrt、FRRouting、代理与 VPN 等项目的官方文档、源码地址、实际 Tag/Commit 及验证范围。
+TODO：在对应章节开始后继续登记 OpenWrt、代理与 VPN 等项目的官方文档、源码地址、实际 Tag/Commit 及验证范围。
 
 ## 第 7—14 章配置和观测工具
 
@@ -59,6 +59,21 @@ TODO：在对应章节开始后继续登记 OpenWrt、FRRouting、代理与 VPN 
 | iproute2 `v6.1.0`，[发行包](https://cdn.kernel.org/pub/linux/utils/net/iproute2/iproute2-6.1.0.tar.xz)与[校验清单](https://cdn.kernel.org/pub/linux/utils/net/iproute2/sha256sums.asc) | `include/version.h`、[`ip/iproute.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/ip/iproute.c?h=v6.1.0) 的路由度量与查找请求、[`ip/iprule.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/ip/iprule.c?h=v6.1.0) 的规则优先级、标记及掩码 |
 | iproute2 `v6.1.0` 手册 | [ip-route(8)](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-route.8.in?h=v6.1.0)、[ip-rule(8)](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-rule.8?h=v6.1.0)、[ip-address(8)](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-address.8.in?h=v6.1.0) 的命令语义 |
 | nftables `v1.0.6`，[发行包](https://www.netfilter.org/projects/nftables/files/nftables-1.0.6.tar.xz)与[校验值](https://www.netfilter.org/projects/nftables/files/nftables-1.0.6.tar.xz.sha256sum) | `configure.ac`、[`doc/primary-expression.txt`](https://git.netfilter.org/nftables/tree/doc/primary-expression.txt?h=v1.0.6) 的包标记、[`doc/payload-expression.txt`](https://git.netfilter.org/nftables/tree/doc/payload-expression.txt?h=v1.0.6) 的连接标记及[`doc/statements.txt`](https://git.netfilter.org/nftables/tree/doc/statements.txt?h=v1.0.6) 的赋值方向 |
+
+## 第 37—51 章路由器工具与服务
+
+2026-12-15 核对 iproute2 `v6.1.0` 和 nftables `v1.0.6` 本地发布包，沿用前文的包与校验记录。其他服务按下列手册查阅，版本用于说明文档范围。Linux 环境安装版本、配置与实际输出均待记录。
+
+| 版本与资料 | 使用范围 |
+| --- | --- |
+| iproute2 `v6.1.0` 的 [ip-route](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-route.8.in?h=v6.1.0)、[ip-rule](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-rule.8?h=v6.1.0)、[ip-link](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-link.8.in?h=v6.1.0) | 查路条件、策略表、MTU 和设备状态。命名空间、`ss`、`ping`、[sysctl](https://man7.org/linux/man-pages/man8/sysctl.8.html) 与 [tcpdump](https://man7.org/linux/man-pages/man8/tcpdump.8.html) 沿用前三篇资料 |
+| nftables `v1.0.6` 的[命令、集合和流表](https://git.netfilter.org/nftables/tree/doc/nft.txt?h=v1.0.6)、[语句](https://git.netfilter.org/nftables/tree/doc/statements.txt?h=v1.0.6)、[元数据](https://git.netfilter.org/nftables/tree/doc/primary-expression.txt?h=v1.0.6)、[报文与连接表达式](https://git.netfilter.org/nftables/tree/doc/payload-expression.txt?h=v1.0.6)、[数据类型](https://git.netfilter.org/nftables/tree/doc/data-types.txt?h=v1.0.6) | 核对链优先级、状态与标记、地址转换、建流和 ICMPv6 类型。示例尚未由 Linux 上的 `nft -c` 检查 |
+| [conntrack 1.4.7 手册](https://manpages.debian.org/bookworm/conntrack/conntrack.8.en.html)及[项目在线手册](https://www.netfilter.org/projects/conntrack-tools/conntrack-manpage.html) | 查询 UDP、TCP 跟踪记录。卸载标志的显示需结合实际工具与内核确认 |
+| [dnsmasq 2.90](https://manpages.debian.org/bookworm/dnsmasq-base/dnsmasq.8.en.html)、[项目在线手册](https://thekelleys.org.uk/dnsmasq/docs/dnsmasq-man.html)与 [BIND 9.18.32](https://bind9.readthedocs.io/en/v9.18.32/manpages.html) | 本地记录与 TTL、绑定和上游选择、查询日志，`dig` 的服务器、源端口、类型及 TCP 选项 |
+| [pppd 2.4.9 手册](https://manpages.debian.org/bookworm/ppp/pppd.8.en.html) | PPPoE 插件、底层接口及网络控制协议。未进行接入协商 |
+| [FRR 10.2 发布说明](https://github.com/FRRouting/frr/releases/tag/frr-10.2)及 `stable-10.2` 的 [Zebra](https://docs.frrouting.org/en/stable-10.2/zebra.html)、[OSPFv2](https://docs.frrouting.org/en/stable-10.2/ospfd.html)、[BGP](https://docs.frrouting.org/en/stable-10.2/bgp.html)、[Filtering](https://docs.frrouting.org/en/stable-10.2/filter.html)、[Route Maps](https://docs.frrouting.org/en/stable-10.2/routemap.html) 与 [VRRP](https://docs.frrouting.org/en/stable-10.2/vrrp.html) | 路由管理、邻居与前缀检查、eBGP 策略、macvlan 与实现限制。发行 Tag `frr-10.2` 用于标识系列，未作 FRR 源码分析 |
+| [iperf3 调用说明](https://software.es.net/iperf/invoking.html)，查阅页面标注 3.22.1 | 受控 TCP 客户端和服务端、绑定地址与目标速率。仅用于流表路径对照 |
+| [Python 3.9 ipaddress](https://docs.python.org/3.9/library/ipaddress.html)，页面标注 3.9.25 | 第 43、49 章的两段离线计算在 macOS 的 Python 3.9.6 上通过 |
 
 ## 网站维护资料
 

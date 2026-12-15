@@ -6,7 +6,7 @@
 
 | 对象 | 当前记录 | 状态与适用范围 |
 | --- | --- | --- |
-| 书稿 | V0.2 进行中 | 前三篇第 1—36 章已有初稿，其余 106 章待编写 |
+| 书稿 | V0.2 进行中 | 前四篇第 1—51 章已有初稿，其余 91 章待编写 |
 | Linux 内核版本 | **6.1.194** | 2026-12-11 按用户要求固定为全书最终基线 |
 | 源码仓库 | `https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git` | Linux 稳定树，6.1.y 系列 |
 | Git Tag | `v6.1.194` | 固定补丁版本，不跟随稳定分支 HEAD |
@@ -17,6 +17,7 @@
 | 第 15—23 章源码索引 | 稳定树 Tag `v6.1.194` | 2026-12-14 按发布包核对以太网、桥端口与 FDB、VLAN、经典 STP、MST 实例状态、组播侦听和 Bonding，范围见[内核资料](../references/kernel.md) |
 | 第 24—28、32—36 章源码索引 | 稳定树 Tag `v6.1.194` | 2026-12-14 按发布包核对双栈收发、邻居、差错、分片与 MSS、IPv4 多路径、VRF、RA 接收与地址选择、组播成员及转发入口。见[内核资料](../references/kernel.md) |
 | 第 29—31 章源码索引 | 稳定树 Tag `v6.1.194` | 2026-12-14 核对 IPv4 地址路由、查表、网关校验、策略规则与标记相关代码，范围见[内核资料](../references/kernel.md) |
+| 第 37—51 章相关内核入口 | 稳定树 Tag `v6.1.194` | 2026-12-15 按发布包核对双栈转发、源校验、Netfilter、规则遍历、连接标记、NAT、PPP 通道、RA 接收与软件流表。详见[核对范围](../references/kernel.md) |
 | 内核官方文档 | `docs.kernel.org/6.1/` | 6.1 系列辅助资料，不等同于 6.1.194 的逐项实现依据 |
 | Linux man-pages | 第 1—6 章原记录为 6.19，第 7—14 章本次查阅页面标注 6.20 | 用于用户空间接口语义，版本独立于内核。各次查阅范围见[系统接口资料](../references/kernel.md) |
 | 第 4—6 章工具资料 | iproute2、ethtool 在线手册 | ip-link、ip-address、ip-netns、ss 与 ethtool 的实际安装版本待记录 |
@@ -26,7 +27,10 @@
 | 第 29—31 章工具资料 | iproute2 `v6.1.0`、nftables `v1.0.6` | 2026-12-14 按[发行包源码与手册](../references/projects.md)核对参数和标记语义。未编译或运行工具 |
 | tcpdump 与 iputils | 在线手册；实验安装版本待记录 | 第 2、3 章抓包及 Echo 观察参考，尚未运行 |
 | Python Socket 与 select 文档 | 3.9 系列在线文档，查阅时页面标注 3.9.25 | 第 3 章 UDP、基础网络隔离实验的 TCP 示例、第 11 章 `socketpair()` 与 `epoll`、第 21 章 IPv4 组播加入。Linux 实验中的 Python 版本待记录 |
-| OpenWrt、FRRouting、代理与组网软件 | TODO：在对应章节开始前确定 | 分别记录版本，不由 Linux 版本推定 |
+| 第四篇转发与观测工具 | iproute2 `v6.1.0`、nftables `v1.0.6`、conntrack 1.4.7、iperf3 3.22.1 文档 | 2026-12-15 核对本地发行包和[工具资料](../references/projects.md)。iputils、sysctl 和 tcpdump 沿用在线手册，Linux 实际版本待记录 |
+| 第四篇服务与路由 | dnsmasq 2.90、BIND 9.18.32、pppd 2.4.9、FRR 10.2 系列手册 | 2026-12-15 按[项目资料](../references/projects.md)核对选项和职责。DHCPv6 采用 RFC 9915，VRRPv3 采用 RFC 9568，FRR 的 VRRP 文档仍引用 RFC 5798。见[协议资料](../references/rfcs.md) |
+| 第 43、49 章地址计算 | Python 3.9.6，`ipaddress` 3.9 系列官方文档 | 2026-12-15 在 macOS 执行两段离线断言，子网边界与 /96 地址换算通过。未验证网络协议交互 |
+| OpenWrt、代理与组网软件 | TODO：在对应章节开始前确定 | 分别记录版本，不由 Linux 版本推定 |
 | 文档维护环境 | macOS（Darwin）；Python 3.9.6；Git 2.54.0 | 2026-12-11 读取，仅用于文档与本地检查 |
 | 网站工具链 | VitePress 2.0.0-alpha.21；pnpm 12.29.0；本地 Node.js 26.15.0 | 沿用用户已有版本；依赖由 `pnpm-lock.yaml` 锁定，GitHub Actions 配置使用 Node.js 24；部署结果以实际工作流为准 |
 | 网站发布 | GitHub Pages；[net.zhumouren.cn](https://net.zhumouren.cn/)；根路径 `/` | 2026-12-14 用户确认可通过 HTTPS 正常访问；维护步骤见[网站部署说明](site-deployment.md) |
@@ -40,6 +44,8 @@
 | [IPv4 路由查找实验](../labs/routing-lookup/README.md) | `labs/routing-lookup/`，未验证 | 单命名空间、两个 Dummy 接口，比较表内选择、标记选表与回退，可选对照 ECMP 散列输入 |
 | [双栈转发与故障定位实验](../labs/dual-stack-routing/README.md) | `labs/dual-stack-routing/`，未验证 | 复用 IPv4 单跳拓扑，比较邻居解析、双栈转发、跳数耗尽、IPv6 回程缺路与 1400 字节出口 MTU |
 | 第三篇章内实验 | 第 33—35 章，未验证 | VRF 重叠前缀、静态 IPv6 地址首选寿命、加组与组播路由缓存对照。未验证 RA 收发、SLAAC 或跨网段组播转发 |
+| [软件路由器与双栈访问控制实验](../labs/linux-router/README.md) | `labs/linux-router/`，未验证 | 复用双栈三节点，检查网关输入、转发、UDP 连接标记、DNS 缓存、IPv4 伪装和软件流表。尚未在 Linux 执行 `nft -c` 或加载规则 |
+| 第四篇其他网络观察 | 第 38、45—48 章，未验证 | 复用双栈和路由查找实验，对照回程、1492 字节 MTU 及选表回退。FRR、VRRP 观察以已有隔离拓扑为前提 |
 
 主线 `v6.1`、稳定树 `v6.1.194` 与厂商定制内核分别记录；其他版本的代码仅作对照，并注明与最终基线的差异。固定版本不代表已经完成源码分析或实验验证。
 
