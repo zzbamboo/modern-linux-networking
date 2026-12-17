@@ -6,6 +6,7 @@
 
 ### 2026-12-15
 
+- 完成[第 29 章](part03-layer3/29-linux-routing-model-and-fib.md) V0.3 原理扩写。对照 IPv4 地址路由、直连前缀和入站转发，解释 `get` 与 `fibmatch` 返回的设备和前缀。扩展[路由查找实验](labs/routing-lookup/README.md)步骤 A，增加 `noprefixroute` 与单播 `/32` 对照。已复核版本源码和 Shell 语法，Linux 实验未验证。
 - 沿用[七篇 142 章目录](SUMMARY.md)和 Linux `v6.1.194` 基线。更新[协作规则](AGENTS.md)、[主提示词](PROMPT.md)、[编写规范](docs/writing-guide.md)与[章节模板](templates/chapter-note.md)。按指定章节补充原理，扩写并复核后再更新该章状态。
 - [书稿检查工具](scripts/check_book.py)支持同时统计 V0.2 与 V0.3 章节，检查篇标题、标题层级及跨篇导航，拒绝回退到目录占位。切换时 142 章均保留 V0.2 初稿状态。
 

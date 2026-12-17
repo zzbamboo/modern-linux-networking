@@ -21,7 +21,7 @@
 | [RFC 768：User Datagram Protocol](https://www.rfc-editor.org/rfc/rfc768.html) | UDP 数据报、固定首部与长度语义 | IPv6 相关要求需结合相应规范，本文仅作概览 |
 | [RFC 792：Internet Control Message Protocol](https://www.rfc-editor.org/rfc/rfc792.html) | ICMP Echo 首部、标识符与序号、目的不可达和超时消息 | 第 27、28 章结合 RFC 1812、RFC 1191 阅读差错内容与下一跳 MTU |
 | [RFC 1812 第 5.3.1 节](https://www.rfc-editor.org/rfc/rfc1812.html#section-5.3.1) | 第 14 章普通 IPv4 单播转发的 TTL 要求 | 转发时至少减 1，实验的具体递减量另按 Linux `v6.1.194` 核对 |
-| [RFC 1812 第 5.2.4.3 节](https://www.rfc-editor.org/rfc/rfc1812.html#section-5.2.4.3) | IPv4 路由器的 FIB、下一跳选择与最长匹配 | 第 29、30 章的协议模型。Linux 的具体规则和度量另查内核与工具手册 |
+| [RFC 1812 第 5.2.3 节](https://www.rfc-editor.org/rfc/rfc1812.html#section-5.2.3)和[第 5.2.4.3 节](https://www.rfc-editor.org/rfc/rfc1812.html#section-5.2.4.3) | IPv4 路由器的本地交付判断、FIB、下一跳选择与最长匹配 | 第 29、30 章的协议模型。2026-12-15 复核第 29 章的单播判断。Linux 的具体规则和度量另查内核与工具手册 |
 | [RFC 8349 第 5.2 节](https://www.rfc-editor.org/rfc/rfc8349.html#section-5.2) | 第 29 章 RIB 的概念与控制平面职责 | 只引用路由管理模型，不据此推断 Linux 内部数据结构 |
 | [RFC 5737：IPv4 Address Blocks Reserved for Documentation](https://www.rfc-editor.org/rfc/rfc5737.html) | 实验示例网段 `192.0.2.0/24`、`198.51.100.0/24` 和 `203.0.113.0/24` | 文档地址用途，不表示已经完成实验环境配置 |
 

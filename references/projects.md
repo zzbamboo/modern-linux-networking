@@ -52,6 +52,8 @@
 
 2026-12-14 核对以下发行包的 SHA-256、版本字段及列出的源码或手册。版本固定用于阅读，实验机上的实际版本待记录。
 
+2026-12-15 为[第 29 章](../part03-layer3/29-linux-routing-model-and-fib.md)复核 iproute2 `v6.1.0` 的 [`ip/ipaddress.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/ip/ipaddress.c?h=v6.1.0#n1422) 对 `noprefixroute` 的处理、[`ip/iproute.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/ip/iproute.c?h=v6.1.0#n1993) 中的 `iif` 与 `fibmatch` 请求和[路由字段显示](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/ip/iproute.c?h=v6.1.0#n801)。[`lib/libnetlink.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/lib/libnetlink.c?h=v6.1.0#n996) 使用系统错误描述，实验机的具体措辞待验证。
+
 | 项目与版本 | 核对范围 |
 | --- | --- |
 | iproute2 `v6.1.0`，[发行包](https://cdn.kernel.org/pub/linux/utils/net/iproute2/iproute2-6.1.0.tar.xz)与[校验清单](https://cdn.kernel.org/pub/linux/utils/net/iproute2/sha256sums.asc) | `include/version.h`、[`ip/iproute.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/ip/iproute.c?h=v6.1.0) 的路由度量与查找请求、[`ip/iprule.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/ip/iprule.c?h=v6.1.0) 的规则优先级、标记及掩码 |
