@@ -1,14 +1,14 @@
 # 第 2 章 网络分层模型与数据包封装
 
-> 状态：V0.2 知识笔记初稿。
-> 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`；本章以协议模型和报文观察为主。
+> 状态：V0.3 技术原理已完善。
+> 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。已核对 `sk_buff` 首部位置和普通 IPv4 转发入口。
 > 实验状态：未验证；长度计算为协议推导，不是实测输出。
 
 ## 1. 概述
 
-网络分层把通信任务拆分为相互配合的职责。应用关注业务数据，传输层处理端点之间的数据传送，IP 层选择跨网络的路径，链路层完成当前链路上的传送。
+应用发送 100 字节数据时，UDP 长度可以是 108 字节，IPv4 总长度可以是 128 字节，线上以太网帧则可以是 146 字节。三个长度为什么不同？同一个 IP 包经过路由器后，为什么帧的目的 MAC 地址变了，目的 IP 地址却保持原值？
 
-本章解决三个问题：如何使用分层模型描述通信，数据如何逐层封装，以及经过路由器时哪些报文字段发生变化。具体协议首部在[第 3 章](03-ethernet-ip-tcp-udp-overview.md)继续学习。
+网络分层把应用数据、端点传输、跨网络转发和当前链路传送交给不同协议。本章用同一个 IPv4 UDP 数据报对照各层的长度和观察位置。具体协议首部和端点分派在[第 3 章](03-ethernet-ip-tcp-udp-overview.md)继续学习。
 
 ## 2. 基本概念
 
@@ -60,7 +60,7 @@ flowchart TB
 
 这是逻辑上的封装关系，不代表每次处理都把全部报文字节复制到新缓冲区。TCP 分段、IP 分片与报文聚合也会影响数据单位之间的对应关系，一次应用写入不必对应一个网络帧。
 
-### 3.2 长度如何逐层增加
+### 3.2 从报文长度找出首部和载荷
 
 假设应用交给 UDP 的数据为 100 字节，采用无选项 IPv4、无 VLAN 标签的 Ethernet II，且没有隧道与分片：
 
@@ -71,17 +71,30 @@ IPv4 包总长度       =  20 + 108 = 128 字节
 Ethernet 帧长度     =  14 + 128 + 4 字节 FCS = 146 字节
 ```
 
-该帧长度不含物理前导码和帧间间隔。本例 IP 包超过普通 Ethernet 所需的最小载荷长度，因此无需额外填充。较短的 IP 包可能触发链路层填充，填充字节不计入 IP 总长度。[RFC 894](https://www.rfc-editor.org/rfc/rfc894.html)
+在这个无 VLAN 标签的帧里，从目的 MAC 的第一个字节起按 0 计数，偏移 14 是 IPv4 首部，偏移 34 是 UDP 首部，偏移 42 是应用数据。解析其他报文时要先读各层的标识和长度字段。IPv4 的首部长度（Internet Header Length，`IHL`）以 4 字节为单位，选项会改变 UDP 的起始位置。[RFC 791](https://www.rfc-editor.org/rfc/rfc791.html)、[RFC 768](https://www.rfc-editor.org/rfc/rfc768.html)
 
-最大传输单元（Maximum Transmission Unit，MTU）限制链路能够承载的网络层包大小。常见 Ethernet 的 IP MTU 为 1500 字节，这个值包含 IP 首部，不包含 Ethernet 首部和 FCS；它也不是应用每次可发送的数据长度。MTU 与分片详见[第 28 章](../part03-layer3/28-fragmentation-pmtu-and-mss.md)。
+帧长度从目的 MAC 算到 FCS，物理前导码和帧间间隔另计。无标签 Ethernet II 的最小载荷是 46 字节，本例的 128 字节无需填充。若应用数据缩短到 10 字节，UDP 长度是 18 字节，IPv4 总长度为 38 字节。链路层补 8 字节后，帧长为 `14 + 46 + 4 = 64` 字节，IPv4 的 `Total Length` 仍为 38。[RFC 894](https://www.rfc-editor.org/rfc/rfc894.html)
+
+最大传输单元（Maximum Transmission Unit，MTU）限制链路能承载的网络层包大小。对于常见的 Ethernet IP MTU 1500，网络层预算包括 IP 首部和传输层数据，Ethernet 首部与 FCS 另计。路径上若允许通过的 IP 包最大为 1500 字节，UDP 在无 IPv4 选项时的免分片载荷上限为 `1500 - 20 - 8 = 1472` 字节，在无 IPv6 扩展首部时为 `1500 - 40 - 8 = 1452` 字节。其他链路或隧道可能压低路径 MTU，额外首部会占用包内预算。分片与路径 MTU 发现见[第 28 章](../part03-layer3/28-fragmentation-pmtu-and-mss.md)。
 
 ### 3.3 跨越路由器时发生什么
 
-在两个 Ethernet 网段之间进行普通单播 IP 转发时，路由器根据下一跳为出站链路重新形成链路层封装。因此，链路源、目的 MAC 地址随路由跳改变；跨越普通二层交换机不意味着 MAC 地址也按交换机逐台改写。
+沿用[第 1 章](01-linux-network-overview.md)的 A、R、B。假设 A 将本节的 UDP 数据报发给 B，初始 IPv4 生存时间（Time to Live，TTL）为 8。R 执行普通单播转发，两个链路均使用无标签 Ethernet II，途中无分片、地址转换、隧道或其他改写规则。路由器两侧会看到以下字段。
 
-在没有 NAT、隧道等改写机制的情况下，IP 源、目的地址保持不变，但 IPv4 `TTL` 或 IPv6 `Hop Limit` 会在转发时减小。IPv4 首部校验和也需要随相应首部变化更新。路由器完成 IP 转发并不需要像 TCP 代理那样重新建立应用连接。
+| 字段 | A → R，在 `r0` 入站 | R → B，在 `r1` 出站 |
+| --- | --- | --- |
+| 源 MAC → 目的 MAC | A 的 `a0` → R 的 `r0` | R 的 `r1` → B 的 `b0` |
+| 源 IP → 目的 IP | `192.0.2.1` → `198.51.100.2` | `192.0.2.1` → `198.51.100.2` |
+| IPv4 `TTL` | 8 | 7 |
+| IPv4 总长度、UDP 长度 | 128 字节、108 字节 | 128 字节、108 字节 |
+
+A 先根据路由找到网关，再将网关的 MAC 地址写入当前帧。R 按目的 IP 选出接口和下一跳，并为出链路形成新的 Ethernet 首部。本例 B 在 R 的直连网段，因此出帧的目的 MAC 属于 B。普通二层交换机根据目的 MAC 选择端口，源和目的 MAC 地址可随原帧通过交换机。[RFC 826](https://www.rfc-editor.org/rfc/rfc826.html)、[RFC 1812 第 5.2.4.3 节](https://www.rfc-editor.org/rfc/rfc1812.html#section-5.2.4.3)
+
+Linux 的普通 IPv4 转发将 `TTL` 减 1，并更新覆盖 IPv4 首部的校验和。UDP 校验和的计算范围不含 TTL，因此单独改变 TTL 时，UDP 校验和值保持原样。IPv6 转发减小 `Hop Limit`，其基本首部没有首部校验和。使用现成的[单跳转发实验](../labs/ipv4-forwarding/README.md)可以用 ICMP Echo 请求观察同样的 MAC 和 TTL 变化。[RFC 1812 第 5.3.1 节](https://www.rfc-editor.org/rfc/rfc1812.html#section-5.3.1)、[RFC 8200 第 3 节](https://www.rfc-editor.org/rfc/rfc8200.html#section-3)、[RFC 768](https://www.rfc-editor.org/rfc/rfc768.html)
 
 ## 4. Linux 实现概览
+
+### 4.1 抓包位置改变可见内容
 
 | 观察角度 | Linux 中的对应入口 | 注意事项 |
 | --- | --- | --- |
@@ -90,9 +103,19 @@ Ethernet 帧长度     =  14 + 128 + 4 字节 FCS = 146 字节
 | 链路与 MTU | `ip link`、网络设备 | 物理接口、Loopback、TUN 等设备的链路表现不同 |
 | 报文观察 | `tcpdump`、Wireshark | 抓包位置和链路类型决定能够看到哪些信息 |
 
-在物理 Ethernet 接口抓包时，网卡及驱动通常不会把前导码、FCS 都交给抓包程序；这与线上帧的组成不同，见 [Wireshark Ethernet 说明](https://wiki.wireshark.org/Ethernet)。`any` 接口的抓包还可能使用 Linux cooked 链路格式，不能直接将其首部当作 Ethernet II 首部。
+在物理 Ethernet 接口抓包时，前导码通常不可见，网卡和驱动也常常剥去 FCS。因此，当抓包从目的 MAC 开始、截取完整且 FCS 已被剥去时，100 字节载荷的例子会看到 `14 + 128 = 142` 字节。用 `-s` 限制每包捕获长度时，保存的字节数还可能小于原报文长度。`any` 接口使用 Linux cooked 链路格式时，需按该格式识别首部起点，才能再定位内部的 IP 首部。[Wireshark Ethernet](https://wiki.wireshark.org/Ethernet)、[tcpdump(8)](https://man7.org/linux/man-pages/man8/tcpdump.8.html)
 
 本机抓包也可能受到分段、聚合与校验和卸载的影响。抓到的单个缓冲区不总等同于线上的一个帧；相关实现留待[第 63 章](../part05-kernel-networking/63-segmentation-and-checksum-offloads.md)讨论。
+
+### 4.2 源码索引
+
+以下入口已按 Linux `v6.1.194` 发布包核对。`struct sk_buff` 保存了链路层、网络层和传输层首部相对缓冲区起点的位置。协议处理可以更新这些位置或移动当前数据指针。源码中的缓冲区表示与图中的逻辑封装各有用途，详见[第 56 章](../part05-kernel-networking/56-skbuff-page-pool-and-memory.md)。
+
+| 固定版本入口 | 核对内容 |
+| --- | --- |
+| [`include/linux/skbuff.h`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/linux/skbuff.h?h=v6.1.194#n2903) | `skb_set_transport_header()`、`skb_set_network_header()` 和 `skb_reset_mac_header()` 设置首部位置 |
+| [`net/ipv4/ip_forward.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/ip_forward.c?h=v6.1.194#n86)、[`include/net/ip.h`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/net/ip.h?h=v6.1.194#n411) | `ip_forward()` 检查 TTL，`ip_decrease_ttl()` 递减 TTL 并更新 IPv4 首部校验和 |
+| [`net/ipv4/ip_output.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/ip_output.c?h=v6.1.194#n194) | `ip_finish_output2()` 获取出站邻居并交给 `neigh_output()` |
 
 ## 5. 基础实验：观察 Ethernet 与 IPv4 封装
 
@@ -128,13 +151,13 @@ ping -4 -n -I "$IFACE" -c 2 -w 5 -s 32 "$PEER_IP"
 
 ## 6. 本章小结
 
-分层用于说明职责，封装用于把各层所需信息组合起来。理解一个报文时，需要同时确认协议层次、长度口径、当前链路与观察位置；跨路由跳的链路封装变化也应与端到端通信关系分开分析。
+发送 100 字节应用数据时，UDP 长度、IPv4 总长度和 Ethernet 帧长分别从各自的首部起算。抓包还受链路格式、截取长度和卸载影响。普通 IP 转发保留本例的目的 IP，递减 TTL，并按出口的下一跳重建链路层封装。
 
 ## 7. TODO
 
 - [ ] 在 Linux 6.1.194 实验环境完成抓包并记录工具版本。
-- [ ] 补充经过一个路由器的双侧抓包对照。
-- [ ] 结合第 28、63 章补充分片和卸载对观察结果的影响。
+- [ ] 运行[单跳转发实验](../labs/ipv4-forwarding/README.md)，用实际抓包核对入站和出站的 MAC 与 TTL。
+- [ ] 结合[第 28 章](../part03-layer3/28-fragmentation-pmtu-and-mss.md)及[第 63 章](../part05-kernel-networking/63-segmentation-and-checksum-offloads.md)，进一步验证分片和卸载下的捕获长度。
 - [ ] 随源码阶段补充封装逻辑与缓冲区布局的对应关系。
 
 ## 8. 参考资料
@@ -143,9 +166,10 @@ ping -4 -n -I "$IFACE" -c 2 -w 5 -s 32 "$PEER_IP"
 - [RFC 1122](https://www.rfc-editor.org/rfc/rfc1122.html)：Internet 主机分层要求，本章主要使用其架构说明。
 - [RFC 894](https://www.rfc-editor.org/rfc/rfc894.html)、[RFC 791](https://www.rfc-editor.org/rfc/rfc791.html)、[RFC 768](https://www.rfc-editor.org/rfc/rfc768.html)：IPv4 over Ethernet、IPv4 与 UDP 的基本格式。
 - [RFC 8200](https://www.rfc-editor.org/rfc/rfc8200.html)：IPv6 转发寿命和基本首部。
+- [RFC 826](https://www.rfc-editor.org/rfc/rfc826.html)、[RFC 1812](https://www.rfc-editor.org/rfc/rfc1812.html)：下一跳链路地址解析和 IPv4 转发要求。
 - [Wireshark Ethernet](https://wiki.wireshark.org/Ethernet)：帧组成及抓包中 FCS 的可见性。
 - [tcpdump(8)](https://man7.org/linux/man-pages/man8/tcpdump.8.html)、[ping(8)](https://man7.org/linux/man-pages/man8/ping.8.html)、[RFC 792](https://www.rfc-editor.org/rfc/rfc792.html)、[RFC 5737](https://www.rfc-editor.org/rfc/rfc5737.html)：观察命令、Echo 格式与示例地址范围。
 
-查阅日期：2026-12-11。协议文档独立于 Linux 补丁版本；在线工具手册未固定为实验安装版本。统一索引见[协议资料](../references/rfcs.md)与[系统接口资料](../references/kernel.md)。
+资料于 2026-12-11 首次查阅，2026-12-17 复核长度、转发规则和固定版本源码入口。在线工具手册的版本与 Linux 实验环境分别记录。统一索引见[协议资料](../references/rfcs.md)与[系统接口资料](../references/kernel.md)。
 
 [全书目录](../SUMMARY.md) · [本篇说明](README.md) · [上一章](01-linux-network-overview.md) · [下一章](03-ethernet-ip-tcp-udp-overview.md)

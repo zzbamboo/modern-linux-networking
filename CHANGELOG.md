@@ -4,6 +4,10 @@
 
 ## V0.3 完善技术原理（进行中）
 
+### 2026-12-17
+
+- 完成[第 1 章](part01-fundamentals/01-linux-network-overview.md)、[第 2 章](part01-fundamentals/02-network-models-and-encapsulation.md)和[第 3 章](part01-fundamentals/03-ethernet-ip-tcp-udp-overview.md)的 V0.3 扩写。沿用[单跳转发实验](labs/ipv4-forwarding/README.md)解释本地交付、逐跳封装和抓包长度，补充端点匹配与回环 UDP 截断对照。已复核 Linux `v6.1.194` 源码、离线长度算例及示例语法，Linux 实验未验证。
+
 ### 2026-12-15
 
 - 完成[第 29 章](part03-layer3/29-linux-routing-model-and-fib.md) V0.3 原理扩写。对照 IPv4 地址路由、直连前缀和入站转发，解释 `get` 与 `fibmatch` 返回的设备和前缀。扩展[路由查找实验](labs/routing-lookup/README.md)步骤 A，增加 `noprefixroute` 与单播 `/32` 对照。已复核版本源码和 Shell 语法，Linux 实验未验证。

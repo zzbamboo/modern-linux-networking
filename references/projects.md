@@ -4,12 +4,12 @@
 
 | 资料 | 文档版本 | 使用范围与验证状态 |
 | --- | --- | --- |
-| [Python Socket 官方文档](https://docs.python.org/3.9/library/socket.html) | 3.9 系列，查阅时页面标注 3.9.25 | 第 3 章 UDP 与[基础网络隔离实验](../labs/network-basics/README.md)的 TCP 示例接口参考，包括循环接收、半关闭和上下文管理；实验未运行，Linux 环境的实际 Python 版本待记录 |
+| [Python Socket 官方文档](https://docs.python.org/3.9/library/socket.html) | 3.9 系列，查阅时页面标注 3.9.25 | 第 3 章 UDP 与[基础网络隔离实验](../labs/network-basics/README.md)的 TCP 示例接口参考，包括循环接收、半关闭和上下文管理。2026-12-17 补核 [`recvmsg()`](https://docs.python.org/3.9/library/socket.html#socket.socket.recvmsg) 的缓冲区和返回标志。Linux 环境的实际 Python 版本待记录 |
 | [Python select](https://docs.python.org/3.9/library/select.html) 与 [socketpair](https://docs.python.org/3.9/library/socket.html#socket.socketpair) | 3.9.25 | 第 11 章本地流式 Socket 对和 epoll 注册、等待与关闭，未运行 |
 
-## 第 7—14 章配置和观测工具
+## 第一篇的配置和观测工具
 
-2026-12-14 按 iproute2 `v6.1.0` [发行包](https://cdn.kernel.org/pub/linux/utils/net/iproute2/iproute2-6.1.0.tar.xz)核对以下文件。复查归档 SHA-256 与[官方清单](https://cdn.kernel.org/pub/linux/utils/net/iproute2/sha256sums.asc)一致，`include/version.h` 标注 6.1.0。其他工具使用在线资料，运行版本待记录。
+2026-12-14 按 iproute2 `v6.1.0` [发行包](https://cdn.kernel.org/pub/linux/utils/net/iproute2/iproute2-6.1.0.tar.xz)核对以下文件。复查归档 SHA-256 与[官方清单](https://cdn.kernel.org/pub/linux/utils/net/iproute2/sha256sums.asc)一致，`include/version.h` 标注 6.1.0。2026-12-17 为第 1 章补核 `ip` 的简要显示、地址与路由规则和邻居查询，以及 `ss` 的 TCP 监听查询。其他工具使用在线资料，运行版本待记录。
 
 | 项目资料 | 使用范围 |
 | --- | --- |
@@ -19,6 +19,7 @@
 | iproute2 [`ipnetns.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/ip/ipnetns.c?h=v6.1.0)、[`namespace.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/lib/namespace.c?h=v6.1.0)、[`iplink.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/ip/iplink.c?h=v6.1.0)、[`link_veth.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/ip/link_veth.c?h=v6.1.0) | 命名空间绑定挂载、切换、Veth 端点的命名空间参数 |
 | iproute2 [`iptuntap.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/ip/iptuntap.c?h=v6.1.0)、[`ipmonitor.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/ip/ipmonitor.c?h=v6.1.0)、[`libnetlink.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/lib/libnetlink.c?h=v6.1.0) | TUN/TAP 持久标志、事件组选择、Netlink 请求与列举处理 |
 | [tcpdump(8)](https://man7.org/linux/man-pages/man8/tcpdump.8.html)、[pcap-filter(7)](https://man7.org/linux/man-pages/man7/pcap-filter.7.html)、[ethtool(8)](https://man7.org/linux/man-pages/man8/ethtool.8.html) | 抓包位置、显示与保存选项、抓包过滤表达式、设备统计和卸载信息 |
+| [Wireshark Ethernet](https://wiki.wireshark.org/Ethernet) | 第 2 章复核 Ethernet 物理帧、FCS 与捕获内容的区别 |
 | Wireshark [显示过滤器](https://www.wireshark.org/docs/wsug_html_chunked/ChWorkBuildDisplayFilterSection.html)、[TCP](https://www.wireshark.org/docs/dfref/t/tcp.html) 和 [IPv4](https://www.wireshark.org/docs/dfref/i/ip.html) 字段、[校验和说明](https://www.wireshark.org/docs/wsug_html_chunked/ChAdvChecksums.html) | 第 13 章双向及单向过滤、发送校验和卸载 |
 | iputils [ping(8)](https://man7.org/linux/man-pages/man8/ping.8.html)、procps [sysctl(8)](https://man7.org/linux/man-pages/man8/sysctl.8.html) | iputils 页面标注 20250605。Echo 请求次数、超时与 TTL，实验节点 IPv4 转发参数读写 |
 
@@ -34,7 +35,7 @@
 | [`iplink_bridge.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/ip/iplink_bridge.c?h=v6.1.0)、[`iplink_vlan.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/ip/iplink_vlan.c?h=v6.1.0)、[`iplink_bond.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/ip/iplink_bond.c?h=v6.1.0) | 桥过滤与侦听、标签协议、绑定模式和监测选项 |
 | [Python 3.9 Socket](https://docs.python.org/3.9/library/socket.html)、[tcpdump(8)](https://man7.org/linux/man-pages/man8/tcpdump.8.html)、[ping(8)](https://man7.org/linux/man-pages/man8/ping.8.html) | [二层实验](../labs/vlan-aware-bridge/README.md)的 IPv4 组播请求、抓包参数与 Echo 对照。Python 文档标注 3.9.25，系统接口另见[内核资料](kernel.md) |
 
-命名空间、Veth 和定点清除邻居项沿用第 7—14 章资料中的 `ip-netns(8)`、`link_veth.c` 和 `ip-neighbour(8)`。
+命名空间、Veth 和定点清除邻居项沿用第一篇资料中的 `ip-netns(8)`、`link_veth.c` 和 `ip-neighbour(8)`。
 
 ## 第 24—28、32—36 章双栈与多路径工具
 

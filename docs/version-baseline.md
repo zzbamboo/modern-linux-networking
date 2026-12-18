@@ -11,7 +11,7 @@
 | 源码仓库 | `https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git` | Linux 稳定树，6.1.y 系列 |
 | Git Tag | `v6.1.194` | 固定补丁版本，不跟随稳定分支 HEAD |
 | 发布 Commit | `4560fa720c48d7341a248bbd0d722db71ba6b421` | 已按官方 `ChangeLog-6.1.194` 首个提交核对 |
-| 第 1、3—6 章源码索引 | 稳定树 Tag `v6.1.194` | 2026-12-15 按发布包核对网络目录、报文首部与接收分派、TCP 收发与拥塞控制、直连实验配置项及设备状态。具体范围见[内核资料](../references/kernel.md) |
+| 第 1—6 章源码索引 | 稳定树 Tag `v6.1.194` | 2026-12-15 核对网络目录、协议首部与分派、TCP 收发、直连拓扑和链路状态。2026-12-17 为第 1—3 章补核路由 Netlink、IPv4 入站选路、首部偏移与出站邻居、TCP/UDP 端点匹配和 UDP 截断。具体范围见[内核资料](../references/kernel.md) |
 | 第 7—14 章源码索引 | 稳定树 Tag `v6.1.194` | 2026-12-14 按发布包核对 IPv4 配址、命名空间、虚拟设备、Socket 与 epoll、Netlink、包套接字及普通 IPv4 本地收发和转发。具体入口见[内核资料](../references/kernel.md) |
 | 第 15—23 章源码索引 | 稳定树 Tag `v6.1.194` | 2026-12-14 按发布包核对以太网、桥端口与 FDB、VLAN、经典 STP、MST 实例状态、组播侦听和 Bonding，范围见[内核资料](../references/kernel.md) |
 | 第 24—28、32—36 章源码索引 | 稳定树 Tag `v6.1.194` | 2026-12-14 按发布包核对双栈收发、邻居、差错、分片与 MSS、IPv4 多路径、VRF、RA 接收与地址选择、组播成员及转发入口。见[内核资料](../references/kernel.md) |
@@ -20,7 +20,8 @@
 | 第 52—74 章源码与文档 | 稳定树 Tag `v6.1.194`，Linux 6.1 系列文档辅助 | 2026-12-15 复核发布归档摘要，逐文件比对本篇链接的内核源码与归档。核对对象、执行上下文、`igb` 示例、收发路径、双栈协议、Netfilter、调度与跟踪字段。见[内核资料](../references/kernel.md) |
 | 第五篇工具与示例 | iproute2 `v6.1.0`，Python 3.9.25 文档 | 2026-12-15 核对接口别名、链路消息、`ss`、`tc` 和 FIFO 选项。其他探测、抓包及路由器工具沿用所引实验版本，安装版本待记录。见[项目资料](../references/projects.md) |
 | 内核官方文档 | `docs.kernel.org/6.1/` | 6.1 系列辅助资料，不等同于 6.1.194 的逐项实现依据 |
-| Linux man-pages | 第 1—6 章原记录为 6.19，第 7—14、29 章查阅页面标注 6.20 | 用于用户空间接口语义，版本独立于内核。各次查阅范围见[系统接口资料](../references/kernel.md) |
+| Linux man-pages | 第 1—6 章原记录为 6.19，第 3、7—14、29 章补查的页面标注 6.20 | 用于用户空间接口语义，版本独立于内核。各次查阅范围见[系统接口资料](../references/kernel.md) |
+| 第 1—3 章工具资料 | iproute2 `v6.1.0`，Python Socket 3.9.25 文档，tcpdump、Wireshark 在线资料 | 2026-12-17 核对接口、路由规则、邻居与监听查询，以及 UDP `recvmsg()` 截断标志。实际安装版本待记录。见[项目资料](../references/projects.md) |
 | 第 4—6 章工具资料 | iproute2、ethtool 在线手册 | ip-link、ip-address、ip-netns、ss 与 ethtool 的实际安装版本待记录 |
 | 第 7—14 章工具资料 | iproute2 `v6.1.0`，iputils 在线手册标注 20250605 | 2026-12-14 核对 iproute2 发行包、命令手册和源码，另查 tcpdump、libpcap、Wireshark、ethtool 与 sysctl 在线资料。实验安装版本待记录 |
 | 第 15—23 章协议与工具资料 | IEEE 802.1Q-2022、802.1AX-2020 项目说明，iproute2 `v6.1.0`，Linux man-pages 6.20 | 2026-12-14 查阅[协议资料](../references/rfcs.md)，核对[工具手册和源码](../references/projects.md)。Python Socket 沿用 3.9 系列文档，实际安装版本待记录 |
@@ -47,7 +48,7 @@
 | 网站图表渲染 | Mermaid 12.4.1、Vue 3.5.47 | 2026-12-14 接入浏览器端按需渲染，用户手动确认渲染正常。2026-12-15 验证 25 张章节图的双主题 SVG 生成，范围见[网站部署说明](site-deployment.md) |
 | Linux 实验环境 | 未建立；目标内核为 6.1.194 | 发行版、架构、实际内核、工具及功能配置待运行时记录 |
 | [基础网络隔离实验](../labs/network-basics/README.md) | `labs/network-basics/`，未验证 | 双命名空间拓扑、TCP 状态、Veth 链路观察、IPv4 地址变更及 Netlink 通知 |
-| 第一篇章内实验 | 第 9—11 章，未验证 | Dummy 与回环对照、TUN/TAP 生命周期、epoll 水平与边缘触发。文档与语法检查不代表运行验证 |
+| 第一篇章内实验 | 第 1—3、9—11 章，未验证 | 接口、地址与路由观察、Ethernet 封装、回环 UDP 截断对照，以及 Dummy 与回环、TUN/TAP 生命周期和 epoll 触发方式 |
 | [IPv4 本地交付与单跳转发实验](../labs/ipv4-forwarding/README.md) | `labs/ipv4-forwarding/`，未验证 | 三个网络命名空间、两对 Veth，在中间节点比较本地应答和转发请求的双侧抓包 |
 | [二层交换与 VLAN 隔离实验](../labs/vlan-aware-bridge/README.md) | `labs/vlan-aware-bridge/`，未验证 | 第 15—21、23 章。四个命名空间，两组 VLAN，比较 FDB 学习、未知单播泛洪、入口 PVID 故障、组播成员和 STP 状态 |
 | 第二篇章内实验 | 第 18、22 章，未验证 | 在共用拓扑检查 VLAN 接口叠加，另用独立命名空间观察 Bonding 主备切换。未验证 QinQ 端到端传输或 LACP 协商 |

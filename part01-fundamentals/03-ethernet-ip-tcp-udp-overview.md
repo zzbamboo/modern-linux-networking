@@ -1,14 +1,14 @@
 # 第 3 章 Ethernet、IP、TCP 与 UDP 协议概览
 
-> 状态：V0.2 知识笔记初稿。
-> 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`；本章介绍协议职责与用户空间接口概览。
-> 实验状态：未验证；报文长度为按首部格式推导的预期值。
+> 状态：V0.3 技术原理已完善。
+> 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。已核对首部定义、双栈本地分派及 IPv4 TCP/UDP 接收入口。
+> 实验状态：未验证。报文长度和 UDP 截断结果均为预期值。
 
 ## 1. 概述
 
-Ethernet 负责当前以太网链路上的帧传送，IP 负责网络间的寻址与传送，TCP 和 UDP 为应用提供不同的传输服务。它们在同一报文中协作，但分别使用不同的地址、标识和状态。
+一个包已经到达目的主机，目的端口是 `39003`，主机也有程序绑定了这个端口。内核还需要知道什么，才能确定由谁接收？如果应用的读缓冲区只有 4 字节，一条 9 字节的消息会怎样交付？
 
-本章建立协议之间的联系，掌握阅读抓包所需的基本首部和服务语义。封装模型见[第 2 章](02-network-models-and-encapsulation.md)，TCP 的连接、可靠传输和拥塞控制在[第 4 章](04-tcp-connections-and-congestion-control.md)展开。
+Ethernet 与 IP 将报文送到目的主机，TCP 或 UDP 再按各自的端点和服务语义交付数据。封装和长度口径见[第 2 章](02-network-models-and-encapsulation.md)，TCP 的连接、可靠传输和拥塞控制在[第 4 章](04-tcp-connections-and-congestion-control.md)展开。
 
 ## 2. 基本概念
 
@@ -31,19 +31,19 @@ IPv4 的 `Protocol` 值 6 表示 TCP，17 表示 UDP。IPv6 通过 `Next Header`
 
 ```mermaid
 flowchart TB
-    E[Ethernet II：EtherType] --> V4[IPv4：Protocol]
-    E --> V6[IPv6：Next Header 链]
-    V4 --> T[TCP：地址、端口与连接状态]
-    V4 --> U[UDP：地址、端口与绑定状态]
-    V6 --> T
-    V6 --> U
+    E[Ethernet II：EtherType] -->|0x0800| V4[IPv4：Protocol]
+    E -->|0x86DD| V6[IPv6：Next Header 链]
+    V4 -->|6| T[TCP：地址、端口与连接状态]
+    V4 -->|17| U[UDP：地址、端口与绑定状态]
+    V6 -->|6| T
+    V6 -->|17| U
     T --> A[对应 Socket 与应用]
     U --> A
 ```
 
-图中仅表示 TCP/UDP 的逻辑分派。IP 还可以承载 ICMP 等协议，不能假设每个 IP 包都有 TCP/UDP 端口。
+图中是目的主机的 TCP/UDP 逻辑分派。IPv4 的 `Protocol = 1` 表示 ICMP，此时 IP 载荷按 ICMP 格式解释。对于 IP 分片，非首片的载荷从原始数据靠后的位置开始。读取 TCP/UDP 端口时应定位首片中的传输层首部，或观察重组后的报文。分片规则见[第 28 章](../part03-layer3/28-fragmentation-pmtu-and-mss.md)。
 
-对于常见 TCP/UDP 流量，可以使用“协议、源 IP、源端口、目的 IP、目的端口”组成的五元组描述一条流。五元组有助于分析流量，但不等同于所有 Socket 的唯一匹配规则；未连接 UDP Socket 可以接收多个远端的数据，本地绑定和网络命名空间等上下文也参与端点区分。
+例如，B 收到 A 发来的未分片帧。`EtherType = 0x0800` 让接收端按 IPv4 解析，`Protocol = 17` 让本地交付进入 UDP。此时才把 UDP 首部中的数字解释为源端口和目的端口。目的主机可以用“协议、源 IP、源端口、目的 IP、目的端口”的五元组来描述这条流，例如 `UDP, 192.0.2.1:41000 → 198.51.100.2:39003`。Socket 匹配还要考虑本地绑定、网络命名空间和协议自己的端点状态。
 
 ### 3.2 IPv4 与 IPv6
 
@@ -61,6 +61,8 @@ IP 提供尽力而为的传送，不保证包一定到达，也不保证顺序�
 
 IPv4 基础格式依据 [RFC 791](https://www.rfc-editor.org/rfc/rfc791.html)，IPv6 依据 [RFC 8200](https://www.rfc-editor.org/rfc/rfc8200.html)。本章不讨论 IPv6 Jumbogram 等特殊长度语义。寻址、邻居发现、路由和分片分别在第三篇展开。
 
+用一包 IPv6 对照分派过程。若 IPv6 基本首部的 `Next Header = 60`，接下来是目的选项首部（Destination Options Header）。若该首部的 `Next Header = 17`，接收端在处理完这个扩展首部后才读取 UDP。此时 IPv6 的 `Payload Length` 包含目的选项首部和 UDP 数据报，UDP 的 `Length` 只计 UDP 首部及其数据。抓包遇到 IPv6 时，应沿 `Next Header` 链定位端口字段。[RFC 8200 第 3、4 节](https://www.rfc-editor.org/rfc/rfc8200.html#section-4)
+
 ### 3.3 TCP 与 UDP
 
 | 项目 | TCP | UDP |
@@ -72,13 +74,21 @@ IPv4 基础格式依据 [RFC 791](https://www.rfc-editor.org/rfc/rfc791.html)，
 | 首部长度 | 至少 20 字节，选项可扩展首部 | 固定 8 字节 |
 | 应用仍需处理 | 消息定界、业务确认和错误 | 按业务需求处理丢失、乱序、重传和速率 |
 
-TCP 首部中的端口定位通信端点，序号与确认号服务于字节流跟踪，窗口等字段参与流量控制。UDP 首部包含源端口、目的端口、长度与校验和四个字段；UDP 长度包含其 8 字节首部和载荷。规范分别见 [RFC 9293](https://www.rfc-editor.org/rfc/rfc9293.html) 和 [RFC 768](https://www.rfc-editor.org/rfc/rfc768.html)。
+TCP 首部中的端口定位通信端点，序号与确认号服务于字节流跟踪，窗口参与流量控制。TCP 的数据偏移（`Data Offset`）用 4 字节为单位给出首部长度，可据此跳过选项、找到数据起点。UDP 的四个字段是源端口、目的端口、长度与校验和。UDP 长度包含 8 字节首部和载荷。IPv4 中 UDP 校验和字段为零表示省略校验和，普通 IPv6 UDP 通信要求计算并验证校验和。两种 IP 版本的伪首部都为校验和提供地址等信息。规范分别见 [RFC 9293 第 3.1 节](https://www.rfc-editor.org/rfc/rfc9293.html#section-3.1)、[RFC 768](https://www.rfc-editor.org/rfc/rfc768.html)和 [RFC 8200 第 8.1 节](https://www.rfc-editor.org/rfc/rfc8200.html#section-8.1)。
 
-需要避免三个误解：
+### 3.4 端口绑定与应用读取是两个判断
 
-- TCP 一次 `send` 不保证对应一次 `recv`；应用需要定义消息格式与读取规则。
-- TCP 可靠传输不等于对端业务已经成功执行，业务确认仍由应用协议定义。
-- UDP 无连接描述的是协议服务。Linux 上可以用 `connect` 设置 UDP 默认对端，这不会建立 TCP 式握手或增加 UDP 重传机制，见 [udp(7)](https://man7.org/linux/man-pages/man7/udp.7.html)。上层也可以在 UDP 之上实现可靠传输。
+仍以发给 B 的 UDP `39003` 为例。假设报文有效，已通过本地过滤策略，且所有 Socket 都在 B 收包的网络命名空间内。只改变 B 的端点配置，就能得到三种结果。
+
+| B 的端点配置 | 普通 IPv4 单播的预期结果 |
+| --- | --- |
+| UDP Socket 绑定 `198.51.100.2:39003`，未设置远端 | 可以接收 A 的报文，也可以接收其他地址或端口发来的 UDP 数据报 |
+| 这个 UDP Socket 对 `192.0.2.1:41000` 调用 `connect` | 使用该地址和端口作为默认发送对端，并只从匹配的对端接收。A 改用另一个源端口后，这个 Socket 收不到该数据报 |
+| 只有 TCP Socket 监听 `198.51.100.2:39003` | UDP 查找无匹配 Socket。对通过校验的普通入站 IPv4 单播，内核会尝试发出 ICMP 端口不可达，差错报文仍受限速等条件约束 |
+
+UDP 的 `connect` 更新本地 Socket 的对端状态，无需进行网络握手。丢失重传、按序交付等功能可以由 UDP 之上的协议实现。TCP 则有监听和已连接等状态，已建立连接的报文要匹配相应端点，并按序号处理。[connect(2)](https://man7.org/linux/man-pages/man2/connect.2.html)、[udp(7)](https://man7.org/linux/man-pages/man7/udp.7.html)、[第 4 章](04-tcp-connections-and-congestion-control.md)
+
+收到数据后，应用仍需按传输服务的语义读取。假设 `hello-udp` 的 9 个字节已经排到接收端，第一次只能读 4 字节。对普通 UDP 读取，本次拿到 `hell`，同一数据报剩余的 `o-udp` 被丢弃。TCP 读取了前 4 字节后，余下 5 字节仍可继续读。反过来，如果应用一次读到多条发送消息的字节，TCP 应用需要自己按长度前缀、分隔符等方式确定边界。TCP 确认反映传输进度，业务是否处理成功仍由应用协议确认。[udp(7)](https://man7.org/linux/man-pages/man7/udp.7.html)、[RFC 9293](https://www.rfc-editor.org/rfc/rfc9293.html)
 
 ## 4. Linux 实现概览
 
@@ -97,7 +107,7 @@ TCP 首部中的端口定位通信端点，序号与确认号服务于字节流�
 
 ### 4.2 首部与接收分派源码索引
 
-2026-12-15 按 Linux `v6.1.194` 发布包核对以下定义与本地交付入口。抓包字段的协议含义以对应规范为准。
+按 Linux `v6.1.194` 发布包核对以下定义与本地交付入口。抓包字段的协议含义以对应规范为准。
 
 | 协议 | 首部定义 | 阅读入口 |
 | --- | --- | --- |
@@ -106,9 +116,11 @@ TCP 首部中的端口定位通信端点，序号与确认号服务于字节流�
 | IPv6 | [`struct ipv6hdr`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/uapi/linux/ipv6.h?h=v6.1.194#n118) | 从 `nexthdr` 追踪扩展首部与最终协议，见 [`ip6_protocol_deliver_rcu()`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv6/ip6_input.c?h=v6.1.194#n363) |
 | TCP、UDP | [`struct tcphdr`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/uapi/linux/tcp.h?h=v6.1.194#n25)、[`struct udphdr`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/uapi/linux/udp.h?h=v6.1.194#n23) | 对照源端口和目的端口，再分别看 TCP 的 `seq`、`ack_seq` 和 UDP 的 `len`。IPv4 协议注册见 [`net/ipv4/af_inet.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/af_inet.c?h=v6.1.194#n2005) |
 
+普通 IPv4 的接收入口可继续对照 [`tcp_v4_rcv()`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/tcp_ipv4.c?h=v6.1.194#n1956) 的 TCP Socket 查找和 [`__udp4_lib_rcv()`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/udp.c?h=v6.1.194#n2476) 的 UDP 长度校验、单播分派和无端点分支。应用读取时，[`udp_recvmsg()`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/udp.c?h=v6.1.194#n1907) 对读取缓冲区不足的情况设置 `MSG_TRUNC`。进一步的实现入口见[第 69 章](../part05-kernel-networking/69-tcp-stack-and-congestion-control-internals.md)与[第 70 章](../part05-kernel-networking/70-udp-and-multicast-internals.md)。
+
 ## 5. 基础实验：观察本地 UDP 数据报
 
-目标：将一条应用消息与 UDP 首部长度、IPv4 包长度对应起来。
+目标是把应用消息与 UDP、IPv4 长度字段对应起来，再只改变读取缓冲区大小，观察应用交付怎样变化。
 
 目标环境为 Linux 6.1.194，安装 Python 3 和 tcpdump。实验只使用本地回环地址 `127.0.0.1`，需要目标 UDP 端口 `39003` 未被占用，并拥有在 `lo` 抓包的权限。工具实际版本待运行时记录。
 
@@ -124,20 +136,25 @@ sudo tcpdump -i lo -nn -vv -X -s 0 -c 1 'udp and dst port 39003'
 python3 - <<'PY'
 import socket
 
+receive_size = 64
+
 with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as receiver:
     receiver.bind(("127.0.0.1", 39003))
     receiver.settimeout(2)
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sender:
         sender.sendto(b"hello-udp", ("127.0.0.1", 39003))
-        data, peer = receiver.recvfrom(64)
+        data, _, flags, peer = receiver.recvmsg(receive_size)
         print("payload_bytes:", len(data), "payload:", data, "peer:", peer)
+        print("truncated:", bool(flags & socket.MSG_TRUNC))
 PY
 ```
 
+等终端 A 抓到一包并退出，重新启动同一抓包命令。终端 B 只把 `receive_size` 改成 `4`，再运行一遍。
+
 预期观察与判断：
 
-- 应用发送的 `hello-udp` 为 9 字节，在成功接收时应得到相同的载荷；发送端口由系统分配，不预设具体数值。
-- UDP 首部的长度字段应为 `8 + 9 = 17` 字节。无 IPv4 选项时，IPv4 总长度应为 `20 + 17 = 37` 字节。
+- 第一次缓冲区有 64 字节，预期读取完整的 `hello-udp`，`truncated` 为 `False`。第二次预期只读到 `hell`，`truncated` 为 `True`。源端口由系统分配，以各次捕获的值为准。
+- 两次发送的 UDP 载荷相同，UDP 首部的长度字段均为 `8 + 9 = 17` 字节。无 IPv4 选项时，IPv4 总长度均为 `20 + 17 = 37` 字节。截断发生在 Socket 读取阶段，抓包仍可看到 9 字节载荷。
 - tcpdump 文本中的某个 `length` 可能指 UDP 载荷长度，应结合字段标签确认含义，不能把它直接当成 UDP 首部中的长度字段。
 - `lo` 是回环设备，抓包展示的链路首部不能用于证明真实 Ethernet 的 MAC 地址或线上 FCS。观察实际以太网封装时使用[第 2 章实验](02-network-models-and-encapsulation.md)。
 
@@ -147,7 +164,7 @@ PY
 
 ## 6. 本章小结
 
-Ethernet、IP、TCP 与 UDP 分别处理链路传送、跨网络传送和应用端点间的传输服务。读取抓包时，应先根据协议标识识别首部，再区分地址、端口、长度与载荷；TCP 字节流和 UDP 数据报还需要采用不同的应用读取方式。
+目的主机先由 IP 协议标识选中 TCP 或 UDP，再结合地址、端口和本地状态找 Socket。UDP 的小缓冲区可截断当前数据报，TCP 则允许应用继续读取同一字节流。排查交付问题时，可依次核对线上的协议字段、主机的 Socket 状态和应用的读取结果。
 
 ## 7. TODO
 
@@ -163,9 +180,9 @@ Ethernet、IP、TCP 与 UDP 分别处理链路传送、跨网络传送和应用�
 - [RFC 9293](https://www.rfc-editor.org/rfc/rfc9293.html)：TCP 基础规范，取代 RFC 793，并更新 RFC 1122 的部分 TCP 要求。
 - [RFC 768](https://www.rfc-editor.org/rfc/rfc768.html)：UDP 基本格式与服务。
 - [IANA Protocol Numbers](https://www.iana.org/assignments/protocol-numbers)：IP 协议号与 IPv6 后续首部编号。
-- [socket(7)](https://man7.org/linux/man-pages/man7/socket.7.html)、[udp(7)](https://man7.org/linux/man-pages/man7/udp.7.html)：Linux 用户空间接口。
+- [socket(7)](https://man7.org/linux/man-pages/man7/socket.7.html)、[udp(7)](https://man7.org/linux/man-pages/man7/udp.7.html)、[connect(2)](https://man7.org/linux/man-pages/man2/connect.2.html)：Linux 用户空间接口、UDP 数据报读取与对端约束。
 - [tcpdump(8)](https://man7.org/linux/man-pages/man8/tcpdump.8.html)、[Python 3.9 Socket 文档](https://docs.python.org/3.9/library/socket.html)：实验所用接口的参考资料，独立于实际运行版本。
 
-协议和接口资料于 2026-12-11 查阅，源码入口于 2026-12-15 核对。后续专题继续核对相关 RFC 更新与勘误。统一索引见[协议资料](../references/rfcs.md)与[系统接口资料](../references/kernel.md)。
+协议和接口资料于 2026-12-11 首次查阅，2026-12-17 补查 IPv6 扩展首部、端点匹配与 UDP 截断。统一索引见[协议资料](../references/rfcs.md)与[系统接口资料](../references/kernel.md)。
 
 [全书目录](../SUMMARY.md) · [本篇说明](README.md) · [上一章](02-network-models-and-encapsulation.md) · [下一章](04-tcp-connections-and-congestion-control.md)

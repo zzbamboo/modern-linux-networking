@@ -1,7 +1,7 @@
 # IPv4 本地交付与单跳转发实验
 
 > 状态：步骤已编写，未验证。
-> 对应章节：[第 13 章](../../part01-fundamentals/13-network-observation-and-packet-capture.md)、[第 14 章](../../part01-fundamentals/14-packet-path-overview.md)。
+> 对应章节：[第 1 章](../../part01-fundamentals/01-linux-network-overview.md)、[第 2 章](../../part01-fundamentals/02-network-models-and-encapsulation.md)、[第 13 章](../../part01-fundamentals/13-network-observation-and-packet-capture.md)、[第 14 章](../../part01-fundamentals/14-packet-path-overview.md)。
 
 ## 目标
 
