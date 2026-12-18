@@ -1,13 +1,13 @@
 # 第 4 章 TCP 连接管理、可靠传输与拥塞控制
 
-> 状态：V0.2 知识笔记初稿。
-> 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。已核对第 5 节所列 TCP 源码入口。
-> 软件与文档版本：RFC 与 Linux 6.1 系列文档；在线 tcp(7) 页面标注 man-pages 6.19，iproute2 实验版本待记录。
+> 状态：V0.3 技术原理已完善。
+> 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。已核对 TCP 状态、确认、RACK/TLP 和拥塞控制入口。
+> 软件与文档版本：RFC、Linux 6.1 系列文档、iproute2 `v6.1.0`；实验安装版本待记录。
 > 实验状态：未验证；没有实测抓包、状态变化或性能数据。
 
 ## 1. 概述
 
-[第 3 章](03-ethernet-ip-tcp-udp-overview.md)介绍了 TCP 的字节流服务。本章进一步回答三个问题：连接如何建立和结束，丢失的数据如何恢复，发送端如何决定发送多少数据。
+[第 3 章](03-ethernet-ip-tcp-udp-overview.md)介绍了 TCP 的字节流服务。一次传输中，客户端已经连上，接收端却迟迟拿不到完整请求。发送端可能在等丢失数据的确认，也可能受接收窗口限制。本章用握手、序号缺口和窗口三个例子说明两端如何建立连接、修复缺口并限制发送量。
 
 以下先解释通用协议机制，再介绍 Linux 的观察入口。完整 Socket 编程和 Linux TCP 实现分别在[第 11 章](11-socket-programming-and-event-driven-io.md)与[第 69 章](../part05-kernel-networking/69-tcp-stack-and-congestion-control-internals.md)展开。
 
@@ -41,11 +41,14 @@ sequenceDiagram
     Note over C: SYN-SENT
     S->>C: SYN+ACK，SEQ=y，ACK=x+1
     Note over S: SYN-RECEIVED
+    Note over C: 验证 SYN+ACK 后进入 ESTABLISHED
     C->>S: ACK，SEQ=x+1，ACK=y+1
-    Note over C,S: 握手完成后双方进入 ESTABLISHED
+    Note over S: 收到最后的 ACK 后进入 ESTABLISHED
 ```
 
 握手让双方同步初始序号并交换 MSS、窗口扩大、选择确认能力等选项。SYN 占用一个序号，纯 ACK 不占用序号。抓包中的相对序号是工具的展示方式，不能据此认为线上初始序号固定为 0。
+
+前两个包让客户端知道服务端收到了自己的 SYN，也让客户端获得服务端的初始序号。第三个包把这一事实传回服务端。若最后的纯 ACK 丢失，客户端可以已经进入 `ESTABLISHED`，服务端仍在 `SYN-RECEIVED`。服务端再次发送 SYN+ACK 时，客户端可以再确认一次。抓包时要按方向比对序号，两端的状态快照可能暂时不同。
 
 监听 Socket 与 `accept` 返回的已连接 Socket 职责不同：监听者可以继续等待新连接。`connect` 成功不意味着服务端应用已经执行到 `accept`，更不代表后续业务请求成功。协议状态见 [RFC 9293 第 3.3、3.5 节](https://www.rfc-editor.org/rfc/rfc9293.html#section-3.3)，应用接口见 [tcp(7)](https://man7.org/linux/man-pages/man7/tcp.7.html)。
 
@@ -67,7 +70,13 @@ TCP 的两个方向可以分别结束。`shutdown(SHUT_WR)` 表示本端不再�
 
 TCP 通过校验和检测报文损坏，通过序号识别字节范围，再由确认、重传与接收端排序恢复连续字节流。校验和不提供加密或身份认证。
 
-例如已经连续收到序号 `[1001, 2001)` 的 1000 字节时，累计 ACK 为 `2001`。若随后只收到 `[3001, 4001)`，中间仍有缺口，累计 ACK 不能直接前进到 `4001`。这些数值仅用于解释序号，不是实验输出。
+假设有三段各 1000 字节，第二段最初没有到达，接收端保留了乱序数据。以下为序号推演。
+
+| 接收端收到的数据 | 累计 ACK | 此刻可以交给应用的新增字节 |
+| --- | --- | --- |
+| 第一段 `[1001, 2001)` | `2001` | 第一段 |
+| 第三段 `[3001, 4001)` | `2001`，启用 SACK 时可另报告 `[3001, 4001)` | 连续范围未推进 |
+| 第二段 `[2001, 3001)` 补齐缺口 | `4001` | 第二段及已缓存的第三段 |
 
 | 机制 | 解决的问题 | 阅读抓包时的边界 |
 | --- | --- | --- |
@@ -76,7 +85,7 @@ TCP 通过校验和检测报文损坏，通过序号识别字节范围，再由�
 | 超时重传 | 没有足够反馈时继续尝试交付 | RTO 不是固定 RTT；连续超时会退避 |
 | 快速重传 | 在 RTO 到期前根据反馈判断可能丢失 | RFC 5681 的经典规则使用三个重复 ACK；乱序也可能产生重复 ACK |
 
-SACK 见 [RFC 2018](https://www.rfc-editor.org/rfc/rfc2018.html)，RTO 估计和超时退避见 [RFC 6298](https://www.rfc-editor.org/rfc/rfc6298.html)，经典快速重传见 [RFC 5681 第 3.2 节](https://www.rfc-editor.org/rfc/rfc5681.html#section-3.2)。此外还有基于时间和发送进度的丢失检测，例如 [RFC 8985 的 RACK-TLP](https://www.rfc-editor.org/rfc/rfc8985.html)。不能用“三个重复 ACK”解释所有现代 TCP 重传；Linux 6.1.194 的具体启用条件留待源码核对。
+如果丢失的是最后一段，后面没有数据到达，接收端便缺少产生新反馈的机会。尾部丢失探测（Tail Loss Probe，TLP）尝试在普通重传超时前发送新段或重传尾段，以促使对端返回确认。近期确认（Recent ACKnowledgment，RACK）利用确认反馈和发送时间，在给乱序预留一定时间后标记较早发送、仍未确认的数据。经典快速重传、基于时间的检测和重传定时器可产生相似的抓包现象。协议依据见 [RFC 5681](https://www.rfc-editor.org/rfc/rfc5681.html)、[RFC 6298](https://www.rfc-editor.org/rfc/rfc6298.html)、[RFC 2018](https://www.rfc-editor.org/rfc/rfc2018.html) 和 [RFC 8985](https://www.rfc-editor.org/rfc/rfc8985.html)。
 
 TCP 在连接存续且能够恢复传输时向应用提供可靠有序字节流；网络长期不可达或端点退出仍可能使连接失败。一次成功的 `send` 主要说明本地接受了数据，业务交付需要应用自己的确认。
 
@@ -90,6 +99,8 @@ TCP 在连接存续且能够恢复传输时向应用提供可靠有序字节流�
 ```
 
 实际发送还受应用供数、发送缓冲、节奏控制和队列等约束。窗口不是速率；只有在稳定、持续供数等条件下，窗口与 RTT 的比值才能帮助估计吞吐量限制。[RFC 5681](https://www.rfc-editor.org/rfc/rfc5681.html)给出了窗口与在途数据的基本关系。
+
+例如发送端的 `cwnd` 折合 12 KiB、对端通告的 `rwnd` 为 8 KiB，已有 6 KiB 在途，此时还可继续发送约 2 KiB。若接收端及时读取并把窗口更新为 16 KiB，在其他条件相同时，还可发送约 6 KiB，限制转移到发送端的 `cwnd`。因此看到应用阻塞时，要分别检查接收窗口、在途数据以及发送端的拥塞控制状态。
 
 | 控制过程 | 核心目的 |
 | --- | --- |
@@ -117,15 +128,18 @@ Reno 的经典模型适合入门，但实际连接可能使用 CUBIC 等其他�
 
 `ss` 中的 `cwnd` 展示通常以报文段为单位，不应直接与首部中的原始 16 位窗口值比较；接收窗口还需结合协商的扩大因子。拥塞控制选择、丢失检测与重传恢复属于不同职责，切换算法不代表替换整个 TCP 协议栈。
 
+Linux 6.1.194 初始化网络命名空间时，将 `tcp_recovery` 的 RACK 检测位 `0x1` 置位，`tcp_early_retrans` 初始为 3。在启用相应检测位且使用 SACK 的路径上，确认处理可进入 RACK。TLP 调度检查 `tcp_early_retrans` 是否为 3 或 4、是否存在未确认报文、连接是否支持 SACK，以及拥塞状态是否为 `Open` 或 `CWR`。服务端的 Fast Open 握手尚未完成时也会跳过探测。随树文档说明 TLP 依赖 RACK 正常工作。抓包时应以运行值和实际连接选项为准。见 Linux `v6.1.194` [IP Sysctl](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/Documentation/networking/ip-sysctl.rst?h=v6.1.194)。
+
 ## 5. 内核源码索引
 
-2026-12-15 按 Linux `v6.1.194` 发布包核对以下入口。具体连接的算法和恢复过程仍需结合运行配置与观测记录判断。
+按 Linux `v6.1.194` 发布包核对以下入口。2026-12-18 补核尾部探测、RACK 选择和默认参数。
 
 | 入口 | 已核对的处理位置 |
 | --- | --- |
 | [`net/ipv4/tcp_input.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/tcp_input.c?h=v6.1.194#n3885) | `tcp_ack()` 处理收到的确认。接收状态与恢复判断分别查看 `tcp_rcv_state_process()` 和 `tcp_fastretrans_alert()` |
-| [`net/ipv4/tcp_output.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/tcp_output.c?h=v6.1.194#n2630) | 发送与分段查看 `tcp_write_xmit()` 和 `tcp_fragment()`，重传查看 `tcp_retransmit_skb()` |
-| [`net/ipv4/tcp_timer.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/tcp_timer.c?h=v6.1.194#n633) | `tcp_write_timer_handler()` 按事件分派，重传超时分支进入 `tcp_retransmit_timer()` |
+| [`net/ipv4/tcp_output.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/tcp_output.c?h=v6.1.194#n2630) | `tcp_write_xmit()` 处理发送，`tcp_fragment()` 拆分待处理报文，`tcp_schedule_loss_probe()` 检查探测条件，`tcp_send_loss_probe()` 尝试发送探测 |
+| [`net/ipv4/tcp_timer.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/tcp_timer.c?h=v6.1.194#n633)、[`net/ipv4/tcp_recovery.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/tcp_recovery.c?h=v6.1.194) | 写定时器区分探测、乱序等待和普通重传超时，`tcp_rack_mark_lost()` 根据确认进度处理丢失标记 |
+| [`net/ipv4/tcp_ipv4.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/tcp_ipv4.c?h=v6.1.194#n3339) | 网络命名空间的 `tcp_early_retrans` 与 `tcp_recovery` 初始值 |
 | [`net/ipv4/tcp_cong.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/tcp_cong.c?h=v6.1.194#n82) | `tcp_register_congestion_control()` 注册算法。命名空间默认选择和单个连接的设置分别查看 `tcp_set_default_congestion_control()` 和 `tcp_set_congestion_control()` |
 
 ## 6. 基础实验
@@ -144,10 +158,9 @@ TCP 用连接状态管理通信生命周期，用序号、确认和重传维持�
 
 - [ ] 在 Linux 6.1.194 环境执行最小实验，记录工具版本、连接状态与抓包差异。
 - [x] 核对 Linux `v6.1.194` 的 TCP 收发、定时器和拥塞控制入口。
-- [ ] 进一步核对 Linux `v6.1.194` 的 RACK 与尾部丢失探测启用条件，再对照 RFC 8985。
+- [ ] 在基线环境对照抓包与发送端状态，区分乱序、尾部探测和普通重传超时。
 - [ ] 结合[第 69 章](../part05-kernel-networking/69-tcp-stack-and-congestion-control-internals.md)，对照实际连接的算法选择、ACK 反馈和超时恢复过程。
 - [ ] 在[故障注入实验](../labs/traffic-control/README.md)的丢包和持续负载对照基础上增加乱序场景，区分重传检测和拥塞控制。
-- [ ] 结合[第 11 章](11-socket-programming-and-event-driven-io.md)补充超时、错误处理与应用消息定界的对照案例。
 
 ## 9. 参考资料
 

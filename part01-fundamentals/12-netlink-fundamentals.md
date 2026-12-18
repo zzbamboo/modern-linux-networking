@@ -1,7 +1,7 @@
 # 第 12 章 Netlink 与用户空间网络控制
 
-> 状态：V0.2 知识笔记初稿。
-> 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
+> 状态：V0.3 技术原理已完善。
+> 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。已核对 Rtnetlink 分派、确认、列举一致性和接收溢出。
 > 软件与文档版本：iproute2 `v6.1.0`，Linux man-pages 6.20。
 > 实验状态：未验证。
 
@@ -35,6 +35,8 @@ Netlink 的 `SOCK_RAW` 在这里传递控制消息。要读取实际流经接口
 | 增加地址 | 发送 `RTM_NEWADDR`，设置创建标志并请求确认（ACK） | 收到匹配的 `NLMSG_ERROR` 时检查内部的 `error` 值，0 表示成功，负值表示失败 |
 | 跟踪变化 | 订阅地址和路由等多播组 | 持续接收后续通知，主动停止或遇错退出，没有一次列举的结束标志 |
 
+列举时，`NLMSG_DONE` 结束该序号的多段回复，仍需检查结束消息中的状态以及整次列举是否出现中断标志。对修改请求，`NLMSG_ERROR` 的整数错误字段需要结合原请求判断，值为 0 的消息就是 ACK。订阅端无需通过这条 ACK 判断是否收到了配置通知，两者面向不同的接收方。
+
 下面是一次成功配址的概念时序。图中省略了查询接口索引等准备工作，通知与应答的显示先后不作保证。
 
 ```mermaid
@@ -66,9 +68,11 @@ ifinfomsg 地址族、设备类型、接口索引、接口标志及变更掩码
 
 ### 3.3 怎样维护一份可信的状态副本
 
-先查询、后订阅会在两者之间留下空档。长期运行的程序可以先订阅并暂存通知，再发起列举，区分响应与通知，按对象核对期间发生变化的条目。必要时重新查询有冲突的对象。
+假设程序把接口信息缓存在内存中。第一次列举看到 `mln-a0` 的 MTU 为 1500；在列举结束到开始订阅之间，另一个程序把它改成 1400。若此后再无事件，缓存就会一直停在 1500。
 
-列举期间系统仍在变化，并不提供跨对象的原子快照。若看到 `NLM_F_DUMP_INTR`，应丢弃不完整的列举结果并重试。若出现 `ENOBUFS` 或收到截断的数据报，缓存可能已经遗漏变化，应重新同步。不能把监视器输出作为可完整回放的变更历史。
+持续监视的程序可以先订阅，再发起列举。在等待完成期间收集应答和通知，用来源、序号和消息类型区分两者，记录发生过变化的对象。列举完成后，对仍有冲突的接口重新查询。在同一个网络命名空间里，以接口索引关联链路事件和地址；删除接口时同时清除其缓存状态，新的设备可能复用该索引。
+
+列举期间对象仍可能变化。如果收到带 `NLM_F_DUMP_INTR` 的消息，应重新列举，得到完整结果后再更新缓存。如果 `recvmsg()` 报 `ENOBUFS`，则接收队列可能已经漏掉了通知。如果返回标志带 `MSG_TRUNC`，则本次接收缓冲区装不下完整数据报。两种情况都需要按范围重新同步。即便内核接受了另一个进程的修改请求，监听者也可能因这些原因没有观察到变化。
 
 ## 4. Linux 实现概览
 
@@ -82,6 +86,7 @@ iproute2 把这些细节分散在不同命令里。`ip link show` 可以列举�
 | --- | --- |
 | Linux `v6.1.194` [`netlink.h`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/uapi/linux/netlink.h?h=v6.1.194)、[`rtnetlink.h`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/uapi/linux/rtnetlink.h?h=v6.1.194)、[`if_link.h`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/uapi/linux/if_link.h?h=v6.1.194) | 消息头、标志、遍历宏、接口消息与属性编号 |
 | Linux `v6.1.194` [`net/netlink/af_netlink.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/netlink/af_netlink.c?h=v6.1.194)、[`net/core/rtnetlink.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/rtnetlink.c?h=v6.1.194) | `netlink_ack()` 组装确认，`rtnetlink_rcv_msg()` 处理分派，`rtnl_dump_ifinfo()` 列举接口 |
+| Linux `v6.1.194` [`include/net/netlink.h`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/net/netlink.h?h=v6.1.194#n1130)、[`net/netlink/af_netlink.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/netlink/af_netlink.c?h=v6.1.194#n350) | `nl_dump_check_consistent()` 检查列举代次，`netlink_overrun()` 记录接收溢出并按设置报告 `ENOBUFS` |
 | iproute2 `v6.1.0` [`lib/libnetlink.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/lib/libnetlink.c?h=v6.1.0)、[`ip/ipmonitor.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/ip/ipmonitor.c?h=v6.1.0) | 请求标志、列举结束和中断检查，地址与路由多播组选择 |
 
 ## 6. 基础实验
@@ -101,6 +106,6 @@ iproute2 把这些细节分散在不同命令里。`ip link show` 可以列举�
 ## 9. 参考资料
 
 - [netlink(7)](https://man7.org/linux/man-pages/man7/netlink.7.html)、[netlink(3)](https://man7.org/linux/man-pages/man3/netlink.3.html)、[rtnetlink(7)](https://man7.org/linux/man-pages/man7/rtnetlink.7.html)。
-- iproute2 `v6.1.0` [ip-monitor(8)](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-monitor.8?h=v6.1.0)。2026-12-14 查阅，内核实现留待[第 58 章](../part05-kernel-networking/58-netlink-and-rtnetlink-internals.md)深入。
+- iproute2 `v6.1.0` [ip-monitor(8)](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-monitor.8?h=v6.1.0)。2026-12-18 补核列举一致性、中断与丢失后的重查条件。分派和并发细节见[第 58 章](../part05-kernel-networking/58-netlink-and-rtnetlink-internals.md)。
 
 [全书目录](../SUMMARY.md) · [本篇说明](README.md) · [上一章](11-socket-programming-and-event-driven-io.md) · [下一章](13-network-observation-and-packet-capture.md)

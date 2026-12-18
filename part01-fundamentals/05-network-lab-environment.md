@@ -1,13 +1,13 @@
 # 第 5 章 Linux 网络实验环境与版本基线
 
-> 状态：V0.2 知识笔记初稿。
+> 状态：V0.3 技术原理已完善。
 > 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`；完整版本身份统一见版本基线。
 > 软件与文档版本：在线 iproute2、tcpdump、ethtool 等手册；实验安装版本尚未确定。
 > 实验状态：未建立 Linux 运行环境；本章命令与关联实验均未验证。
 
 ## 1. 概述
 
-网络现象依赖内核、工具、权限、拓扑和观察位置。只保存命令而不保存这些条件，往往无法区分协议行为、环境差异与操作错误。本章建立后续章节共用的实验方法。
+同一条命令在一台机器上能创建 Veth，在另一台机器上却返回 `Operation not permitted`。即使两边安装了相同版本的 `ip`，执行进程的权限、运行的内核和挂载环境也可能不同。先确定实验依赖哪些边界，再讨论报文现象，才能复现和定位差异。
 
 全书唯一的技术基线入口是[版本基线](../docs/version-baseline.md)，本章说明如何记录和使用它，不另外维护一份完整版本表。当前 macOS 文档维护环境只能用于编辑和检查书稿，不能作为 Linux 6.1.194 的实验结果。
 
@@ -43,7 +43,7 @@ macOS 上的容器通常运行在额外的 Linux VM 中。需要记录的是承�
 
 需要安装工具或准备内核时，先在 VM 中完成，再保存快照并建立实验拓扑。发行版包管理方式不同，本章按工具能力列出需求，不给出适用于所有系统的安装命令。安装或自行构建目标内核不在这个最小实验中自动执行，构建方法在[第 52 章](../part05-kernel-networking/52-kernel-source-reading.md)展开。
 
-### 3.3 一次实验的闭环
+### 3.3 从搭建结果判断故障在哪一层
 
 1. 记录实际版本、权限与拓扑，确认资源名称未被占用。
 2. 建立最小配置，先验证接口与地址，再验证协议和应用。
@@ -52,6 +52,14 @@ macOS 上的容器通常运行在额外的 Linux VM 中。需要记录的是承�
 5. 停止进程、清理专属资源，确认管理路径和实验资源状态。
 
 如果内核不是 6.1.194，仍可将运行结果作为版本对照，但必须注明差异，不能回填为基线验证。仅有 `uname -r` 也不足以证明源码相同：发行版和厂商可能保留额外补丁，应同时保留内核包版本、来源、构建配置和可获得的源码 Commit。
+
+以直连实验为例，创建命名空间需要内核支持以及创建空间、绑定挂载的权限。进入成功后，`ip link add … type veth` 才会进一步验证路由 Netlink 接口和 Veth 设备类型是否可用。最后，Echo 请求才会验证两端的配置与数据路径。记录最先失败的步骤和它的错误，后续步骤的结果才有解释依据。
+
+| 已到达的步骤 | 只改变或核对一个条件 | 下一条证据 |
+| --- | --- | --- |
+| 工具启动，创建空间失败 | 检查命令是否运行在目标客户机，以及该环境能否创建网络空间和执行绑定挂载 | 重新列举命名入口，确认目标空间出现 |
+| 两个空间存在，创建 Veth 失败 | 检查 Veth 内核配置、模块是否可用及设备管理权限 | 在两边分别查询端点，核对对端关系 |
+| 接口和地址都存在，Echo 失败 | 核对两端管理状态和载波，再检查路由与邻居 | 将 [第 6 章](06-network-interfaces-and-devices.md)的断链对照作为参照，并用[第 13 章](13-network-observation-and-packet-capture.md)的方法查找请求在哪一侧消失 |
 
 ## 4. Linux 实现概览：工具与环境记录
 
@@ -96,6 +104,7 @@ python3 --version
 | 网络命名空间 | [`init/Kconfig`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/init/Kconfig?h=v6.1.194#n1268) | `CONFIG_NET_NS` 位于命名空间选项组内，依赖 `CONFIG_NET` |
 | Veth 设备对 | [`drivers/net/Kconfig`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/drivers/net/Kconfig?h=v6.1.194#n404) | `CONFIG_VETH` 为三态选项。若编译成模块，还要检查目标系统能否加载 |
 | IPv4 通信 | [`net/Kconfig`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/Kconfig?h=v6.1.194#n71) | `CONFIG_INET` 对应 TCP/IP 网络支持 |
+| 接口抓包 | [`net/packet/Kconfig`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/packet/Kconfig?h=v6.1.194) | `CONFIG_PACKET` 提供包套接字。直连可用时仍需单独确认抓包能力和权限 |
 
 ### 4.3 记录实际环境
 
@@ -110,11 +119,13 @@ python3 --version
 | 观察 | 完整命令、所在节点、抓包接口、预期与实际差异 |
 | 退出条件 | 进程停止、配置恢复、专属资源清理结果 |
 
+做对照时，每条记录写明修改前的观测、唯一改动、修改后的观测和恢复结果。以关闭 B 的 Veth 为例，预期顺序是 A 原先可达 B、关闭 B 后 A 失去载波、恢复 B 后再次可达。这个序列比单独保存一份失败的 `ping` 输出更容易区分链路依赖与初始配置错误。实际日志按实验取得的结果填写。
+
 ## 5. 基础实验：两个隔离节点直连
 
 按[基础网络隔离实验](../labs/network-basics/README.md)建立两个命名空间和一对 Veth，配置文档地址后执行直连 Echo 测试。这里先按步骤使用相关工具，[第 7 章](07-iproute2-and-network-configuration.md)、[第 8 章](08-network-namespaces.md)和[第 9 章](09-veth-dummy-loopback.md)再解释其配置模型。
 
-完成标准是：能够查询到两个节点的接口、地址和直连路由；Echo 测试预期成功；记录完毕后能够只清理本实验资源。拓扑创建、检查、失败诊断和清理命令只在实验目录维护一份，第 4、6 章引用同一份实验。
+完成标准包括两端接口、地址和直连路由均可查询，Echo 收到应答，以及清理后实验名称和进程均已消失。拓扑创建、检查、失败诊断和清理命令统一见实验目录。
 
 验证状态：**未验证**。当前仓库没有可用的 Linux 6.1.194 实验运行记录。文档检查只覆盖书稿结构和相对链接，不会创建命名空间、修改网络配置或执行探测。
 
@@ -137,6 +148,6 @@ python3 --version
 - [RFC 5737](https://www.rfc-editor.org/rfc/rfc5737.html)：IPv4 文档地址。
 - [全书版本基线](../docs/version-baseline.md)、[Linux 内核和系统接口索引](../references/kernel.md)：版本身份与工具资料入口。
 
-协议和接口资料于 2026-12-11 查阅，内核配置定义于 2026-12-15 核对。在线工具手册未固定实验安装版本，不作为运行成功的证据。
+协议和接口资料于 2026-12-11 查阅，内核配置定义于 2026-12-15 核对，2026-12-18 补核包套接字和命名空间准备条件。
 
 [全书目录](../SUMMARY.md) · [本篇说明](README.md) · [上一章](04-tcp-connections-and-congestion-control.md) · [下一章](06-network-interfaces-and-devices.md)

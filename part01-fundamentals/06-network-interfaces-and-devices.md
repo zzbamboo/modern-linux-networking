@@ -1,13 +1,13 @@
 # 第 6 章 网络接口、链路状态与设备模型
 
-> 状态：V0.2 知识笔记初稿。
+> 状态：V0.3 技术原理已完善。
 > 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。已核对第 5 节所列设备与链路状态入口。
 > 软件与文档版本：Linux 6.1 系列网络设备文档及在线 iproute2、ethtool 手册；实验工具版本待记录。
 > 实验状态：未验证；接口状态与计数器变化均为预期现象。
 
 ## 1. 概述
 
-Linux 中的“网络接口”既可能对应物理网卡端口，也可能是回环、Veth、VLAN、Bridge 或隧道等软件对象。接口被创建、被启用、有下层链路、有 IP 地址和能访问应用，是几个不同层次的事实。
+关闭一对 Veth 的 B 端后，A 的接口仍然存在，`ip link` 也仍可能显示 `<UP>`，但 A 已经无法访问 B。理解这种现象，要分别追踪接口对象、管理员的启用设置、设备报告的载波和网络层配置。这个模型也适用于物理端口、回环、VLAN、Bridge 和隧道等接口，具体的状态来源由设备类型决定。
 
 本章建立接口身份、链路状态和设备模型的基本认识。配置管理在[第 7 章](07-iproute2-and-network-configuration.md)展开，网络设备生命周期与驱动实现在[第 55 章](../part05-kernel-networking/55-net-device-lifecycle.md)及[第 59 章](../part05-kernel-networking/59-network-driver-dma-and-rings.md)展开。
 
@@ -67,7 +67,15 @@ flowchart TB
 
 物理接口有 carrier 只说明其下层状态，不能证明跨网段路由或 TCP 握手成功。反过来，仅配置 IP 地址也不会自动修复 carrier。排查时应依次查看管理状态、下层状态、地址、邻居与路由，再看传输层和应用。
 
-### 3.3 接口身份、关系与计数器
+### 3.3 从关闭 B 到 A 的状态变化
+
+在直连拓扑中，关闭 B 会清除 B 的管理启用状态。Veth 的关闭操作还会让两端设备失去 carrier。A 的管理设置没有被改动，因而可以同时观测到 `<UP>` 和 `carrier=0`。反过来，重新启用 B 时，如果 A 仍处于管理启用状态，Veth 会为两端重新报告载波。
+
+载波变化通过链路事件处理更新运行状态。Linux 6.1.194 在处理管理启用的设备时，还会根据载波激活或停用设备发送队列。因此，链路通知、状态字段和一次查询的采样时刻可能有差异。报告时保留 `IFF_UP`、`IFF_LOWER_UP` 与 `state` 三项，并使用恢复后的 Echo 应答确认路径。
+
+如果两端都有载波，但修改了 B 的 IPv4 地址，A 的管理和下层状态可以维持原样。此时应从地址、路由和地址解析验证请求去向。这两类故障在应用侧都可能表现为超时，链路快照和邻居项提供不同的定位证据。
+
+### 3.4 接口身份、关系与计数器
 
 `ip -d link show` 用于查看接口类型及详细属性，`ip -s link show` 查看收发统计。输出中的 `master` 表示主设备关系；接口名后的 `@...` 则可能表示下层接口或 Veth 对端关联，需结合设备类型、ifindex 和命名空间解释，不把它一律当作 Bridge 主设备。
 
@@ -103,14 +111,15 @@ ethtool -k "$dev"
 
 ## 5. 内核源码索引
 
-2026-12-15 按 Linux `v6.1.194` 发布包核对以下入口。可用第 3.2 节的三个状态对照接口标志与内核处理位置。
+按 Linux `v6.1.194` 发布包核对以下入口，2026-12-18 补核第 3.3 节的状态变化和队列处理。
 
 | 入口 | 已核对的对象与机制 |
 | --- | --- |
 | [`include/linux/netdevice.h`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/linux/netdevice.h?h=v6.1.194#n2042) | `struct net_device` 表示设备，`struct net_device_ops` 定义操作表，`netif_carrier_ok()` 查询载波状态 |
 | [`include/uapi/linux/if.h`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/uapi/linux/if.h?h=v6.1.194#n85) | `IFF_UP`、`IFF_LOWER_UP` 等接口标志和 `IF_OPER_*` 运行状态枚举 |
-| [`net/core/dev.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/dev.c?h=v6.1.194#n10199) | 注册看 `register_netdevice()`，启停看 `dev_open()` 和 `dev_close()`。通用收发入口包括 `netif_receive_skb()`、`__dev_queue_xmit()` |
+| [`net/core/dev.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/dev.c?h=v6.1.194#n8666) | `dev_get_flags()` 组合导出的标志。注册看 `register_netdevice()`，启停看 `dev_open()` 和 `dev_close()`。通用收发入口包括 `netif_receive_skb()`、`__dev_queue_xmit()` |
 | [`net/core/link_watch.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/link_watch.c?h=v6.1.194#n148) | `linkwatch_do_dev()` 调用 `rfc2863_policy()` 更新运行状态。默认状态计算见 `default_operstate()` |
+| [`drivers/net/veth.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/drivers/net/veth.c?h=v6.1.194#n1321) | `veth_open()` 和 `veth_close()` 根据两端状态报告载波 |
 
 ## 6. 基础实验
 

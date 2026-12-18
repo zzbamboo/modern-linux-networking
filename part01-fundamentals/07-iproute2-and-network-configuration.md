@@ -1,7 +1,7 @@
 # 第 7 章 iproute2 与 Linux 网络配置管理
 
-> 状态：V0.2 知识笔记初稿。
-> 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
+> 状态：V0.3 技术原理已完善。
+> 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。已核对 IPv4 地址匹配、寿命更新和自动路由。
 > 软件与文档版本：iproute2 `v6.1.0`，实际安装版本待记录。
 > 实验状态：未验证。
 
@@ -41,7 +41,14 @@ iproute2 是一组用户空间工具。`ip` 管理链路、地址、路由等对
 
 以 [IPv4 路由命令](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-route.8.in?h=v6.1.0)为例，`add` 请求新增，`change` 修改已有项，`replace` 允许修改或新增，`del` 删除匹配项。前缀相同的路由可能属于不同表或具有不同度量。修改前要核对表、前缀和度量等匹配条件。
 
-其他对象有各自的匹配规则。例如给 `mln-a0` 执行 `address replace` 并指定另一个本地地址，旧地址可能仍然存在。换址后要分别检查新旧地址，避免用范围过大的 `flush` 清除无关配置。
+IPv4 地址也有自己的匹配条件。以 `mln-a0` 原有 `192.0.2.1/24` 为例，内核在该接口的地址集合内对照掩码、地址前缀和本地地址。iproute2 `v6.1.0` 的 `address replace` 以 `RTM_NEWADDR` 加 `NLM_F_CREATE | NLM_F_REPLACE` 提交，按匹配结果产生两种变化。
+
+| 请求中的本地地址 | 内核找到的对象 | 预期查询结果 |
+| --- | --- | --- |
+| 同一个 `192.0.2.1/24`，更新有效寿命 | 匹配原地址，在已有对象上更新寿命 | 该地址仍只有一条，`valid_lft` 更新 |
+| 新增 `198.51.100.7/32` | 无匹配，插入新地址 | 两个地址同时存在，`local` 多出一条地址路由 |
+
+需要换址时，应明确删除哪个旧地址，并回读地址集合和相关路由。若是短期配址，`preferred_lft` 到期会使地址进入弃用状态，`valid_lft` 到期则删除地址。除了外部管理程序修改，地址自身的计时也会引起运行状态变化。依据见 iproute2 `v6.1.0` [ip-address(8)](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-address.8.in?h=v6.1.0)及下文内核源码。
 
 ## 4. Linux 实现概览
 
@@ -62,7 +69,7 @@ iproute2 是一组用户空间工具。`ip` 管理链路、地址、路由等对
 | 项目与入口 | 已核对的内容 |
 | --- | --- |
 | iproute2 `v6.1.0` [`ip/ipaddress.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/ip/ipaddress.c?h=v6.1.0)、[`ip/iproute.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/ip/iproute.c?h=v6.1.0) | 地址与路由的新增、替换和删除请求，单次查找使用 `RTM_GETROUTE` |
-| Linux `v6.1.194` [`net/ipv4/devinet.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/devinet.c?h=v6.1.194) | `inet_rtm_newaddr()` 区分匹配到已有地址和插入新地址两种情况 |
+| Linux `v6.1.194` [`net/ipv4/devinet.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/devinet.c?h=v6.1.194) | `find_matching_ifa()` 查找已有地址，`inet_rtm_newaddr()` 区分更新与插入，`check_lifetime()` 处理寿命到期 |
 | Linux `v6.1.194` [`net/ipv4/fib_frontend.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/fib_frontend.c?h=v6.1.194) | `fib_add_ifaddr()` 分别处理本地地址路由和有条件创建的前缀路由 |
 
 ## 6. 基础实验
@@ -82,6 +89,6 @@ iproute2 是一组用户空间工具。`ip` 管理链路、地址、路由等对
 ## 9. 参考资料
 
 - iproute2 `v6.1.0` 的 [ip-address(8)](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-address.8.in?h=v6.1.0)、[ip-rule(8)](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-rule.8?h=v6.1.0)、[ip-neighbour(8)](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-neighbour.8?h=v6.1.0)。
-- 2026-12-14 核对的[用户空间工具](../references/projects.md)与[内核资料](../references/kernel.md)，实际运行版本另记。
+- [用户空间工具](../references/projects.md)与[内核资料](../references/kernel.md)。2026-12-18 补核地址替换与寿命分支，实际运行版本另记。
 
 [全书目录](../SUMMARY.md) · [本篇说明](README.md) · [上一章](06-network-interfaces-and-devices.md) · [下一章](08-network-namespaces.md)

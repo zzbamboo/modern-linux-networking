@@ -13,6 +13,7 @@
 | 发布 Commit | `4560fa720c48d7341a248bbd0d722db71ba6b421` | 已按官方 `ChangeLog-6.1.194` 首个提交核对 |
 | 第 1—6 章源码索引 | 稳定树 Tag `v6.1.194` | 2026-12-15 核对网络目录、协议首部与分派、TCP 收发、直连拓扑和链路状态。2026-12-17 为第 1—3 章补核路由 Netlink、IPv4 入站选路、首部偏移与出站邻居、TCP/UDP 端点匹配和 UDP 截断。具体范围见[内核资料](../references/kernel.md) |
 | 第 7—14 章源码索引 | 稳定树 Tag `v6.1.194` | 2026-12-14 按发布包核对 IPv4 配址、命名空间、虚拟设备、Socket 与 epoll、Netlink、包套接字及普通 IPv4 本地收发和转发。具体入口见[内核资料](../references/kernel.md) |
+| 第 4—14 章原理扩写复核 | Linux `v6.1.194`、iproute2 `v6.1.0` | 2026-12-18 对照发布归档和[内核资料](../references/kernel.md)，复核 RACK/TLP、抓包能力配置、链路状态与队列、地址匹配与寿命、Socket 和虚拟设备归属、epoll、Netlink 与 IPv4 分流。工具范围见[项目资料](../references/projects.md) |
 | 第 15—23 章源码索引 | 稳定树 Tag `v6.1.194` | 2026-12-14 按发布包核对以太网、桥端口与 FDB、VLAN、经典 STP、MST 实例状态、组播侦听和 Bonding，范围见[内核资料](../references/kernel.md) |
 | 第 24—28、32—36 章源码索引 | 稳定树 Tag `v6.1.194` | 2026-12-14 按发布包核对双栈收发、邻居、差错、分片与 MSS、IPv4 多路径、VRF、RA 接收与地址选择、组播成员及转发入口。见[内核资料](../references/kernel.md) |
 | 第 29—31 章源码索引 | 稳定树 Tag `v6.1.194` | 2026-12-14 核对 IPv4 地址路由、查表、网关校验、策略规则与标记。2026-12-15 为第 29 章复核配址与替换、共享前缀树、收发方向和查询应答，见[内核资料](../references/kernel.md) |
@@ -49,6 +50,7 @@
 | Linux 实验环境 | 未建立；目标内核为 6.1.194 | 发行版、架构、实际内核、工具及功能配置待运行时记录 |
 | [基础网络隔离实验](../labs/network-basics/README.md) | `labs/network-basics/`，未验证 | 双命名空间拓扑、TCP 状态、Veth 链路观察、IPv4 地址变更及 Netlink 通知 |
 | 第一篇章内实验 | 第 1—3、9—11 章，未验证 | 接口、地址与路由观察、Ethernet 封装、回环 UDP 截断对照，以及 Dummy 与回环、TUN/TAP 生命周期和 epoll 触发方式 |
+| 第一篇离线核验 | macOS，Python 3.9.6，tcpdump 4.99.1（Apple 161），libpcap 1.10.1 | 2026-12-18 检查第 4—14 章与共用实验中的 Shell 和 Python 语法，复核 TCP 序号及窗口、流式消息定界，并用合成抓包检查截取长度和捕获过滤。Linux 网络实验未运行 |
 | [IPv4 本地交付与单跳转发实验](../labs/ipv4-forwarding/README.md) | `labs/ipv4-forwarding/`，未验证 | 三个网络命名空间、两对 Veth，在中间节点比较本地应答和转发请求的双侧抓包 |
 | [二层交换与 VLAN 隔离实验](../labs/vlan-aware-bridge/README.md) | `labs/vlan-aware-bridge/`，未验证 | 第 15—21、23 章。四个命名空间，两组 VLAN，比较 FDB 学习、未知单播泛洪、入口 PVID 故障、组播成员和 STP 状态 |
 | 第二篇章内实验 | 第 18、22 章，未验证 | 在共用拓扑检查 VLAN 接口叠加，另用独立命名空间观察 Bonding 主备切换。未验证 QinQ 端到端传输或 LACP 协商 |

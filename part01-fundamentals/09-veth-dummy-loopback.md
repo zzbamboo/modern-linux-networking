@@ -1,7 +1,7 @@
 # 第 9 章 Veth、Dummy 与 Loopback 虚拟设备
 
-> 状态：V0.2 知识笔记初稿。
-> 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
+> 状态：V0.3 技术原理已完善。
+> 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。已核对 Veth、Dummy、回环和 IPv4 邻居路径。
 > 软件与文档版本：iproute2 `v6.1.0`，在线 veth(4) 手册。
 > 实验状态：未验证。
 
@@ -27,6 +27,8 @@ Veth 两端可以放在同一个空间，也可以分别放入不同空间。Dum
 
 在直连实验中，A 经 `mln-a0` 发往 B 的帧，交给 `mln-b0` 后从 B 的接收路径继续处理。A 的发送（TX）对应 B 的接收（RX）。反向通信时，两个端点的角色交换。
 
+两端刚启动时，若 A 没有 B 的 IPv4 邻居项，A 可先发送 ARP 广播。B 从自己的 Veth 端点接收并应答后，A 才能使用 B 的 MAC 发出 IPv4 单播帧。Veth 提供帧的交接，ARP 处理仍由各自空间的协议栈完成。如果把 B 的端点接入网桥，帧到达该端点后还可继续由网桥处理。参见[第 16 章](../part02-layer2/16-linux-bridge.md)与[第 26 章](../part03-layer3/26-arp-ndp-and-neighbors.md)。
+
 | 对 B 端执行的操作 | A 端的预期变化 |
 | --- | --- |
 | 关闭 `mln-b0` | `mln-a0` 仍存在，管理状态可保持启用，但载波消失 |
@@ -49,7 +51,9 @@ flowchart TD
 
 这是普通本机发送的概念图。查 `local` 表时，地址路由关联的设备可以是 `d0`。再用 `route get` 查询本机如何发往该地址，结果却可以是 `local ... dev lo`。前者记录地址归属，后者给出这次输出路径。
 
-发往未配置的 `.10` 时，查找仍能选出 `d0`。真正交给 Dummy 发送的包会被释放。没有远端接收和应答，发送计数增长也无法证明对端收到了数据。
+发往未配置的 `.10` 时，自动前缀路由仍会选出 `d0`。Dummy 设置了 `IFF_NOARP`，在这个普通 IPv4 场景下，邻居项可以使用 `NUD_NOARP`，发送无需等待外部节点回复 ARP。驱动随后在发送入口记账并释放包。因此，预期看到 Dummy 的发送计数增长，同时 `ping` 等不到应答。对于需要解析邻居的普通 Ethernet 接口，请求还可能在交给驱动之前就因为解析失败而结束。
+
+如果只给 `d0` 配置 `192.0.2.9/32`，在相同的独立命名空间中，仍会为 `.9` 建立本地路由，但不会创建 `192.0.2.0/24` 的直连前缀。此时对 `.10` 的查找预期直接失败，包也不会进入 Dummy 的发送入口。这个对照可区分“选不到出口”和“出口没有接收对端”。
 
 ## 4. Linux 实现概览
 
@@ -69,6 +73,7 @@ flowchart TD
 | [`drivers/net/dummy.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/drivers/net/dummy.c?h=v6.1.194) | `dummy_xmit()` 更新统计并释放包，设备设置 `IFF_NOARP` |
 | [`drivers/net/loopback.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/drivers/net/loopback.c?h=v6.1.194) | `loopback_net_init()` 为命名空间注册回环设备，`loopback_xmit()` 经 `__netif_rx()` 回送 |
 | [`net/ipv4/route.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/route.c?h=v6.1.194) | 普通 IPv4 本机输出命中 `RTN_LOCAL` 时选择回环设备，三层主设备场景另有处理 |
+| [`net/ipv4/arp.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/arp.c?h=v6.1.194#n223) | `arp_constructor()` 对设置 `IFF_NOARP` 的设备初始化相应邻居状态 |
 
 ## 6. 基础实验
 
@@ -113,6 +118,6 @@ Veth 把包交给对端，Dummy 终止设备发送，Loopback 把包送回本机
 ## 9. 参考资料
 
 - iproute2 `v6.1.0` 的 [ip-link(8)](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-link.8.in?h=v6.1.0)、[ip-route(8)](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-route.8.in?h=v6.1.0)，iputils 的 [ping(8)](https://man7.org/linux/man-pages/man8/ping.8.html)。
-- 2026-12-14 核对。源码和手册版本见[内核与系统接口资料](../references/kernel.md)。
+- 2026-12-18 补核 Dummy 的邻居与设备发送。源码和手册版本见[内核与系统接口资料](../references/kernel.md)。
 
 [全书目录](../SUMMARY.md) · [本篇说明](README.md) · [上一章](08-network-namespaces.md) · [下一章](10-tun-tap.md)

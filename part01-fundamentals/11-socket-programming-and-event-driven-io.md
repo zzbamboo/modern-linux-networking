@@ -1,7 +1,7 @@
 # 第 11 章 Socket 编程与事件驱动网络 I/O
 
-> 状态：V0.2 知识笔记初稿。
-> 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
+> 状态：V0.3 技术原理已完善。
+> 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。已核对 TCP 关闭通知、epoll 就绪与重新入列。
 > 软件与文档版本：Linux man-pages 在线手册，Python 3.9.25 接口文档。
 > 实验状态：未验证。
 
@@ -58,6 +58,10 @@
 
 慢客户端会让待发队列不断增长。可以给每个连接设置缓冲上限，到达高水位时暂停上游读取，降到低水位后恢复，这种向数据来源传递压力的做法称为背压（Backpressure）。还应设置连接和请求期限，防止长期占用资源。
 
+例如第 3.1 节里，A 的输入缓冲只有 `he`，B 已经发来完整的 `ok`。事件循环处理完 A 当前可读的内容后，把那半条消息留在 A 的输入缓冲，随即处理 B。B 的响应若遇到部分写入，只更新 B 的发送偏移。每次进入循环都按有进展的连接推进，无需等 A 先发完。为了避免某个持续有数据的连接独占线程，可以为每轮限定处理量，并将尚未读尽的连接放回程序自己的待处理队列。
+
+对端执行 `shutdown(SHUT_WR)` 时，可以用 `EPOLLRDHUP` 辅助识别流式 Socket 的接收方向关闭。通知到达时，之前发送的字节可能还在缓冲区内。应继续读取到 EOF，再按应用协议核对是否收到完整消息。如果协议允许对半关闭的连接响应，可以继续发送并在待发队列清空后结束本端写方向。见 [epoll_ctl(2)](https://man7.org/linux/man-pages/man2/epoll_ctl.2.html)与 [第 4 章](04-tcp-connections-and-congestion-control.md)。
+
 ## 4. Linux 实现概览
 
 | 接口 | 怎样描述关注的 FD |
@@ -70,12 +74,15 @@ Linux 的 `epoll` 默认采用水平触发（Level Triggered，LT）。数据仍
 
 常见 ET 写法是配合非阻塞 FD，循环接受连接或读写，直到暂时无法继续、EOF、错误或待发数据耗尽。若为公平性限制单轮处理量，需主动安排未完成任务继续运行。收到挂断事件时也可能有未读数据。具体条件见 [epoll(7)](https://man7.org/linux/man-pages/man7/epoll.7.html) 和 [epoll_ctl(2)](https://man7.org/linux/man-pages/man2/epoll_ctl.2.html)。
 
+ET 与 `EPOLLONESHOT` 可以分别设置。ET 决定还有数据时是否因持续就绪而再次通知。使用 `EPOLLONESHOT` 后，返回一次事件就禁用该关注项，应用需要通过 `epoll_ctl(EPOLL_CTL_MOD)` 重新启用。采用一次性通知的线程池可在工作线程交回连接状态后重启关注，避免把重新注册时机留给多个线程竞争。
+
 ## 5. 内核源码索引
 
 | Linux `v6.1.194` 入口 | 已核对的内容 |
 | --- | --- |
 | [`net/socket.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/socket.c?h=v6.1.194) | Socket 系统调用入口，`accept` 和 `accept4` 传给 `__sys_accept4()` 的标志不同 |
-| [`fs/eventpoll.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/fs/eventpoll.c?h=v6.1.194) | `ep_poll_callback()` 与就绪列表，非一次性 LT 项返回后重新加入待检查列表的分支 |
+| [`fs/eventpoll.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/fs/eventpoll.c?h=v6.1.194) | `ep_poll_callback()` 与就绪列表，返回事件时分别处理一次性禁用、LT 重新入列和 ET |
+| [`net/ipv4/tcp.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/tcp.c?h=v6.1.194) | `tcp_poll()` 根据接收方向关闭标志报告可读与 `EPOLLRDHUP` |
 
 ## 6. 基础实验
 
@@ -117,6 +124,6 @@ PY
 
 - [accept(2)](https://man7.org/linux/man-pages/man2/accept.2.html)、[connect(2)](https://man7.org/linux/man-pages/man2/connect.2.html)、[recv(2)](https://man7.org/linux/man-pages/man2/recv.2.html)、[send(2)](https://man7.org/linux/man-pages/man2/send.2.html)。
 - [select(2)](https://man7.org/linux/man-pages/man2/select.2.html)、[poll(2)](https://man7.org/linux/man-pages/man2/poll.2.html)、Python 3.9 的 [select](https://docs.python.org/3.9/library/select.html) 和 [socket](https://docs.python.org/3.9/library/socket.html) 文档。
-- 2026-12-14 查阅。统一索引见[系统接口](../references/kernel.md)和[项目资料](../references/projects.md)。
+- 2026-12-18 补核 epoll 的事件交付与 TCP 关闭通知。统一索引见[系统接口](../references/kernel.md)和[项目资料](../references/projects.md)。
 
 [全书目录](../SUMMARY.md) · [本篇说明](README.md) · [上一章](10-tun-tap.md) · [下一章](12-netlink-fundamentals.md)

@@ -1,13 +1,13 @@
 # 第 10 章 TUN/TAP 与用户空间数据包接口
 
-> 状态：V0.2 知识笔记初稿。
-> 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
+> 状态：V0.3 技术原理已完善。
+> 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。已核对报文格式、队列、载波和持久性。
 > 软件与文档版本：iproute2 `v6.1.0`，Linux 6.1 系列 TUN/TAP 文档。
 > 实验状态：未验证。
 
 ## 1. 概述
 
-在[第 9 章](09-veth-dummy-loopback.md)中，Veth 一端发出的帧由另一端接收。如果希望程序直接拿到一整个 IP 包，或像虚拟机网卡那样收发以太网帧，可以使用 Linux 的 TUN/TAP 驱动。
+在[第 9 章](09-veth-dummy-loopback.md)中，Veth 一端发出的帧由另一端接收。如果改用用户进程作为接收方，就需要一个连接内核接口和程序的端点。Linux 的 TUN/TAP 驱动提供这个端点。程序应先确定要处理 IP 包，还是包含链路首部的以太网帧。
 
 同一个驱动向内核提供网络设备，向用户程序提供可读写的文件描述符（File Descriptor，FD）。理解这个接口的关键是先选定观察方向。
 
@@ -41,6 +41,8 @@ flowchart LR
 
 每次读取面向一个包或帧。缓冲区太小可能丢失本包尾部，下一次读取不能接着补齐。写入时也要提供完整的数据单元。具体格式见 [Universal TUN/TAP device driver](https://docs.kernel.org/6.1/networking/tuntap.html)。
 
+以启用 `IFF_NO_PI` 的 TUN 为例，普通 IPv4 包起始字节可以是 `0x45`，高四位表示版本 4，低四位表示 20 字节首部。如果同时启用了 PI 与虚拟网络首部，Linux 6.1.194 在设备数据前依次放置 PI 和虚拟网络首部。程序应按自己配置的格式定位 IP 首部。若读缓冲甚至装不下所需的头部，驱动可能返回错误；若只截掉包尾且使用 PI，驱动会在 PI 中设置 `TUN_PKT_STRIP`。见第 5 节的 `tun_put_user()`。
+
 ### 3.2 一个三层隧道还缺什么
 
 假设应用发往远端子网，路由把内层 IP 包交给 `tun0`。程序读出内层包，自行封装，通过另一个普通 Socket 把外层包送给隧道对端。对端程序解封装，再向自己的 TUN FD 写入内层包。
@@ -61,12 +63,18 @@ flowchart LR
 
 `ip tuntap add` 会设置持久标志，然后关闭它使用的 FD。此处的“持久”描述设备与队列 FD 的生命周期，不保证系统重启后重新创建，也不说明后台已有程序在转送数据。
 
+### 4.1 队列与设备各自的生命周期
+
+打开 `/dev/net/tun` 时，驱动记录调用线程所在的网络命名空间。随后 `TUNSETIFF` 使用这个归属查找或创建接口，所以应先进入所需空间，再打开设备节点。设置 `IFF_MULTI_QUEUE` 时，可以用多个打开的 FD 附着到同名设备，各自处理一个队列，设备发送时根据所选队列把包交给相应的 FD。
+
+对单队列设备，最后一个 FD 释放时，驱动清掉队列并关闭载波。非持久设备随后被注销；持久设备可继续保留名称和配置，直到重新附着或删除。如果包仍进入设备发送入口，却找不到已附着的队列，发送会丢弃该包。即使队列还在，程序读得过慢也可能让发送环满。区分接口可查询、队列可用和程序能持续处理三个条件，有助于解释持久接口上的通信中断。
+
 ## 5. 源码索引
 
 | 项目与入口 | 已核对的内容 |
 | --- | --- |
 | Linux `v6.1.194` [`include/uapi/linux/if_tun.h`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/uapi/linux/if_tun.h?h=v6.1.194) | `TUNSETIFF`、`TUNSETPERSIST`、设备标志及 `struct tun_pi` |
-| Linux `v6.1.194` [`drivers/net/tun.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/drivers/net/tun.c?h=v6.1.194) | `tun_set_iff()` 处理创建或附着，`tun_net_xmit()` 对应设备发送，`tun_chr_read_iter()`、`tun_chr_write_iter()` 对应程序读写 |
+| Linux `v6.1.194` [`drivers/net/tun.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/drivers/net/tun.c?h=v6.1.194) | `tun_chr_open()` 记录空间，`tun_set_iff()` 创建或附着，`tun_net_xmit()` 投递到发送队列，`tun_put_user()` 与 `tun_get_user()` 处理程序读写的数据格式，`__tun_detach()` 处理队列关闭 |
 | iproute2 `v6.1.0` [`ip/iptuntap.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/ip/iptuntap.c?h=v6.1.0) | `tap_add_ioctl()` 和 `tap_del_ioctl()` 分别设置和撤销持久标志，参数解析默认设置 `IFF_NO_PI` |
 
 ## 6. 基础实验
@@ -107,6 +115,6 @@ TUNTAP
 ## 9. 参考资料
 
 - Linux `v6.1.194` [`Documentation/networking/tuntap.rst`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/Documentation/networking/tuntap.rst?h=v6.1.194)，含设备分配示例和多队列说明。
-- 2026-12-14 查阅。汇总见[内核资料](../references/kernel.md)与[工具源码](../references/projects.md)。
+- 2026-12-18 补核虚拟网络首部顺序、打开时的命名空间、队列分派和关闭。汇总见[内核资料](../references/kernel.md)与[工具源码](../references/projects.md)。
 
 [全书目录](../SUMMARY.md) · [本篇说明](README.md) · [上一章](09-veth-dummy-loopback.md) · [下一章](11-socket-programming-and-event-driven-io.md)

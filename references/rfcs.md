@@ -16,7 +16,7 @@
 | [RFC 6298：Computing TCP's Retransmission Timer](https://www.rfc-editor.org/rfc/rfc6298.html) | RTO 估计与超时退避 | 取代 RFC 2988；具体 Linux 定时器参数待源码核对 |
 | [RFC 2018：TCP Selective Acknowledgment Options](https://www.rfc-editor.org/rfc/rfc2018.html) | SACK 能力通告与不连续字节块确认 | 不代替累计 ACK，后续恢复算法按专题扩展 |
 | [RFC 7323：TCP Extensions for High Performance](https://www.rfc-editor.org/rfc/rfc7323.html) | 接收窗口扩大概念 | 取代 RFC 1323；本次不展开时间戳与 PAWS |
-| [RFC 8985：The RACK-TLP Loss Detection Algorithm for TCP](https://www.rfc-editor.org/rfc/rfc8985.html) | 说明现代丢失检测不只依赖三个重复 ACK | 仅作机制对照，不宣称已核对 Linux 6.1.194 的启用条件 |
+| [RFC 8985：The RACK-TLP Loss Detection Algorithm for TCP](https://www.rfc-editor.org/rfc/rfc8985.html) | 第 4 章基于发送时间的丢失检测、乱序等待与尾部丢失探测 | Linux `v6.1.194` 的启用条件和初始值见[内核资料](kernel.md) |
 | [RFC 9438：CUBIC for Fast and Long-Distance Networks](https://www.rfc-editor.org/rfc/rfc9438.html) | CUBIC 与经典 Reno 模型的区分 | 取代 RFC 8312，更新 RFC 5681；不等同于特定内核逐项实现 |
 | [RFC 768：User Datagram Protocol](https://www.rfc-editor.org/rfc/rfc768.html) | UDP 数据报、首部长度和 IPv4 伪首部 | IPv6 校验和要求见 RFC 8200 第 8.1 节 |
 | [RFC 792：Internet Control Message Protocol](https://www.rfc-editor.org/rfc/rfc792.html) | ICMP Echo 首部、标识符与序号、目的不可达和超时消息 | 第 27、28 章结合 RFC 1812、RFC 1191 阅读差错内容与下一跳 MTU |

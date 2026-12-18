@@ -1,7 +1,7 @@
 # 第 13 章 网络基础观测工具与抓包方法
 
-> 状态：V0.2 知识笔记初稿。
-> 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
+> 状态：V0.3 技术原理已完善。
+> 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。已核对常规收发路径中的包套接字观察点。
 > 软件与文档版本：iproute2 `v6.1.0`，Linux man-pages 6.20，tcpdump、libpcap 和 Wireshark 在线手册。
 > 实验状态：未验证。
 
@@ -33,6 +33,8 @@
 
 Linux 的 `-i any` 适合在当前命名空间中寻找流量经过的接口。它不会自动跨越所有命名空间，同一个转发包也可能先后出现在多个接口。此时常见的是 Linux cooked 捕获格式，不能直接按以太网首部的位置解释字节。要逐跳比较 MAC 地址，明确指定以太网接口并显示链路层信息。
 
+观察方向也随接口改变。同一个请求对 `mln-a0` 是出站，对 `mln-b0` 是入站。一个只看出站的 B 端捕获只能用来观察应答等反向数据。在支持该功能的接口上可以用 tcpdump 的 `-Q in` 或 `-Q out` 限定方向；需要确认缺失发生在哪一侧时，先让两处都捕获双向。见 [pcap_setdirection(3PCAP)](https://www.tcpdump.org/manpages/pcap_setdirection.3pcap.html)。
+
 ### 3.2 先抓什么，后看什么
 
 | 意图 | tcpdump 捕获过滤器 | Wireshark 显示过滤器 |
@@ -45,6 +47,8 @@ tcpdump 使用 libpcap 的捕获过滤语法。组合条件时用括号明确范
 
 Wireshark 显示过滤器决定已捕获报文中显示哪些。取消显示过滤可以重新查看其他包，无法恢复捕获时已经排除的包。语法分别见 [pcap-filter(7)](https://man7.org/linux/man-pages/man7/pcap-filter.7.html) 和 [Wireshark 显示过滤器指南](https://www.wireshark.org/docs/wsug_html_chunked/ChWorkBuildDisplayFilterSection.html)。
 
+每包截取长度（Snapshot Length，snaplen）还会限制记录中保留的字节。例如一条普通以太网捕获记录省略 FCS、无 VLAN，包含 14 字节链路首部及 60 字节 IPv4 包。若 IPv4 与 TCP 首部各为 20 字节，且捕获只保留 54 字节，记录仍有完整的三个首部，但不包含 TCP 的 20 字节载荷。此时序号、确认号依然可读，应用内容则无法从这份记录还原。读文件时可对照捕获长度与原始长度字段。长度口径见[第 2 章](02-network-models-and-encapsulation.md)与 [pcap-savefile(5)](https://man7.org/linux/man-pages/man5/pcap-savefile.5.html)。
+
 ### 3.3 读一条 TCP 流
 
 1. 从握手找出客户端临时端口，先按两端地址和端口锁定连接，再按方向区分请求和响应。
@@ -56,6 +60,8 @@ Wireshark 显示过滤器决定已捕获报文中显示哪些。取消显示过�
 ## 4. Linux 实现概览
 
 Linux 上常见的抓包入口是 `AF_PACKET` 包套接字，创建它需要相应的 `CAP_NET_RAW`。在常规发送路径中，内核可以在调用设备发送操作前把包交给观察者。因此，在发送端看见某个包，只能确认它经过该观察点。接口随后仍可能发送失败。
+
+在普通 IPv4 接收路径中，包套接字可以在 IPv4 本地处理前看到入站帧。B 抓到请求，只能确定它经过 B 的捕获点。后面还可能被 IP 或防火墙丢弃，也可能已经被 TCP 确认，正等待应用读取。要收窄范围，可以检查 B 是否发出覆盖该字节范围的 ACK，再对照 B 的 `ss` 接收队列和应用日志。
 
 | 常用参数 | 用途 |
 | --- | --- |
@@ -75,7 +81,7 @@ Linux 上常见的抓包入口是 `AF_PACKET` 包套接字，创建它需要相�
 | Linux `v6.1.194` 入口 | 已核对的内容 |
 | --- | --- |
 | [`net/packet/af_packet.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/packet/af_packet.c?h=v6.1.194) | `packet_create()` 的能力检查，`packet_rcv()` 和 `tpacket_rcv()` 的包接收处理 |
-| [`net/core/dev.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/dev.c?h=v6.1.194) | 常规 `xmit_one()` 中有监听者时，`dev_queue_xmit_nit()` 位于 `netdev_start_xmit()` 之前 |
+| [`net/core/dev.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/dev.c?h=v6.1.194) | 常规 `xmit_one()` 在设备发送前调用 `dev_queue_xmit_nit()` 交给观察者。接收侧 `__netif_receive_skb_core()` 在相应路径上先处理通用监听者，再按协议分派 |
 
 ## 6. 基础实验
 
@@ -109,6 +115,6 @@ sudo ip netns exec mln-b tcpdump -i mln-b0 -nn -e -vv -s 0 'tcp port 39004'
 
 - [packet(7)](https://man7.org/linux/man-pages/man7/packet.7.html)、[tcpdump(8)](https://man7.org/linux/man-pages/man8/tcpdump.8.html)、iproute2 `v6.1.0` [ss(8)](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ss.8?h=v6.1.0)。
 - [Linux 6.1 分段卸载](https://docs.kernel.org/6.1/networking/segmentation-offloads.html)、[Wireshark 校验和说明](https://www.wireshark.org/docs/wsug_html_chunked/ChAdvChecksums.html)、[RFC 9293](https://www.rfc-editor.org/rfc/rfc9293.html)。
-- 2026-12-14 查阅。在线工具手册和实验实际安装版本分开记录，见[版本基线](../docs/version-baseline.md)。
+- 2026-12-18 补查 libpcap 的方向、截取长度与[捕获统计](https://www.tcpdump.org/manpages/pcap_stats.3pcap.html)。在线工具手册和实验实际安装版本分开记录，见[版本基线](../docs/version-baseline.md)。
 
 [全书目录](../SUMMARY.md) · [本篇说明](README.md) · [上一章](12-netlink-fundamentals.md) · [下一章](14-packet-path-overview.md)

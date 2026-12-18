@@ -1,7 +1,7 @@
 # 第 8 章 网络命名空间与隔离实验
 
-> 状态：V0.2 知识笔记初稿。
-> 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
+> 状态：V0.3 技术原理已完善。
+> 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。已核对命名空间切换与 Socket 归属。
 > 软件与文档版本：iproute2 `v6.1.0`，Linux man-pages 在线手册。
 > 实验状态：未验证。
 
@@ -29,7 +29,7 @@
 
 ### 3.1 进程、名称与引用
 
-通常子进程继承创建者的网络命名空间。`unshare(CLONE_NEWNET)` 可让调用者进入新建的网络命名空间，`setns()` 可借助文件描述符（File Descriptor，FD）加入已有空间。两种操作都受权限限制。
+通常子进程继承创建者的网络命名空间。`unshare(CLONE_NEWNET)` 可让调用线程进入新建的网络命名空间，`setns(fd, CLONE_NEWNET)` 可借助文件描述符（File Descriptor，FD）让调用线程加入已有空间。针对网络命名空间，`setns()` 检查其所属的用户命名空间以及调用者自身用户命名空间中的 `CAP_SYS_ADMIN`。见 [setns(2)](https://man7.org/linux/man-pages/man2/setns.2.html)。
 
 `ip netns add mln-a` 除了创建空间，还会把命名空间引用绑定挂载到约定的运行目录，通常可见为 `/var/run/netns/mln-a`。借助这个名字，后续命令可以再次进入同一空间。名字、进程和内核对象的寿命可以不同。
 
@@ -51,7 +51,13 @@ flowchart LR
     Q["mln-b 查询自己的 192.0.2.2"] --> B
 ```
 
-A 只拥有 `192.0.2.1/24`，要去 `.2` 就经 Veth 直达 B。B 拥有 `192.0.2.2/24`，从 B 自己访问 `.2` 可在本地完成。两个节点直接相连，不需要第三个节点做 IP 转发。
+A 的本地路由表只标识它自己的 `192.0.2.1`，发往 `.2` 时使用 `192.0.2.0/24` 直连路由，经 Veth 到达 B。B 的入站查找命中本地地址 `192.0.2.2`，进入本地协议处理。从 B 自己访问 `.2` 同样命中本地地址，会选择回环路径。两个节点直接相连，整个过程无需第三个节点转发。
+
+### 3.3 切换线程之后，已有 Socket 在哪里
+
+假设程序在 A 中打开一个 IPv4 Socket，随后让当前线程进入 B，再打开第二个 Socket。第一个 Socket 仍属于 A，通过它发出的数据继续使用 A 的网络环境。第二个 Socket 才关联 B 的接口、路由与端口空间。同理，用 Netlink 查询或订阅某个空间时，应先进入目标空间，再打开相应的 Socket。
+
+这也解释了为什么 `ip netns pids` 与实际资源寿命有时不同。进程即使已离开 A，只要仍持有 A 中创建的用户 Socket，Socket 对网络命名空间的引用就可能继续保留 A。在排查时，接口和 Socket 的归属应结合对象创建位置，线程当前所在空间只是其中一项证据。
 
 ## 4. Linux 实现概览
 
@@ -71,7 +77,8 @@ A 只拥有 `192.0.2.1/24`，要去 `.2` 就经 Veth 直达 B。B 拥有 `192.0.
 | 项目与入口 | 已核对的内容 |
 | --- | --- |
 | Linux `v6.1.194` [`include/net/net_namespace.h`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/net/net_namespace.h?h=v6.1.194) | `struct net` 保存设备链表、回环设备引用和 IPv4 等子系统状态 |
-| Linux `v6.1.194` [`net/core/net_namespace.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/net_namespace.c?h=v6.1.194) | `copy_net_ns()` 区分共享与新建，`setup_net()` 和 `cleanup_net()` 分别涉及初始化和清理 |
+| Linux `v6.1.194` [`net/core/net_namespace.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/net_namespace.c?h=v6.1.194) | `copy_net_ns()` 区分共享与新建，`setup_net()` 和 `cleanup_net()` 分别涉及初始化和清理，`netns_install()` 更换调用线程的网络命名空间引用 |
+| Linux `v6.1.194` [`net/socket.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/socket.c?h=v6.1.194)、[`net/core/sock.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/sock.c?h=v6.1.194#n2110) | `sock_create()` 使用调用线程当前的网络命名空间，`sk_alloc()` 设置协议对象的归属并为用户 Socket 获取网络命名空间引用 |
 | iproute2 `v6.1.0` [`ip/ipnetns.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/ip/ipnetns.c?h=v6.1.0)、[`lib/namespace.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/lib/namespace.c?h=v6.1.0) | 命名入口的创建、绑定挂载、`netns_switch()` 切换和配置文件映射 |
 
 ## 6. 基础实验
@@ -102,6 +109,6 @@ done
 ## 9. 参考资料
 
 - [namespaces(7)](https://man7.org/linux/man-pages/man7/namespaces.7.html)、[network_namespaces(7)](https://man7.org/linux/man-pages/man7/network_namespaces.7.html)、[veth(4)](https://man7.org/linux/man-pages/man4/veth.4.html)。
-- 2026-12-14 查阅。版本与核对范围见[系统接口资料](../references/kernel.md)和[项目资料](../references/projects.md)。内核初始化细节见[第 54 章](../part05-kernel-networking/54-network-initialization-and-netns.md)。
+- 2026-12-18 补核切换权限与 Socket 的生命周期。版本与核对范围见[系统接口资料](../references/kernel.md)和[项目资料](../references/projects.md)。内核初始化细节见[第 54 章](../part05-kernel-networking/54-network-initialization-and-netns.md)。
 
 [全书目录](../SUMMARY.md) · [本篇说明](README.md) · [上一章](07-iproute2-and-network-configuration.md) · [下一章](09-veth-dummy-loopback.md)

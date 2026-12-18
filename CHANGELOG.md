@@ -4,6 +4,11 @@
 
 ## V0.3 完善技术原理（进行中）
 
+### 2026-12-18
+
+- 完成第 4—14 章 V0.3 原理扩写，[第一篇](part01-fundamentals/README.md)全部 14 章已达到 V0.3。补充 TCP 握手状态、确认缺口与 RACK/TLP，说明接口状态、地址变更、命名空间和虚拟设备的生命周期，对照 epoll、Netlink、双侧抓包与 IPv4 本地收发和转发。
+- 按 Linux `v6.1.194`、iproute2 `v6.1.0` 核对源码。通过示例语法检查、TCP 序号及窗口计算、消息定界和合成抓包的离线检查。Linux 网络实验未验证，详见[版本基线](docs/version-baseline.md)。
+
 ### 2026-12-17
 
 - 完成[第 1 章](part01-fundamentals/01-linux-network-overview.md)、[第 2 章](part01-fundamentals/02-network-models-and-encapsulation.md)和[第 3 章](part01-fundamentals/03-ethernet-ip-tcp-udp-overview.md)的 V0.3 扩写。沿用[单跳转发实验](labs/ipv4-forwarding/README.md)解释本地交付、逐跳封装和抓包长度，补充端点匹配与回环 UDP 截断对照。已复核 Linux `v6.1.194` 源码、离线长度算例及示例语法，Linux 实验未验证。

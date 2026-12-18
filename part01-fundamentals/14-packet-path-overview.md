@@ -1,7 +1,7 @@
 # 第 14 章 数据包本地收发与转发路径概览
 
-> 状态：V0.2 知识笔记初稿。
-> 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
+> 状态：V0.3 技术原理已完善。
+> 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。已核对普通 IPv4 本地收发、路由分流与 TTL 检查。
 > 软件与文档版本：iproute2 `v6.1.0`、iputils 与 tcpdump 在线手册，RFC 792、RFC 1812。
 > 实验状态：未验证。
 
@@ -63,6 +63,17 @@ A 把目的 IP 写成 B 的 `198.51.100.2`，路由指向网关 `192.0.2.254`，
 
 [RFC 1812 第 5.3.1 节](https://www.rfc-editor.org/rfc/rfc1812.html#section-5.3.1)要求转发时将 TTL 至少减 1。Linux 6.1.194 的普通 IPv4 转发路径在此减 1。若入站 TTL 已为 1，R 不能继续转发，通常会向源端返回 ICMP 超时差错。发给 R 自己的包不执行这一步转发递减。
 
+### 3.4 只改变请求的初始 TTL
+
+保留原拓扑和路由，只把 A 的请求 TTL 从 8 改为 1。目的为 R 的包到达第一个节点就已到达终点，仍可由 R 本地回应。目的为 B 的包在 R 上还要继续转发，TTL 检查会在 `FORWARD` 之前结束该请求。允许发送差错时，R 会向 A 新发一个 ICMP Time Exceeded，内含原报文的部分内容，便于识别触发差错的请求。这个差错走本地输出路径。可对照[双栈实验的跳数步骤](../labs/dual-stack-routing/README.md#c-让请求在-r-耗尽跳数)和[第 27 章](../part03-layer3/27-icmp-and-icmpv6.md)。
+
+| TTL 为 1 的请求 | R 的左侧 | R 的右侧 |
+| --- | --- | --- |
+| A 发给 R | 入站为 Echo Request，预期出站为 Echo Reply | 无对应报文 |
+| A 发给 B | 入站为 Echo Request，预期出站为 Time Exceeded | 无对应请求 |
+
+若把转发关闭，发给 R 的请求仍可本地交付，发给 B 的请求会在入站选路时受入接口的转发开关限制。此时应先查转发状态。单凭右侧没有请求，无法区分选路被拒绝和通过选路后的 TTL 耗尽。
+
 ## 4. Linux 实现概览
 
 排查转发问题时，首先确定本次查询是在模拟本机发送还是接口入站。下列命令参数对应本章实验的 R。
@@ -72,6 +83,8 @@ A 把目的 IP 写成 B 的 `198.51.100.2`，路由指向网关 `192.0.2.254`，
 | `ip -n mln-router -4 route get 198.51.100.2` | R 自己发往 B 会使用什么路径？ |
 | `ip -n mln-router -4 route get 198.51.100.2 from 192.0.2.1 iif r0` | 以 A 为源、从 `r0` 进入的包，入站查找如何处理？ |
 | `ip -n mln-router -4 neigh show dev r1` | 在 R 的右侧，能否找到下一跳 B 的邻居项？ |
+| `ip -n mln-right -4 route get 192.0.2.1` | B 自己生成发往 A 的应答，会使用哪条回程？ |
+| `ip -n mln-router -4 route get 192.0.2.1 from 198.51.100.2 iif r1` | R 收到从右侧过来的应答后，会使用哪个出接口？ |
 
 `iif` 指定入接口。两次查询即使选中同一出口，也不能替代真实流量验证。还要查 R 所在空间的 `net.ipv4.ip_forward`、相关接口转发设置、过滤策略和 B 返回 A 的路由。开启转发不会自动为 B 补上回程路由。参见[第 29 章](../part03-layer3/29-linux-routing-model-and-fib.md)和[第 38 章](../part04-linux-router/38-ip-forwarding-and-return-paths.md)。
 
@@ -87,7 +100,7 @@ A 把目的 IP 写成 B 的 `198.51.100.2`，路由指向网关 `192.0.2.254`，
 
 | 入口 | 核对点 |
 | --- | --- |
-| [`ip_input.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/ip_input.c?h=v6.1.194)、[`route.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/route.c?h=v6.1.194) | `ip_rcv()` 的预路由位置、入站路由选择、`ip_local_deliver()` 与 `ip_forward()` 两类处理入口 |
+| [`ip_input.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/ip_input.c?h=v6.1.194)、[`route.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/route.c?h=v6.1.194#n2391) | `ip_rcv()` 的预路由位置，入站查找分别处理 `RTN_LOCAL` 和需要检查入口转发设置的单播转发分支 |
 | [`icmp.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/icmp.c?h=v6.1.194) | `icmp_echo()` 检查应答条件，`icmp_reply()` 为回复选择路径 |
 | [`ip_forward.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/ip_forward.c?h=v6.1.194)、[`include/net/ip.h`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/net/ip.h?h=v6.1.194) | TTL 检查、`ip_decrease_ttl()` 更新校验和及 TTL、`NF_INET_FORWARD` 位置 |
 | [`ip_output.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/ip_output.c?h=v6.1.194) | `__ip_local_out()`、`ip_output()` 的本地输出和后路由位置，`ip_finish_output2()` 的邻居输出 |
@@ -113,6 +126,6 @@ A 把目的 IP 写成 B 的 `198.51.100.2`，路由指向网关 `192.0.2.254`，
 
 - [RFC 792](https://www.rfc-editor.org/rfc/rfc792.html)、[RFC 1812](https://www.rfc-editor.org/rfc/rfc1812.html)，分别用于 Echo 报文关联和 IPv4 转发要求。
 - Linux `v6.1.194` [IP Sysctl](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/Documentation/networking/ip-sysctl.rst?h=v6.1.194)、iproute2 `v6.1.0` [ip-route(8)](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-route.8.in?h=v6.1.0)。
-- 2026-12-14 核对。统一索引见[协议资料](../references/rfcs.md)和[内核资料](../references/kernel.md)。
+- 2026-12-18 补核入接口转发开关、TTL 检查和差错回复。统一索引见[协议资料](../references/rfcs.md)和[内核资料](../references/kernel.md)。
 
 [全书目录](../SUMMARY.md) · [本篇说明](README.md) · [上一章](13-network-observation-and-packet-capture.md) · [下一章](../part02-layer2/15-ethernet-and-layer2-forwarding.md)
