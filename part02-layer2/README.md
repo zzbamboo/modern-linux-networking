@@ -14,8 +14,8 @@
 
 ## 阅读入口
 
-本篇第 15—23 章均已建立 V0.2 知识笔记初稿。章序与章节链接统一在[全书目录](../SUMMARY.md)维护。
+本篇第 15—23 章已完成 V0.3 技术原理扩写。章序与章节链接统一在[全书目录](../SUMMARY.md)维护。
 
-可沿[二层交换与 VLAN 隔离实验](../labs/vlan-aware-bridge/README.md)观察同一请求在接入口和干道口的变化，再用[第 23 章](23-layer2-labs-and-troubleshooting.md)区分入口分类、单播转发与回程故障。[第 22 章](22-bonding-and-lacp.md)另有独立的主备切换实验。实验均未验证。
+可沿[二层交换与 VLAN 隔离实验](../labs/vlan-aware-bridge/README.md)观察同一请求在接入口和干道口的变化，再用[第 23 章](23-layer2-labs-and-troubleshooting.md)区分入口分类、单播转发与回程封装故障。[第 22 章](22-bonding-and-lacp.md)另有独立的主备切换实验。发布源码和离线算例已复核，Linux 网络实验未验证。详见[版本基线](../docs/version-baseline.md)。
 
 [返回项目首页](../README.md)

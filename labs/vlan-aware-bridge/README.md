@@ -128,7 +128,7 @@ sudo ip netns exec mln-sw tcpdump -p -i pc -nne -vv -s 0
 
 ### 4. 先验证两条路径，再验证隔离
 
-在管理终端逐条执行。首条命令只清除 A 对 B 的动态邻居缓存，以便复测时也能观察 ARP。最后一次 `ping` 预期失败，测试命令不要放入遇错退出的搭建块。
+在管理终端逐条执行。对 A 的两次测试都只清除对应目标的动态邻居缓存，以便复测时也能观察 ARP。最后一次 `ping` 预期失败，测试命令不要放入遇错退出的搭建块。
 
 ```sh
 sudo ip -n mln-l2a -4 neigh flush to 192.0.2.2 dev a0
@@ -138,6 +138,7 @@ sudo bridge -n mln-sw -s fdb show br br0 vlan 10
 sudo ip netns exec mln-l2c ping -4 -n -t 8 -c 2 -W 1 198.51.100.2
 sudo bridge -n mln-sw -s fdb show br br0 vlan 20
 sudo ip -n mln-sw -s link show master br0
+sudo ip -n mln-l2a -4 neigh flush to 192.0.2.3 dev a0
 sudo ip netns exec mln-l2a ping -4 -n -c 2 -W 1 192.0.2.3
 sudo ip -n mln-l2a -4 neigh show dev a0
 ```
@@ -204,6 +205,18 @@ sudo ip netns exec mln-l2a ping -4 -n -c 2 -W 1 192.0.2.2
 ```
 
 复测应收到应答。若中途出错，先恢复各步骤更改的标志，或者直接清理本次实验并重新搭建。
+
+恢复后可选做一次出口封装对照。保留 PVID 10 并移除 `untagged`，继续在 `pa` 和 `pb` 抓包，使用同一个目标重新解析。
+
+```sh
+sudo bridge -n mln-sw vlan add dev pa vid 10 pvid
+sudo bridge -n mln-sw vlan show dev pa
+sudo ip -n mln-l2a -4 neigh flush to 192.0.2.2 dev a0
+sudo ip netns exec mln-l2a ping -4 -n -c 2 -W 1 192.0.2.2
+sudo ip -n mln-l2a -4 neigh show dev a0
+```
+
+**预期结果**是 `pb` 可见 ARP 请求和应答。应答在 `pa` 出口带 VID 10，A 的 `a0` 未建立匹配的 VLAN 接口，因此本轮仍无法解析 B。按本节上一组恢复命令重新设置 `pvid untagged` 并重测，再进入下一步。
 
 ### 7. 可选，观察 IGMP 报告与 MDB
 

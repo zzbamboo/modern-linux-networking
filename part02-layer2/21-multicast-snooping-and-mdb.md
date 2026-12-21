@@ -1,6 +1,6 @@
 # 第 21 章 二层组播、MDB 与 IGMP/MLD Snooping
 
-> 状态：V0.2 知识笔记初稿。
+> 状态：V0.3 技术原理已完善。
 > 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
 > 软件与文档版本：RFC 1112、2464、4541、9776、9777，iproute2 `v6.1.0`，Linux man-pages 6.20。
 > 实验状态：未验证。
@@ -33,11 +33,23 @@ B 向一个组播地址发送数据。A 订阅了这个组，同一 VLAN 的其�
 
 按组订阅常记作 `(*,G)`，按源和组区分则记作 `(S,G)`。IGMPv3 和 MLDv2 能表达包含或排除特定源的需求。同一组的数据、查询和报告承担的任务不同，不能用一次报告的去向直接推断所有数据的出口。
 
+例如，在支持源过滤的侦听配置中，A 可报告只需要从 B 的 `192.0.2.2` 发到 `239.1.2.3` 的数据，另一主机 D 报告接受这个组的所有发送源。B 发往该组时，A 和 D 都需要接收。把发送源换为同 VLAN 的另一地址，A 的端口不需要这一份，D 的端口仍需要。普通单播 FDB 即使已学到这两个发送方的位置，也无法描述这种接收需求。若 A、D 实际共享一个下游端口，网桥还要按端口汇总两者的需求。
+
 ## 4. Linux 中有 MDB 项为何还可能泛洪
 
-Linux `v6.1.194` 编入 `CONFIG_BRIDGE_IGMP_SNOOPING` 时，新桥初始化会启用组播侦听，初始桥侧 IGMP 版本为 2、MLD 版本为 1。侦听与主动查询分别由 `mcast_snooping` 和 `mcast_querier` 控制。主机实际发出的报告版本应看抓包。
+Linux `v6.1.194` 编入 `CONFIG_BRIDGE_IGMP_SNOOPING` 时，新桥初始化会启用组播侦听，初始桥侧 IGMP 版本为 2，支持 IPv6 时初始 MLD 版本为 1。侦听与主动查询分别由 `mcast_snooping` 和 `mcast_querier` 控制，后者默认关闭。主机实际发出的报告版本应看抓包。例如实验主机发出 IGMPv3 报告时，版本为 2 的桥仍可用报告中的组记录维护组级成员关系。桥侧设为 IGMPv3 或 MLDv2 时，数据查找会优先尝试匹配源和组，再尝试不带源的组项。
 
-以普通入站 IP 组播数据为例，省略保留组、控制报文和本机副本。网桥会查询 MDB，匹配后还要检查相应协议的查询器状态，包括等待计时。满足条件时可以按成员与组播路由器端口复制。未命中或查询器条件不满足时，可能进入普通组播泛洪路径，受 `mcast_flood`、VLAN 成员和端口状态约束。
+MDB 数据项按地址族、VID、组地址和可选的源地址区分。即使没打开 `mcast_vlan_snooping`，启用 VLAN 过滤的桥仍可在 MDB 中记录 VID。按 VLAN 启用侦听另有作用，可使查询器、路由器端口和计时器等状态按 VLAN 管理。
+
+以编入侦听功能的软件桥接收普通 IPv4 组播数据为例，下表假定侦听开启、数据目的不在本地网络控制地址块 `224.0.0.0/24`，并暂时只关注端口间转发。
+
+| MDB 与查询器状态 | 候选出口如何选 |
+| --- | --- |
+| MDB 命中，有有效查询器且已过等待期 | 按成员状态选择端口，也考虑组播路由器端口 |
+| MDB 未命中，有有效查询器且已过等待期 | 这类 IPv4 数据可被标记为只送组播路由器端口，具体看该上下文是否有路由器口 |
+| 没有有效查询器，或还在等待成员响应 | 进入普通组播泛洪路径，受出口 `mcast_flood`、VLAN 成员和端口状态约束 |
+
+打开桥内建查询器后，可以在桥端口上观察查询和主机的应答。接收周期性外部查询也能维持查询器状态。等待成员响应这一阶段是为了给主机时间刷新记录，因此刚见到查询就读一次 MDB 或抓一个数据包，证据还不完整。IPv6 MLD 包含独立的查询器状态，使用内建查询器时还要确认桥能够选到可用于发送查询的 IPv6 源地址。
 
 | 观察点 | 可以确认什么 | 还缺什么证据 |
 | --- | --- | --- |
@@ -57,7 +69,7 @@ Linux `v6.1.194` 编入 `CONFIG_BRIDGE_IGMP_SNOOPING` 时，新桥初始化会�
 
 按[共用实验](../labs/vlan-aware-bridge/README.md)的组播步骤，让 A 通过 `IP_ADD_MEMBERSHIP` 加入 `239.1.2.3`，在加入前、持有 Socket 期间和关闭后分别观察 `pa` 的 IGMP 与桥上 MDB。
 
-**预期结果**是报告到达后可在 VID 10 下找到对应 `pa` 的动态成员记录。退出时记录未必立即消失。**未验证**。实验没有同 VLAN 的第三个接收端，`pc` 属于 VLAN 20，不能拿它收不到数据来证明侦听剪枝有效。关闭订阅进程后按实验页清理。
+**预期结果**是报告到达后可在 VID 10 下找到对应 `pa` 的动态成员记录。退出时主机可能先清除本地成员关系，网桥还保留端口记录直到计时结束。当前拓扑可观测加入过程，验证选择性复制需要再有一个同 VLAN 的非成员端口。`pc` 属于 VLAN 20，已经在 VLAN 检查中被排除。**未验证**。关闭订阅进程后按实验页清理。
 
 ## 7. 本章小结
 
@@ -71,7 +83,7 @@ Linux `v6.1.194` 编入 `CONFIG_BRIDGE_IGMP_SNOOPING` 时，新桥初始化会�
 ## 9. 参考资料
 
 - [RFC 1112](https://www.rfc-editor.org/rfc/rfc1112.html)、[RFC 2464](https://www.rfc-editor.org/rfc/rfc2464.html) 的以太网组地址映射和 [RFC 4541](https://www.rfc-editor.org/rfc/rfc4541.html) 的侦听交换机建议。
-- [RFC 9776](https://www.rfc-editor.org/rfc/rfc9776.html) 与 [RFC 9777](https://www.rfc-editor.org/rfc/rfc9777.html) 用于 IGMPv3、MLDv2 协议语义，不据此推定基线内核实现了全部要求。
+- [RFC 9776](https://www.rfc-editor.org/rfc/rfc9776.html) 与 [RFC 9777](https://datatracker.ietf.org/doc/html/rfc9777) 用于 IGMPv3、MLDv2 协议语义。基线内核的行为以上列源码为准。
 - iproute2 `v6.1.0` [bridge(8)](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/bridge.8?h=v6.1.0) 和 Linux [IP_ADD_MEMBERSHIP(2const)](https://man7.org/linux/man-pages/man2/IP_ADD_MEMBERSHIP.2const.html)。
 
 [全书目录](../SUMMARY.md) · [本篇说明](README.md) · [上一章](20-spanning-tree-and-loop-prevention.md) · [下一章](22-bonding-and-lacp.md)

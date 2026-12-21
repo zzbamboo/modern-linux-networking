@@ -28,6 +28,8 @@
 
 2026-12-14 复核上列 iproute2 `v6.1.0` 发行包的 SHA-256 与留存清单一致，按该版本核对下列参数和显示逻辑。工具未在实验机运行。
 
+2026-12-18 重核所引文件与发行包，复查 `bridge vlan add` 的端口标志、组播查询配置、FDB 类型和筛选语义与 Bonding 的模式和状态观察命令。合成抓包和脚本离线检查记录见[版本基线](../docs/version-baseline.md)。
+
 | 资料 | 使用范围 |
 | --- | --- |
 | [bridge(8)](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/bridge.8?h=v6.1.0)、[ip-link(8)](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-link.8.in?h=v6.1.0)、[ip-maddress(8)](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-maddress.8?h=v6.1.0) | 设备关系、端口属性、FDB/MDB、VLAN 成员、协议组与链路层组地址的区别 |

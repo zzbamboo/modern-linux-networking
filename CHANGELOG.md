@@ -6,6 +6,8 @@
 
 ### 2026-12-18
 
+- 完成[第二篇](part02-layer2/README.md)第 15—23 章 V0.3 原理扩写。补充以太网帧、网桥本地与转发路径、FDB 老化和移动、VLAN 与 QinQ、生成树收敛、组播侦听条件以及聚合与主备切换。
+- 完善[二层综合实验](labs/vlan-aware-bridge/README.md)，新增出口带标签的故障对照，并为主备脚本加入切换判定。已按 Linux `v6.1.194`、iproute2 `v6.1.0` 复核，完成语法、合成抓包和脚本模拟检查。Linux 网络实验未验证。详见[版本基线](docs/version-baseline.md)。
 - 完成第 4—14 章 V0.3 原理扩写，[第一篇](part01-fundamentals/README.md)全部 14 章已达到 V0.3。补充 TCP 握手状态、确认缺口与 RACK/TLP，说明接口状态、地址变更、命名空间和虚拟设备的生命周期，对照 epoll、Netlink、双侧抓包与 IPv4 本地收发和转发。
 - 按 Linux `v6.1.194`、iproute2 `v6.1.0` 核对源码。通过示例语法检查、TCP 序号及窗口计算、消息定界和合成抓包的离线检查。Linux 网络实验未验证，详见[版本基线](docs/version-baseline.md)。
 

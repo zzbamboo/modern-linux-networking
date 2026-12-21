@@ -29,14 +29,16 @@
 
 IEEE 链接为工作组项目说明。协议目标、厂商的技术示例和 Linux `v6.1.194` 实现分别核对。ARP、帧长与组播映射还参考上表的 RFC 894、RFC 2464 以及下表的 Wireshark Ethernet。
 
+2026-12-18 复查以太类型范围、双标签布局、快速生成树协商、多生成树区域标识、组播源过滤与聚合组的定义。
+
 | 资料 | 使用范围 |
 | --- | --- |
-| [RFC 9542](https://www.rfc-editor.org/rfc/rfc9542.html)、[RFC 826](https://www.rfc-editor.org/rfc/rfc826.html) | MAC 首字节中的组地址位与通用/本地位，Ethernet/IPv4 ARP 的格式与广播查询、直接应答。第 1、2 章复用 RFC 826 的下一跳地址解析 |
+| [RFC 9542](https://www.rfc-editor.org/rfc/rfc9542.html)、[RFC 826](https://www.rfc-editor.org/rfc/rfc826.html) | 以太类型范围、MAC 首字节中的组地址位与通用/本地位，Ethernet/IPv4 ARP 的格式与广播查询、直接应答。第 1、2 章复用 RFC 826 的下一跳地址解析 |
 | [IEEE 802.1Q-2022](https://1.ieee802.org/maintenance/p802-1q-rev/)、[802.1ad](https://www.ieee802.org/1/pages/802.1ad.html)、[RFC 7133](https://www.rfc-editor.org/rfc/rfc7133.html) | 网桥与 VLAN、提供商桥接、客户与服务标签的排列和协议编号 |
 | IEEE [802.1w](https://www.ieee802.org/1/pages/802.1w.html)、[802.1s](https://www.ieee802.org/1/pages/802.1s.html) | 快速重配置和多生成树的设计目标，作为历史项目说明使用 |
 | Cisco [RSTP](https://www.cisco.com/c/en/us/support/docs/lan-switching/spanning-tree-protocol/24062-146.html)、[MSTP](https://www.cisco.com/c/en/us/support/docs/lan-switching/spanning-tree-protocol/24248-147.html) | 在线技术说明，未固定产品版本。用于端口角色、提议与同意握手、区域配置与 VLAN 映射示例 |
 | [RFC 1112](https://www.rfc-editor.org/rfc/rfc1112.html)、[RFC 4541](https://www.rfc-editor.org/rfc/rfc4541.html) | IPv4 组播到 Ethernet 的地址映射，IGMP/MLD 侦听、路由器端口与控制报文处理建议。RFC 4541 为信息性文档 |
-| [RFC 9776](https://www.rfc-editor.org/rfc/rfc9776.html)、[RFC 9777](https://www.rfc-editor.org/rfc/rfc9777.html) | IGMPv3 和 MLDv2 的查询、报告与源过滤语义。两份规范分别取代 RFC 3376、RFC 3810 |
+| [RFC 9776](https://www.rfc-editor.org/rfc/rfc9776.html)、[RFC 9777](https://datatracker.ietf.org/doc/html/rfc9777) | IGMPv3 和 MLDv2 的查询、报告与源过滤语义。两份规范分别取代 RFC 3376、RFC 3810 |
 | [IEEE 802.1AX-2020](https://1.ieee802.org/tsn/802-1ax-rev/) | 链路聚合组与逻辑链路的关系。Linux 模式名和参数见[Bonding 资料](kernel.md) |
 
 ## 第三篇的双栈协议与路由

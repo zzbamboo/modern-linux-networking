@@ -14,7 +14,7 @@
 | 第 1—6 章源码索引 | 稳定树 Tag `v6.1.194` | 2026-12-15 核对网络目录、协议首部与分派、TCP 收发、直连拓扑和链路状态。2026-12-17 为第 1—3 章补核路由 Netlink、IPv4 入站选路、首部偏移与出站邻居、TCP/UDP 端点匹配和 UDP 截断。具体范围见[内核资料](../references/kernel.md) |
 | 第 7—14 章源码索引 | 稳定树 Tag `v6.1.194` | 2026-12-14 按发布包核对 IPv4 配址、命名空间、虚拟设备、Socket 与 epoll、Netlink、包套接字及普通 IPv4 本地收发和转发。具体入口见[内核资料](../references/kernel.md) |
 | 第 4—14 章原理扩写复核 | Linux `v6.1.194`、iproute2 `v6.1.0` | 2026-12-18 对照发布归档和[内核资料](../references/kernel.md)，复核 RACK/TLP、抓包能力配置、链路状态与队列、地址匹配与寿命、Socket 和虚拟设备归属、epoll、Netlink 与 IPv4 分流。工具范围见[项目资料](../references/projects.md) |
-| 第 15—23 章源码索引 | 稳定树 Tag `v6.1.194` | 2026-12-14 按发布包核对以太网、桥端口与 FDB、VLAN、经典 STP、MST 实例状态、组播侦听和 Bonding，范围见[内核资料](../references/kernel.md) |
+| 第 15—23 章原理及源码核对 | 稳定树 Tag `v6.1.194` | 2026-12-14 建立源码索引，2026-12-18 按发布包复核网桥本地收发、FDB、VLAN 入口与出口、经典 STP 及 MST 实例状态、组播复制与 Bonding，范围见[内核资料](../references/kernel.md) |
 | 第 24—28、32—36 章源码索引 | 稳定树 Tag `v6.1.194` | 2026-12-14 按发布包核对双栈收发、邻居、差错、分片与 MSS、IPv4 多路径、VRF、RA 接收与地址选择、组播成员及转发入口。见[内核资料](../references/kernel.md) |
 | 第 29—31 章源码索引 | 稳定树 Tag `v6.1.194` | 2026-12-14 核对 IPv4 地址路由、查表、网关校验、策略规则与标记。2026-12-15 为第 29 章复核配址与替换、共享前缀树、收发方向和查询应答，见[内核资料](../references/kernel.md) |
 | 第 37—51 章相关内核入口 | 稳定树 Tag `v6.1.194` | 2026-12-15 按发布包核对双栈转发、源校验、Netfilter、规则遍历、连接标记、NAT、PPP 通道、RA 接收与软件流表。详见[核对范围](../references/kernel.md) |
@@ -25,7 +25,7 @@
 | 第 1—3 章工具资料 | iproute2 `v6.1.0`，Python Socket 3.9.25 文档，tcpdump、Wireshark 在线资料 | 2026-12-17 核对接口、路由规则、邻居与监听查询，以及 UDP `recvmsg()` 截断标志。实际安装版本待记录。见[项目资料](../references/projects.md) |
 | 第 4—6 章工具资料 | iproute2、ethtool 在线手册 | ip-link、ip-address、ip-netns、ss 与 ethtool 的实际安装版本待记录 |
 | 第 7—14 章工具资料 | iproute2 `v6.1.0`，iputils 在线手册标注 20250605 | 2026-12-14 核对 iproute2 发行包、命令手册和源码，另查 tcpdump、libpcap、Wireshark、ethtool 与 sysctl 在线资料。实验安装版本待记录 |
-| 第 15—23 章协议与工具资料 | IEEE 802.1Q-2022、802.1AX-2020 项目说明，iproute2 `v6.1.0`，Linux man-pages 6.20 | 2026-12-14 查阅[协议资料](../references/rfcs.md)，核对[工具手册和源码](../references/projects.md)。Python Socket 沿用 3.9 系列文档，实际安装版本待记录 |
+| 第 15—23 章协议与工具资料 | IEEE 802.1Q-2022、802.1AX-2020 项目说明，iproute2 `v6.1.0`，Linux man-pages 6.20 | 2026-12-14 初查，2026-12-18 补核[协议资料](../references/rfcs.md)及[工具手册和源码](../references/projects.md)。Python Socket 沿用 3.9 系列文档，实际安装版本待记录 |
 | 第 24—28、32—36 章协议与工具资料 | iproute2 `v6.1.0`、iputils `20250605` 的手册与 IPv6 探测源码 | 2026-12-14 查阅[协议资料](../references/rfcs.md)并核对[项目资料](../references/projects.md)。tcpdump、sysctl 沿用在线资料，实际工具版本待记录 |
 | 第 29—31 章工具资料 | iproute2 `v6.1.0`、nftables `v1.0.6` | 2026-12-14 按[发行包源码与手册](../references/projects.md)核对参数和标记语义。2026-12-15 为第 29 章复核 iproute2 配址标志、`get` 与 `fibmatch` 和字段显示。未编译或运行工具 |
 | tcpdump 与 iputils | 在线手册；实验安装版本待记录 | 第 2、3 章抓包及 Echo 观察参考，尚未运行 |
@@ -52,8 +52,9 @@
 | 第一篇章内实验 | 第 1—3、9—11 章，未验证 | 接口、地址与路由观察、Ethernet 封装、回环 UDP 截断对照，以及 Dummy 与回环、TUN/TAP 生命周期和 epoll 触发方式 |
 | 第一篇离线核验 | macOS，Python 3.9.6，tcpdump 4.99.1（Apple 161），libpcap 1.10.1 | 2026-12-18 检查第 4—14 章与共用实验中的 Shell 和 Python 语法，复核 TCP 序号及窗口、流式消息定界，并用合成抓包检查截取长度和捕获过滤。Linux 网络实验未运行 |
 | [IPv4 本地交付与单跳转发实验](../labs/ipv4-forwarding/README.md) | `labs/ipv4-forwarding/`，未验证 | 三个网络命名空间、两对 Veth，在中间节点比较本地应答和转发请求的双侧抓包 |
-| [二层交换与 VLAN 隔离实验](../labs/vlan-aware-bridge/README.md) | `labs/vlan-aware-bridge/`，未验证 | 第 15—21、23 章。四个命名空间，两组 VLAN，比较 FDB 学习、未知单播泛洪、入口 PVID 故障、组播成员和 STP 状态 |
+| [二层交换与 VLAN 隔离实验](../labs/vlan-aware-bridge/README.md) | `labs/vlan-aware-bridge/`，未验证 | 第 15—21、23 章。四个命名空间，两组 VLAN，比较 FDB 学习、未知单播泛洪、入口缺 PVID 和出口带标签的故障、组播成员及 STP 状态 |
 | 第二篇章内实验 | 第 18、22 章，未验证 | 在共用拓扑检查 VLAN 接口叠加，另用独立命名空间观察 Bonding 主备切换。未验证 QinQ 端到端传输或 LACP 协商 |
+| 第二篇离线核验 | macOS，Python 3.9.6，tcpdump 4.99.1（Apple 161），libpcap 1.10.1 | 2026-12-18 检查第二篇与共用实验的 Shell 和 Python 语法。离线核对帧长、标签偏移、组播 MAC 映射和合成抓包的 TTL、ICMP 字段。用模拟命令检查主备脚本的成员选择、超时及清理逻辑。Linux 网络实验未运行 |
 | [IPv4 路由查找实验](../labs/routing-lookup/README.md) | `labs/routing-lookup/`，未验证 | 单命名空间、两个 Dummy 接口。步骤 A 对照普通配址、`noprefixroute` 与单播主机路由。后续比较表内选择、标记选表与回退，可选对照 ECMP 散列输入 |
 | [双栈转发与故障定位实验](../labs/dual-stack-routing/README.md) | `labs/dual-stack-routing/`，未验证 | 复用 IPv4 单跳拓扑，比较邻居解析、双栈转发、跳数耗尽、IPv6 回程缺路与 1400 字节出口 MTU |
 | 第三篇章内实验 | 第 33—35 章，未验证 | VRF 重叠前缀、静态 IPv6 地址首选寿命、加组与组播路由缓存对照。未验证 RA 收发、SLAAC 或跨网段组播转发 |

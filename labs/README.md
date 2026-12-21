@@ -10,7 +10,7 @@
 | --- | --- |
 | [基础网络隔离实验](network-basics/README.md) | 第 4—9、11—13 章共用。观察双命名空间直连、TCP 连接与半关闭、Veth 状态、地址及路由变更通知 |
 | [IPv4 本地交付与单跳转发实验](ipv4-forwarding/README.md) | 第 13、14 章。用三节点拓扑对照路由器本地应答与转发，比较双侧 MAC、IP 地址和 TTL |
-| [二层交换与 VLAN 隔离实验](vlan-aware-bridge/README.md) | 第 15—21、23 章共用。对照接入口与干道口、FDB 与邻居表，验证 VLAN 隔离，复现未知单播和 PVID 故障，可选观察 IGMP/MDB 与经典 STP |
+| [二层交换与 VLAN 隔离实验](vlan-aware-bridge/README.md) | 第 15—21、23 章共用。对照接入口与干道口、FDB 与邻居表，验证 VLAN 隔离，比较未知单播泛洪、入口缺 PVID 和出口带标签的故障，可选观察 IGMP/MDB 与经典 STP |
 | [IPv4 路由查找实验](routing-lookup/README.md) | 第 29—32 章共用。用两个 Dummy 接口对照本机路由、`noprefixroute` 与直连主机路由，再观察最长前缀、同前缀度量、标记选表和 `throw` 回退，可选比较两种 ECMP 散列策略 |
 | [双栈转发与故障定位实验](dual-stack-routing/README.md) | 第 24—30、34、36 章。复用 IPv4 单跳拓扑，加入 IPv6，对照邻居解析、正常转发、跳数耗尽、回程缺路及 MTU 边界 |
 | [软件路由器与双栈访问控制实验](linux-router/README.md) | 第 37—42、44、49—51 章。复用双栈拓扑，验证本机与转发策略、连接标记、DNS 缓存，可选对照 IPv4 伪装和软件 Flowtable |
