@@ -3,9 +3,9 @@
 set -eu
 
 case "${1-}" in
-    local)   target=192.0.2.254; ttl=8 ;;
-    forward) target=198.51.100.2; ttl=8 ;;
-    ttl)     target=198.51.100.2; ttl=1 ;;
+    local)   target=192.0.2.254; ttl=8; identifier=52074 ;;
+    forward) target=198.51.100.2; ttl=8; identifier=52174 ;;
+    ttl)     target=198.51.100.2; ttl=1; identifier=52274 ;;
     *) echo "用法：sh $0 local|forward|ttl" >&2; exit 2 ;;
 esac
 
@@ -30,8 +30,11 @@ cleanup_trace() {
 mkdir "$instance"
 trap cleanup_trace EXIT
 trap 'exit 1' HUP INT TERM
-printf 'case=%s instance=%s target=%s ttl=%s\n' "$1" "$instance" "$target" "$ttl"
+printf 'case=%s instance=%s target=%s ttl=%s echo_id=%s\n' \
+    "$1" "$instance" "$target" "$ttl" "$identifier"
 printf '0\n' > "$instance/tracing_on"
+printf 'trace_clock='
+cat "$instance/trace_clock"
 
 for event in netif_receive_skb net_dev_queue net_dev_start_xmit net_dev_xmit; do
     directory=$instance/events/net/$event
@@ -45,7 +48,8 @@ done
 
 printf '1\n' > "$instance/tracing_on"
 status=0
-ip netns exec mln-left ping -4 -n -t "$ttl" -c 2 -W 1 "$target" || status=$?
+ip netns exec mln-left ping -4 -n -e "$identifier" -t "$ttl" -c 2 -W 1 "$target" ||
+    status=$?
 printf '0\n' > "$instance/tracing_on"
 printf 'ping_exit=%s\n' "$status"
 cat "$instance/trace"
@@ -53,4 +57,5 @@ for stats in "$instance"/per_cpu/cpu*/stats; do
     printf '%s\n' "$stats"
     grep -E 'overrun|dropped events' "$stats"
 done
+printf 'capture_complete=1\n'
 exit "$status"

@@ -1,6 +1,6 @@
 # 第 58 章 Netlink、Rtnetlink 与网络配置接口实现
 
-> 状态：V0.2 知识笔记初稿。
+> 状态：V0.3 技术原理已完善。
 > 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
 > 软件与文档版本：iproute2 `v6.1.0`，实际安装版本待记录。
 > 实验状态：Linux 实验未验证。
@@ -25,6 +25,14 @@
 
 修改一块已有设备时，`__rtnl_newlink()` 可进入 `do_setlink()`。收到请求确认（ACK）时，`NLMSG_ERROR` 的错误码为 0 表示成功，负值表示失败。订阅端收到的是另一条异步消息。管理程序应按发送方和序号匹配回复，导出被打断或发现丢失时重新查询，避免把通知当作完整快照。
 
+### 用一次 MTU 更新区分三种证据
+
+进程向路由 Netlink 提交带接口索引和 `IFLA_MTU` 的修改请求。`do_setlink()` 调用设备层验证并修改 MTU。请求方要求 `NLM_F_ACK` 时，用对应序号的确认判断请求结果。若订阅者收到链路组通知，它看到的是设备状态报告。同一接口稍后再次变化时，要用查询结果刷新状态。
+
+单条链路请求可以携带多个属性。`do_setlink()` 会按代码中的次序处理，例如先改 MTU，后面再尝试重命名或设置别名。若后面的操作失败，先前生效的属性可能保留。排查时保留错误码，按实际支持情况读取扩展确认（Extended ACK），再用查询核对各属性当前值。
+
+导出通常跨多个回复缓冲区。读取程序应收齐同一请求的分段消息，看完成消息中的状态和中断标志。遇到导出中断或通知丢失时，用新的查询重建视图。跨命名空间管理时还需确认套接字和目标对象所在空间以及相应权限，不能只靠接口索引匹配。
+
 ## 4. 内核源码索引与参考资料
 
 | Linux `v6.1.194` | 阅读重点 |
@@ -32,6 +40,7 @@
 | [`include/uapi/linux/netlink.h`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/uapi/linux/netlink.h?h=v6.1.194#n49)、[`include/uapi/linux/if_link.h`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/uapi/linux/if_link.h?h=v6.1.194#n298)、[`include/uapi/linux/rtnetlink.h`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/uapi/linux/rtnetlink.h?h=v6.1.194#n28) | 标志、属性与消息类型 |
 | [`net/netlink/af_netlink.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/netlink/af_netlink.c?h=v6.1.194#n2498)、[`net/core/rtnetlink.c` 第 6060 行](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/rtnetlink.c?h=v6.1.194#n6060) | 消息遍历、权限、导出和单次操作 |
 | [`net/core/rtnetlink.c` 第 3480 行](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/rtnetlink.c?h=v6.1.194#n3480)、[`net/core/rtnetlink.c` 第 6267 行](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/rtnetlink.c?h=v6.1.194#n6267) | 新建与更新分支、链路类处理器注册 |
+| [`do_setlink()`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/rtnetlink.c?h=v6.1.194#n2715)、[`netlink_dump_done()`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/netlink/af_netlink.c?h=v6.1.194#n2151) | 属性修改顺序和导出完成消息 |
 
 用户端对照 iproute2 `v6.1.0` 的 [do_iplink()](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/ip/iplink.c?h=v6.1.0#n1812)。
 

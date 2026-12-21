@@ -14,7 +14,7 @@
 
 ## 阅读入口
 
-本篇第 52—74 章均已建立 V0.2 知识笔记初稿。章序与章节链接统一在[全书目录](../SUMMARY.md)维护。
+本篇第 52—74 章已完成 V0.3 技术原理扩写和复核。章序与章节链接见[全书目录](../SUMMARY.md)。
 
 首次阅读可从[第 52 章](52-kernel-source-reading.md)准备 Linux `v6.1.194` 源码，先查对象归属和回调注册，再沿一条具体路径追踪。各章源码表直接链接到稳定树对应文件，核对范围见[内核资料](../references/kernel.md)。
 
@@ -27,6 +27,6 @@
 | 选定出口之后还要等什么 | [第 65 章](65-neighbor-state-machine.md)的邻居解析与[第 62 章](62-packet-transmit-path.md)的发送队列 |
 | 如何确认在哪一步出现差异 | [第 74 章](74-kernel-network-debugging-and-regression.md)与[内核收发跟踪实验](../labs/kernel-tracing/README.md) |
 
-已核对发布包和选定源码。Linux 内核构建、物理网卡收发及网络实验均未验证，实验所需环境与清理步骤见[实验索引](../labs/README.md)。
+复核以 Linux `v6.1.194` 发布包为依据，已完成书稿、示例语法、离线算例及跟踪脚本模拟检查。Linux 内核构建、物理网卡收发及网络实验均未验证。核对范围见[版本基线](../docs/version-baseline.md)，运行条件与清理步骤见[实验索引](../labs/README.md)。
 
 [返回项目首页](../README.md)

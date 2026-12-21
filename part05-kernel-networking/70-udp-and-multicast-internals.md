@@ -1,6 +1,6 @@
 # 第 70 章 UDP 与 IP 组播内核实现
 
-> 状态：V0.2 知识笔记初稿。
+> 状态：V0.3 技术原理已完善。
 > 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
 > 软件与文档版本：Python 3.9 系列文档，Linux 实际解释器版本待记录。
 > 实验状态：Linux 实验未验证。
@@ -28,10 +28,17 @@ IPv4 普通发送从 `udp_sendmsg()` 处理目的端点、选路与数据组装�
 2. 本地 UDP 匹配还要看端口、绑定地址、设备、对端及源过滤。Linux IPv4 的 `mc_all` 默认置位。`ip_mc_sf_allow()` 找不到该套接字的匹配成员时会参考它，因此不能断言所有未显式加组的通配绑定套接字都收不到包。
 3. [第 21 章](../part02-layer2/21-multicast-snooping-and-mdb.md)的桥组播数据库决定二层端口复制。[第 35 章](../part03-layer3/35-ip-multicast-routing.md)的组播路由缓存供 `ip_mr_input()` 和 `ip_mr_forward()` 等跨接口路径使用。本机成功加组不会自动建立组播路由。
 
+### 一次本机发送经过两次分发选择
+
+取下面的 `239.1.2.3:39070`。发送端指定出口为 A 的直连接口，并启用本机组播回送。`ip_mc_output()` 可以先克隆一份进入本机回送，再检查原包的 TTL。TTL 为 0 时，原包停止外发。回送副本进入本地输入后，UDP 才依据各套接字的绑定和接收条件分发。
+
+同一命名空间内，显式加入成员的套接字按自己的源过滤状态判断。在组已经由其他套接字加入并由 IP 层交付的前提下，未加组的通配绑定者若保持 `IP_MULTICAST_ALL=1`，仍可能匹配。关闭该选项后，没有匹配成员的套接字会被 `ip_mc_sf_allow()` 拒绝。因而“这个接口收到组流量”和“某个进程有资格收这份数据报”需要分别核对。
+
 ## 4. 内核源码索引与参考资料
 
 | Linux `v6.1.194` | 阅读重点 |
 | --- | --- |
+| [`ip_mc_output()`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/ip_output.c?h=v6.1.194#n359)、[`ip_mc_sf_allow()`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/igmp.c?h=v6.1.194#n2661)、[`IP_MULTICAST_ALL` 定义](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/uapi/linux/in.h?h=v6.1.194#n163) | 先做本机回送再检查 TTL，按各套接字成员状态过滤 |
 | [`net/ipv4/udp.c` 第 2476 行](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/udp.c?h=v6.1.194#n2476)、[`net/ipv4/udp.c` 第 2339 行](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/udp.c?h=v6.1.194#n2339)、[`net/ipv6/udp.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv6/udp.c?h=v6.1.194#n920) | 长度检查、端点筛选、克隆与接收队列 |
 | [`net/ipv4/ip_sockglue.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/ip_sockglue.c?h=v6.1.194#n1210)、[`net/ipv4/igmp.c` 第 2187 行](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/igmp.c?h=v6.1.194#n2187)、[`net/ipv6/mcast.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv6/mcast.c?h=v6.1.194#n172) | 套接字加入及接口成员维护 |
 | [`net/ipv4/af_inet.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/af_inet.c?h=v6.1.194#n358)、[`net/ipv4/igmp.c` 第 2661 行](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/igmp.c?h=v6.1.194#n2661) | IPv4 默认组播接收范围和源过滤 |
@@ -41,7 +48,7 @@ IPv4 普通发送从 `udp_sendmsg()` 处理目的端点、选路与数据组装�
 
 ## 5. 基础验证
 
-只需[基础网络隔离实验](../labs/network-basics/README.md)的直连拓扑。确认 A 的 UDP 39070 端口空闲。在 A 内建立两个独立接收者，均显式加组，使用本机组播回送验证一对多交付。先确认 `mln-a0` 已启用并具有 `192.0.2.1`，命名空间中没有其他测试流量。
+只需[基础网络隔离实验](../labs/network-basics/README.md)的直连拓扑。确认 A 的 UDP 39070 端口空闲。在 A 内建立四个独立接收者，对照显式加组、采用默认接收选项及只允许本套接字所加组的情况。先确认 `mln-a0` 已启用并具有 `192.0.2.1`，命名空间中没有其他测试流量。
 
 ```sh
 sudo ip netns exec mln-a python3 - <<'PY'
@@ -51,29 +58,46 @@ from contextlib import ExitStack
 group, port = "239.1.2.3", 39070
 interface = socket.inet_aton("192.0.2.1")
 membership = socket.inet_aton(group) + interface
+# Python 可能未导出此常量。49 来自本章所引的 Linux UAPI。
+multicast_all = getattr(socket, "IP_MULTICAST_ALL", 49)
+cases = (
+    ("joined-a", True, False),
+    ("joined-b", True, True),
+    ("default-without-join", False, False),
+    ("restricted-without-join", False, True),
+)
 with ExitStack() as stack:
     receivers = []
-    for _ in range(2):
+    for label, joined, restricted in cases:
         rx = stack.enter_context(socket.socket(socket.AF_INET, socket.SOCK_DGRAM))
         rx.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         rx.bind(("", port))
-        rx.setsockopt(socket.IPPROTO_IP, socket.IP_ADD_MEMBERSHIP, membership)
+        if restricted:
+            rx.setsockopt(socket.IPPROTO_IP, multicast_all, 0)
+        if joined:
+            rx.setsockopt(socket.IPPROTO_IP, socket.IP_ADD_MEMBERSHIP, membership)
         rx.settimeout(2)
-        receivers.append(rx)
+        receivers.append((label, rx, joined or not restricted))
     tx = stack.enter_context(socket.socket(socket.AF_INET, socket.SOCK_DGRAM))
     tx.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_IF, interface)
     tx.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_LOOP, 1)
     tx.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_TTL, 0)
     tx.sendto(b"one-datagram", (group, port))
-    for rx in receivers:
-        payload, peer = rx.recvfrom(128)
-        if payload != b"one-datagram":
-            raise ValueError((peer, payload))
-        print(rx.fileno(), peer, payload)
+    for label, rx, expected_data in receivers:
+        try:
+            payload, peer = rx.recvfrom(128)
+        except socket.timeout:
+            if expected_data:
+                raise
+            print(label, "no datagram")
+            continue
+        if not expected_data or payload != b"one-datagram":
+            raise ValueError((label, peer, payload))
+        print(label, peer, payload)
 PY
 ```
 
-**预期结果**为两个接收者都读到同一载荷，程序打印两个不同的描述符及相同的源端点与数据。TTL 设为 0，只检查本机回送。超时先查接口、成员、绑定、过滤策略和回送选项。退出上下文会关闭套接字，随后按原实验清理。此步骤不验证交换机或路由器的组播复制。
+**预期结果**为两个已加组者和采用默认选项的未加组者都读到相同源端点和载荷。关闭 `IP_MULTICAST_ALL` 且未加组的接收者超时。前三个接收者已有结果后，第四个超时才有对照意义。TTL 设为 0，实验范围为本机回送。若应当收包的接收者超时，先查接口、成员、绑定、过滤策略和回送选项。退出上下文会关闭套接字，随后按原实验清理。
 
 ## 6. 本章小结
 
@@ -81,6 +105,6 @@ PY
 
 ## 7. TODO
 
-- [ ] 增加显式关闭 `IP_MULTICAST_ALL` 的对照，比较未加组的通配绑定端点与显式加组端点。
+- [ ] 在目标 Linux 上运行四个接收者的回送对照，另行比较带源过滤的组成员。
 
 [全书目录](../SUMMARY.md) · [本篇说明](README.md) · [上一章](69-tcp-stack-and-congestion-control-internals.md) · [下一章](71-netfilter-and-nf-tables-internals.md)

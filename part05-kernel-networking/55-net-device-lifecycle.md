@@ -1,6 +1,6 @@
 # 第 55 章 `struct net_device` 与网络设备生命周期
 
-> 状态：V0.2 知识笔记初稿。
+> 状态：V0.3 技术原理已完善。
 > 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
 > 软件与文档版本：iproute2 `v6.1.0`，操作与环境沿用基础网络隔离实验。
 > 实验状态：Linux 实验未验证。
@@ -28,12 +28,25 @@
 
 以 Dummy 驱动为例，`dummy_setup()` 设置 `needs_free_netdev`。注册成功后，注销流程可安排核心释放设备。`dummy_dev_init()` 和 `dummy_dev_uninit()` 分别分配和释放每 CPU 统计。若注册本身失败，自动释放约定尚未生效，仍要查创建者的错误出口。手动管理的驱动则要配对自己的 `free_netdev()`。
 
+### 从一次接口启用区分三种状态
+
+假设设备刚注册，接口尚未启用。按所在空间和 `ifindex` 可以查询它。执行 `ip link set dev <接口> up` 时，核心在既有对象上执行 `__dev_open()`。若驱动打开失败，设备仍处于注册状态，但这次启用未成功。若打开成功，管理标志 `IFF_UP` 生效，物理载波仍要等待驱动报告。拔掉网线也可能产生状态通知，此时管理标志仍为启用。
+
+| 操作 | 应核对的对象或状态 |
+| --- | --- |
+| 关闭同一接口 | Qdisc 停用，由驱动的停止回调撤销运行资源，原接口仍可查询 |
+| 恢复链路 | 观察驱动报告的载波与 `LOWER_UP`，并保留管理状态单独对照 |
+| 删除虚拟设备 | 查注销通知和索引移除，再查尚未归还的设备引用 |
+
+`register_netdevice()` 在通知订阅子系统前已把设备加入索引。若 `NETDEV_REGISTER` 通知失败，核心进入注销回退，并清掉 `needs_free_netdev`，让调用者显式释放。判断失败清理时要确认走到了哪一步。例如 `ndo_init` 自己失败时，初始化回调须处理其部分分配。后续阶段失败则有单独的 `ndo_uninit` 路径。见[并发查找](53-network-context-locking-and-rcu.md)。
+
 ## 4. 内核源码索引与参考资料
 
 | Linux `v6.1.194` | 阅读重点 |
 | --- | --- |
 | [`include/linux/netdevice.h`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/linux/netdevice.h?h=v6.1.194#n2042)、[`net/core/dev.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/dev.c?h=v6.1.194#n10429) | 设备、操作表、加锁包装和注销后的待办处理 |
 | [`drivers/net/dummy.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/drivers/net/dummy.c?h=v6.1.194#n92)、[`Documentation/networking/netdevices.rst`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/Documentation/networking/netdevices.rst?h=v6.1.194#n90) | 虚拟设备的回调组合、自动释放条件与失败责任 |
+| [`__dev_open()`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/dev.c?h=v6.1.194#n1468)、[`register_netdevice()`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/dev.c?h=v6.1.194#n10199) | 管理启用、注册发布及错误退出 |
 
 ## 5. 基础验证
 

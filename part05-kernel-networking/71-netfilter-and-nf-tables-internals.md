@@ -1,6 +1,6 @@
 # 第 71 章 Netfilter Hook 与 nf_tables 实现
 
-> 状态：V0.2 知识笔记初稿。
+> 状态：V0.3 技术原理已完善。
 > 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
 > 软件与文档版本：nftables `v1.0.6`，规则沿用第四篇实验。
 > 实验状态：Linux 实验未验证。
@@ -32,10 +32,17 @@
 
 本版本有一个调试细节。规则裁决为丢弃时，`nft_do_chain()` 可用 `NF_DROP_REASON()` 先释放 skb，再返回带错误信息的 `NF_STOLEN`。只查外层的 `case NF_DROP` 会漏掉这种丢弃。
 
+### 用两个基础链推导同一次裁决
+
+设同一命名空间的 IPv4 转发包先进入优先级 10 的链，命中 `counter accept`。表达式运行到接受裁决后结束当前链。`nf_hook_slow()` 继续调用优先级 20 的链。如果后者匹配相同报文并丢弃，两条规则的计数都增加，报文在退出该挂接点前终止。
+
+在优先级 10 的链里移动计数位置也会改变含义。计数写在条件后面时，只统计通过该条件的报文。若把它放到条件之前，后续表达式即使给出 `NFT_BREAK`，这次已发生的计数仍保留。排查时按“进入挂接点、经过链、命中规则、返回底层路径”检查证据。连接跟踪和地址转换还需核对它们注册的是哪个挂接点。见[第 72 章](72-conntrack-and-nat-internals.md)。
+
 ## 4. 内核源码索引与参考资料
 
 | Linux `v6.1.194` | 阅读重点 |
 | --- | --- |
+| [`nf_hook_slow()`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/netfilter/core.c?h=v6.1.194#n621)、[`nft_do_chain()`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/netfilter/nf_tables_core.c?h=v6.1.194#n228) | 链外的裁决传播、链内的寄存器与表达式次序 |
 | [`net/ipv4/ip_input.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/ip_input.c?h=v6.1.194#n566)、[`include/linux/netfilter.h` 第 25 行](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/linux/netfilter.h?h=v6.1.194#n25)、[`include/linux/netfilter.h` 第 308 行](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/linux/netfilter.h?h=v6.1.194#n308)、[`include/uapi/linux/netfilter_ipv4.h`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/uapi/linux/netfilter_ipv4.h?h=v6.1.194#n34) | 释放约定、继续函数及优先级常量 |
 | [`net/netfilter/core.c` 第 104 行](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/netfilter/core.c?h=v6.1.194#n104)、[`net/netfilter/core.c` 第 621 行](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/netfilter/core.c?h=v6.1.194#n621) | 注册排序与外层遍历 |
 | [`net/netfilter/nf_tables_api.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/netfilter/nf_tables_api.c?h=v6.1.194#n9768)、[`net/netfilter/nft_chain_filter.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/netfilter/nft_chain_filter.c?h=v6.1.194#n14)、[`net/netfilter/nf_tables_core.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/netfilter/nf_tables_core.c?h=v6.1.194#n228) | 事务提交、过滤链入口与表达式求值 |
@@ -46,7 +53,39 @@
 
 复用[软件路由器实验](../labs/linux-router/README.md)步骤 A、B。先确认两个方向都有路，再分别由 A、B 发起新的 Echo 请求，同时保存 R 两侧抓包和过滤规则计数。对照 `forward` 首条只统计 TCP 5201 的规则与末条丢弃规则。
 
-**预期结果**为 A 发起的 Echo 可通过，B 新发起的请求在 `r1` 可见并使末条丢弃计数增加。Echo 不应命中 TCP 计数条件。该实验验证规则位置与行为，不直接观测两个同挂接点基础链的顺序。按实验页清理。
+**预期结果**为 A 发起的 Echo 可通过，B 新发起的请求在 `r1` 可见并使末条丢弃计数增加。Echo 不应命中 TCP 计数条件。
+
+随后在同一管理终端用步骤 B 定义的 `mln_router_load` 加载以下只作用于本次实验流量的独立规则。此时应保留原过滤表，尚未启用实验的流表。`create table` 要求测试表名可用。加载失败时停止，并保留现有配置。
+
+```sh
+mln_router_load <<'NFT'
+create table inet mln_hook_order {
+    chain early {
+        type filter hook forward priority 10; policy accept;
+        iifname "r0" oifname "r1" ip saddr 192.0.2.1 ip daddr 198.51.100.2 icmp type echo-request counter accept
+    }
+    chain late {
+        type filter hook forward priority 20; policy accept;
+        iifname "r0" oifname "r1" ip saddr 192.0.2.1 ip daddr 198.51.100.2 icmp type echo-request counter drop
+    }
+}
+NFT
+```
+
+逐条执行并保存结果。第二条命令预期返回非零。
+
+```sh
+sudo ip netns exec mln-router nft list table inet mln_hook_order
+sudo ip netns exec mln-left ping -4 -n -e 52071 -c 2 -W 1 198.51.100.2
+sudo ip netns exec mln-router nft list table inet mln_hook_order
+```
+
+**预期结果**为相同的 Echo 请求使两条测试规则的计数都增加，`r1` 无对应请求。只在本次加载成功后删除测试表，复测请求恢复后按原实验页清理。
+
+```sh
+sudo ip netns exec mln-router nft delete table inet mln_hook_order
+sudo ip netns exec mln-left ping -4 -n -e 52171 -c 2 -W 1 198.51.100.2
+```
 
 ## 6. 本章小结
 
@@ -54,6 +93,6 @@
 
 ## 7. TODO
 
-- [ ] 在实验空间增加两个优先级不同的测试基础链，对比前链接受与后链丢弃时的计数和释放原因。
+- [ ] 在目标 Linux 上记录两条基础链的计数与两侧抓包，另用释放事件核对后链丢弃的原因。
 
 [全书目录](../SUMMARY.md) · [本篇说明](README.md) · [上一章](70-udp-and-multicast-internals.md) · [下一章](72-conntrack-and-nat-internals.md)

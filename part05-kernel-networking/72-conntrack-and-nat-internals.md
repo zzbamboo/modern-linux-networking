@@ -1,6 +1,6 @@
 # 第 72 章 Conntrack 与 NAT 内核实现
 
-> 状态：V0.2 知识笔记初稿。
+> 状态：V0.3 技术原理已完善。
 > 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
 > 软件与文档版本：nftables `v1.0.6`、conntrack 1.4.7 手册，DNS 工具沿用第四篇。
 > 实验状态：Linux 实验未验证。
@@ -32,10 +32,24 @@
 
 已有绑定的后续报文可直接使用 `nf_nat_packet()`。`nf_nat_manip_pkt()` 通过反转另一方向元组得到目标，原方向改源，对应回包改目的。因此 NAT 规则的计数不能代表所有被改写的数据包，修改规则后也要区分新旧连接。
 
+### 固定元组与新元组为什么得到不同结果
+
+假设伪装已为 `53002` 建立绑定，收到答复后用同一个源端口和目标继续发送。连接跟踪可命中同一原始方向键，NAT 使用已有绑定改写，端口 P 保持这条连接的值。新的 UDP 源端口会形成不同的元组，需要另做跟踪与转换选择。
+
+| 状态 | 可以推导的结果 |
+| --- | --- |
+| 已确认且已初始化相应转换 | 继续经过 NAT 挂接点时使用原映射。只删除匹配规则不会立刻清除这条连接的绑定 |
+| 确认前已被过滤掉 | 有可能创建过未确认对象，普通已确认表中不一定能看到。下一次请求需重新判断 |
+| 查找命中应答方向 | 根据方向选择逆向转换。在本例中改写目标，再查询发往 A 的路由 |
+| 跟踪条目已过期 | 后续报文失去原绑定。首个能建立新跟踪的包按当时规则处理 |
+
+`nf_nat_setup_info()` 分别记录绑定已初始化和实际发生地址转换的状态。一个已初始化的空绑定同样可以避免对后续报文重复查 NAT 规则。回包仍应经过持有相同连接与绑定的处理路径，否则目标可能保持 R 的外侧地址。相关回程问题见[第 42 章](../part04-linux-router/42-nat-and-hairpin.md)。
+
 ## 4. 内核源码索引与参考资料
 
 | Linux `v6.1.194` | 阅读重点 |
 | --- | --- |
+| [`nf_nat_setup_info()`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/netfilter/nf_nat_core.c?h=v6.1.194#n580)、[`nf_nat_inet_fn()`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/netfilter/nf_nat_core.c?h=v6.1.194#n714)、[`nf_nat_manip_pkt()`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/netfilter/nf_nat_proto.c?h=v6.1.194#n419) | 按方向初始化绑定、重用映射及改写目标 |
 | [`include/net/netfilter/nf_conntrack.h`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/net/netfilter/nf_conntrack.h?h=v6.1.194#n75)、[`net/netfilter/nf_conntrack_proto.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/netfilter/nf_conntrack_proto.c?h=v6.1.194#n228)、[`net/netfilter/nf_conntrack_core.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/netfilter/nf_conntrack_core.c?h=v6.1.194#n1888) | 两方向索引、处理时机与确认 |
 | [`net/netfilter/nft_masq.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/netfilter/nft_masq.c?h=v6.1.194#n98)、[`net/netfilter/nf_nat_masquerade.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/netfilter/nf_nat_masquerade.c?h=v6.1.194#n28) | IPv4 伪装表达式和出口地址选择 |
 | [`net/netfilter/nf_nat_core.c` 第 580 行](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/netfilter/nf_nat_core.c?h=v6.1.194#n580)、[`net/netfilter/nf_nat_core.c` 第 714 行](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/netfilter/nf_nat_core.c?h=v6.1.194#n714)、[`net/netfilter/nf_nat_proto.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/netfilter/nf_nat_proto.c?h=v6.1.194#n419) | 绑定、应答键调整和逐包改写 |

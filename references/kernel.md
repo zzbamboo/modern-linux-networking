@@ -150,6 +150,8 @@
 
 2026-12-15 复核 [Linux 6.1.194 发布包](https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.1.194.tar.xz)的 SHA-256 与留存的[官方清单](https://cdn.kernel.org/pub/linux/kernel/v6.x/sha256sums.asc)一致。按各章引用路径将本地文件与发布归档逐字节比对。下表按问题列出检索起点，各章第 4 节给出具体文件、行号和核对范围，均固定到 Linux 稳定树 `v6.1.194`。这里的核对限于源码阅读，不代表已构建或运行内核。
 
+2026-12-21 按 `v6.1.194` 复核第五篇的 V0.3 扩写。补查设备发布与失败回退、DMA 映射失败后的返回和释放、NAPI 补调度、双栈分派、路由结果抑制、组播套接字过滤、规则裁决与调度记账。各章源码表记录具体位置，离线验证范围见[版本基线](../docs/version-baseline.md)。
+
 | 主题与章节 | 主要源码和核对范围 |
 | --- | --- |
 | 构建与并发（[第 52 章](../part05-kernel-networking/52-kernel-source-reading.md)、[第 53 章](../part05-kernel-networking/53-network-context-locking-and-rcu.md)） | [`Documentation/admin-guide/README.rst`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/Documentation/admin-guide/README.rst?h=v6.1.194)、[`net/Makefile`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/Makefile?h=v6.1.194)、[`Documentation/locking/locktypes.rst`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/Documentation/locking/locktypes.rst?h=v6.1.194)、[`Documentation/RCU/whatisRCU.rst`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/Documentation/RCU/whatisRCU.rst?h=v6.1.194)。独立输出目录、编译条件、设备按名查找的锁和引用约定 |

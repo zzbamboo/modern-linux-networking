@@ -1,6 +1,6 @@
 # 第 60 章 硬中断、软中断与 NAPI
 
-> 状态：V0.2 知识笔记初稿。
+> 状态：V0.3 技术原理已完善。
 > 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
 > 软件与文档版本：采用同版内核源码和随附文档。
 > 实验状态：已核对轮询分支，实际中断与轮询未验证。
@@ -33,10 +33,17 @@ flowchart TD
 - **一次软中断。** `net_rx_action()` 在多个实例间扣减 `netdev_budget`，还检查 `netdev_budget_usecs` 对应的时间限制。达到限制时可增加 `time_squeeze` 并延后剩余工作。这一计数不直接表示丢了几个包。
 - **恰好用完。** 即使最后一个就清空了接收环，`igb` 在本轮收到恰好 `budget` 个包时仍按未完成处理。下轮可能无包可收。只有完成函数允许时，该驱动才重新允许相应中断。
 
+### 当新的工作与完成操作重叠
+
+假设某个队列向量的 NAPI 已被调度，又有一次 `napi_schedule()` 尝试。普通 `napi_schedule_prep()` 会在已经调度时记录 `NAPIF_STATE_MISSED`，避免重复把实例加入列表。随后驱动认为已做完本轮工作，调用 `napi_complete_done()`。如果完成处理读到错过标志，核心保留调度状态、再安排一次轮询，并返回 `false`。`igb` 此时不会走正常的中断重新启用分支。
+
+比较三个观测量时，设备中断统计说明通知次数，`napi_poll` 的 `work` 是回调返回值，接口统计按设备的计数定义累计。收到 63 个包但发送完成项未清完时，`igb` 可能照样返回 64。观察满预算应同时检查收发方向和后续轮询。普通 NAPI 完成过程中也可能刷新 GRO 列表，随后才出现协议层的批量接收事件。见[第 63 章](63-segmentation-and-checksum-offloads.md)。
+
 ## 4. 内核源码索引与参考资料
 
 | Linux `v6.1.194` | 阅读重点 |
 | --- | --- |
+| [`napi_schedule_prep()`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/dev.c?h=v6.1.194#n6170)、[`napi_complete_done()`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/dev.c?h=v6.1.194#n6213) | 错过标志、补调度、完成返回及聚合列表 |
 | [`include/linux/netdevice.h`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/linux/netdevice.h?h=v6.1.194#n482)、[`net/core/dev.c` 第 4513 行](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/dev.c?h=v6.1.194#n4513) | 调度准备、本地入队、线程化分支 |
 | [`net/core/dev.c` 第 6667 行](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/dev.c?h=v6.1.194#n6667)、[`net/core/dev.c` 第 6837 行](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/dev.c?h=v6.1.194#n6837)、[`kernel/softirq.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/kernel/softirq.c?h=v6.1.194) | 回调权重、软中断预算与执行环境 |
 | [`drivers/net/ethernet/intel/igb/igb_main.c` 第 7033 行](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/drivers/net/ethernet/intel/igb/igb_main.c?h=v6.1.194#n7033)、[`drivers/net/ethernet/intel/igb/igb_main.c` 第 8158 行](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/drivers/net/ethernet/intel/igb/igb_main.c?h=v6.1.194#n8158) | 队列中断、轮询返回值与重新启用中断 |

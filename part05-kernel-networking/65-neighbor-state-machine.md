@@ -1,6 +1,6 @@
 # 第 65 章 Neighbor 子系统与邻居状态机实现
 
-> 状态：V0.2 知识笔记初稿。
+> 状态：V0.3 技术原理已完善。
 > 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
 > 软件与文档版本：iproute2 `v6.1.0`、iputils `20250605` 资料，实际版本待记录。
 > 实验状态：Linux 实验未验证。
@@ -27,10 +27,20 @@ IPv4 地址解析协议（ARP）的 `arp_tbl` 与 IPv6 邻居发现（ND）的 `
 
 等待队列也有内存代价。实现用 `arp_queue_len_bytes` 和 `skb->truesize` 对照字节限制，新包到来时可能淘汰旧包。队列名称含 ARP，但这段代码位于通用邻居层。观察到路由存在、出口只有探测包时，应先检查等待的是哪个邻居。
 
+### 解析失败和旧映射探测失败
+
+在 R 到 B 的路由保持不变的情况下，分别考虑两个起点。
+
+- 从无映射开始，队列内已有两个 `truesize` 各为 2048 字节的 skb，假设上限为 4096 字节且还未收到应答。第三个同样大小的 skb 到达时，旧包从队头淘汰，新包排到末尾。4096 字节在这里是内存记账值。若队列已空而新包单独就超过限制，本版本的代码仍可接纳这个新包。
+- 从已有 `STALE` 映射开始，第一次发送可以使用缓存的 MAC，并进入 `DELAY`。如果此后没有获得充分确认，定时器再转入 `PROBE`。因此旧地址已经变化时，出口可以先看到发往旧 MAC 的数据，随后才出现邻居探测。
+
+`NUD_VALID` 包含 `STALE`、`DELAY` 和 `PROBE`。`NUD_CONNECTED` 的范围更窄，可供满足条件的缓存头部快路径选择。用 `ip neigh` 记录状态时，同时保存下一跳、设备和探测时间，才能解释同一时刻为何既有数据又有探测。
+
 ## 4. 内核源码索引与参考资料
 
 | Linux `v6.1.194` | 阅读重点 |
 | --- | --- |
+| [`NUD_VALID` 与 `NUD_CONNECTED`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/net/neighbour.h?h=v6.1.194#n38)、[限制未解析队列](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/neighbour.c?h=v6.1.194#n1226) | 可用映射、快速发送条件及按字节淘汰 |
 | [`include/net/neighbour.h`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/net/neighbour.h?h=v6.1.194#n137)、[`net/core/neighbour.c` 第 1087 行](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/neighbour.c?h=v6.1.194#n1087) | 设备、状态、时间戳和定时器 |
 | [`net/core/neighbour.c` 第 1176 行](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/neighbour.c?h=v6.1.194#n1176)、[`net/core/neighbour.c` 第 1302 行](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/neighbour.c?h=v6.1.194#n1302) | 发送触发、排队、有效映射更新与等待包释放 |
 | [`net/ipv4/arp.c` 第 333 行](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/arp.c?h=v6.1.194#n333)、[`net/ipv4/arp.c` 第 930 行](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/arp.c?h=v6.1.194#n930)、[`net/ipv6/ndisc.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv6/ndisc.c?h=v6.1.194#n739) | 两个协议族的探测和应答处理 |

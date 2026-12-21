@@ -1,6 +1,6 @@
 # 第 57 章 Socket、`struct sock` 与协议族注册
 
-> 状态：V0.2 知识笔记初稿。
+> 状态：V0.3 技术原理已完善。
 > 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
 > 软件与文档版本：内核源码同基线，TCP 观察复用 iproute2 `v6.1.0` 和 Python 3 示例。
 > 实验状态：Linux 实验未验证。
@@ -32,6 +32,14 @@ flowchart LR
 
 反方向收包时，IP 层按协议号找接收处理程序，再由传输层定位端点。这个注册入口是 `inet_add_protocol()`，与创建时查找的 `inet_register_protosw()` 分工不同。
 
+### 监听描述符与接受到的新描述符
+
+设服务进程监听 `192.0.2.2:39004`。普通 TCP 握手完成后，监听的协议对象可有一个等待接受的已连接子对象。一次 `accept()` 在文件接口侧准备新的套接字和文件，`inet_accept()` 经监听对象的 `sk_prot->accept` 取出子对象，再把子对象关联给新的 `struct socket`。成功返回的描述符和监听描述符分别引用不同的文件及协议对象。详见[TCP 握手与接收队列](69-tcp-stack-and-congestion-control-internals.md)。
+
+监听对象可以继续接受其他连接。同一本地端口出现在多个 `ss` 条目中时，可用状态与远端地址、端口区分。若应用关闭监听描述符，已经成功接受且仍由应用持有的已连接套接字保有自己的引用。若通过 `dup()` 复制一个描述符，两个描述符则共享同一文件，关闭其中一个只释放该描述符的引用。
+
+从接收方向找不到某条连接时，应先看实际命名空间、协议和端点匹配。创建时的默认协议选择只发生一次，之后应用可以在同一个文件操作入口发送，但内核仍按当前对象的协议操作表分派。
+
 ## 4. 内核源码索引与参考资料
 
 | Linux `v6.1.194` | 阅读重点 |
@@ -39,6 +47,7 @@ flowchart LR
 | [`include/linux/net.h`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/linux/net.h?h=v6.1.194#n115)、[`include/net/sock.h`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/net/sock.h?h=v6.1.194#n360) | 通用套接字、协议对象和操作指针 |
 | [`net/socket.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/socket.c?h=v6.1.194#n1479)、[`net/core/sock.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/sock.c?h=v6.1.194#n2120) | 协议族创建、文件映射与协议对象初始化 |
 | [`net/ipv4/af_inet.c` 第 245 行](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/af_inet.c?h=v6.1.194#n245)、[`net/ipv4/af_inet.c` 第 1160 行](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/af_inet.c?h=v6.1.194#n1160) | 创建匹配、静态协议表、发送和接收注册 |
+| [`net/socket.c` 的接受入口](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/socket.c?h=v6.1.194#n1954)、[`inet_accept()`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/af_inet.c?h=v6.1.194#n764) | 新文件对象与已连接子套接字的关联 |
 
 ## 5. 基础验证
 
@@ -57,6 +66,6 @@ grep -nE 'inet_add_protocol|inet_register_protosw' net/ipv4/af_inet.c
 
 ## 7. TODO
 
-- [ ] 沿一次 accept 追踪新描述符及其子套接字，区分监听对象与已连接对象的释放时机。
+- [ ] 在目标 Linux 上记录监听、等待接受与成功接受三阶段的端点快照，核对描述符与协议对象的对应关系。
 
 [全书目录](../SUMMARY.md) · [本篇说明](README.md) · [上一章](56-skbuff-page-pool-and-memory.md) · [下一章](58-netlink-and-rtnetlink-internals.md)

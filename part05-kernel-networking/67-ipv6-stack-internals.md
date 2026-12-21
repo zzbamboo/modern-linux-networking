@@ -1,6 +1,6 @@
 # 第 67 章 IPv6 协议栈实现
 
-> 状态：V0.2 知识笔记初稿。
+> 状态：V0.3 技术原理已完善。
 > 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
 > 软件与文档版本：iproute2 `v6.1.0`、iputils `20250605` 资料，实际版本待记录。
 > 实验状态：Linux 实验未验证。
@@ -29,10 +29,25 @@
 
 本机发送可从 `ip6_local_out()` 追踪 `LOCAL_OUT` 和 `dst_output()`。普通 `ip6_output()` 处理后路由挂接点。路由器不会替源主机对普通转发 IPv6 包执行分片。
 
+### 用偏移核对一条本地首部链
+
+以网络首部起点为 0。假设目的选项首部只占 8 字节，包含的选项及长度均有效。这个例子没有逐跳选项、路由首部或分片首部。
+
+| 阶段 | `nhoff` 指向的字节 | 当前待处理首部相对网络首部的位置 |
+| --- | --- | --- |
+| 初始化基本首部之后 | 6，其值为 60，指示目的选项 | 40 |
+| 目的选项处理成功之后 | 40，其值为 17，指示 UDP | 48 |
+| UDP 分派 | 仍可用 40 定位指示 UDP 的字节 | UDP 端口从 48 开始 |
+
+选项首部的 `Hdr Ext Len` 以 8 字节为单位且不计第一个 8 字节，所以值为 0 时推进 8，值为 1 时应推进 16。若包只容纳 8 字节，却声明 16 字节，`ipv6_destopt_rcv()` 在尝试拉取完整首部时失败，UDP 查找不会发生。若配置对目的选项长度设了更小限制，还要通过该限制。
+
+把目的改为 R 右侧的另一台主机后，R 的普通转发路径通常不执行上面的本地 UDP 分派。MTU 和 Hop Limit 的检查仍会影响报文能否从右侧出去。这也是[双栈实验](../labs/dual-stack-routing/README.md)用两侧抓包验证的边界。
+
 ## 4. 内核源码索引与参考资料
 
 | Linux `v6.1.194` | 阅读重点 |
 | --- | --- |
+| [IPv6 分派循环](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv6/ip6_input.c?h=v6.1.194#n363)、[`ipv6_destopt_rcv()`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv6/exthdrs.c?h=v6.1.194#n301) | 类型字段偏移、首部长度检查与重复分派 |
 | [`net/ipv6/ip6_input.c` 第 149 行](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv6/ip6_input.c?h=v6.1.194#n149)、[`net/ipv6/route.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv6/route.c?h=v6.1.194#n2581) | 长度、逐跳选项、入站路由与目的对象 |
 | [`net/ipv6/ip6_input.c` 第 363 行](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv6/ip6_input.c?h=v6.1.194#n363)、[`net/ipv6/exthdrs.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv6/exthdrs.c?h=v6.1.194#n301)、[`net/ipv6/reassembly.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv6/reassembly.c?h=v6.1.194#n327) | 下一首部字段位置、目的选项推进和分片处理 |
 | [`net/ipv6/ip6_output.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv6/ip6_output.c?h=v6.1.194#n509)、[`net/ipv6/output_core.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv6/output_core.c?h=v6.1.194#n130) | 转发与本机输出的不同入口 |

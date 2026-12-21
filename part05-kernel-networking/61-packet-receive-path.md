@@ -1,6 +1,6 @@
 # 第 61 章 Linux 数据包接收路径
 
-> 状态：V0.2 知识笔记初稿。
+> 状态：V0.3 技术原理已完善。
 > 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
 > 软件与文档版本：跟踪事件取自同版内核，iproute2 和抓包工具沿用单跳转发实验。
 > 实验状态：Linux 实验未验证。
@@ -30,10 +30,23 @@
 
 `trace_netif_receive_skb()` 位于 `another_round` 之前，故一次函数内部重走不会自动产生第二条同名事件。
 
+### 用一帧 VLAN 单播定位分派层次
+
+取[二层实验](../labs/vlan-aware-bridge/README.md)中 B 接收的 VID 10 IPv4 单播。源设备为 `b0`。若标签仍在帧数据里，公共接收核心先把它移出首部并放入 VLAN 元数据。若设备已提供标签元数据，后续匹配同样使用标签协议和 VID。找到 `b0.10` 后，`skb->dev` 改为该逻辑设备，公共函数重新执行对应入口判断。当前接口号随之更新，`orig_dev` 仍记录最初的 `b0`。
+
+| 只改变一项 | 在哪个边界看到差异 |
+| --- | --- |
+| VID 10 的标签和逻辑设备匹配 | 可以在 `b0.10` 的视角观察上送，继续按内层协议分派 |
+| 标签仍为 VID 10，设备找不到该 VLAN 接口，且无其他处理程序接管 | 继续按当前设备处理。对普通未匹配的非零 VID，核心可标记 `PACKET_OTHERHOST`，IPv4 常规入口会丢弃该类包 |
+| 入接口挂载了接管帧的桥处理程序 | 桥可能消费或另行上送该帧。入口事件只记录到达核心的设备，需结合[桥转发路径](64-bridge-and-vlan-internals.md)判断 |
+
+列表入口按协议处理者和原设备整理可一起交付的 skb。有列表回调时，可能直接使用 `ip_list_rcv()`。观察单个 `ip_rcv()` 的命中情况时，要先排除批量交付这一分支。
+
 ## 4. 内核源码索引与参考资料
 
 | Linux `v6.1.194` | 阅读重点 |
 | --- | --- |
+| [当前设备、VLAN 和接收处理程序](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/dev.c?h=v6.1.194#n5449)、[列表分派](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/dev.c?h=v6.1.194#n5704) | 接收核心各阶段的可见位置与处理单位 |
 | [`drivers/net/veth.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/drivers/net/veth.c?h=v6.1.194#n289)、[`net/ethernet/eth.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ethernet/eth.c?h=v6.1.194#n155) | 虚拟对端分支、以太网协议识别 |
 | [`net/core/gro.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/gro.c?h=v6.1.194#n697)、[`include/net/gro.h`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/net/gro.h?h=v6.1.194#n436) | 聚合入口和普通列表提交 |
 | [`net/core/dev.c` 第 5449 行](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/dev.c?h=v6.1.194#n5449)、[`net/core/dev.c` 第 5704 行](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/dev.c?h=v6.1.194#n5704) | 公共接收、再入、协议匹配和列表交付 |

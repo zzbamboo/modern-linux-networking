@@ -1,6 +1,6 @@
 # 第 64 章 Linux Bridge 与 VLAN 内核实现
 
-> 状态：V0.2 知识笔记初稿。
+> 状态：V0.3 技术原理已完善。
 > 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
 > 软件与文档版本：iproute2 `v6.1.0`，桥配置与抓包沿用二层实验。
 > 实验状态：Linux 实验未验证。
@@ -27,17 +27,30 @@
 3. 目的 MAC 与 VID 命中本地项时可向桥设备上送。普通远端命中项选定端口，未知单播只向符合条件的端口泛洪。是否还要本地接收另看标志。
 4. `should_deliver()` 检查回送限制、端口状态和出口成员资格等。`br_handle_vlan()` 按目标端口属性处理标签。查到 FDB 仍可能在出口被拒绝。
 
+### 同一 MAC 在不同 VID 下如何区分
+
+在实验的 `pa` 收到 A 的无标签请求时，入口用 PVID 得到 VID 10。桥学习 A 的源 MAC 和 VID 10，查询目的时也带 VID 10。`pb` 是 VID 10 的带标签成员，转发副本保留对应标签。B 的 `b0.10` 按[接收路径](61-packet-receive-path.md)接手该帧。应答进入 `pb` 时已带标签，桥可在 VID 10 下学习 B。与此同时，B 用相同 MAC 在 VID 20 通信时创建独立的 FDB 项。
+
+| 只改一个条件 | 变化发生的位置 |
+| --- | --- |
+| 从 `pa` 移除 PVID | 无标签输入无法取得有效 VID，在入口准入时停止，旧 FDB 项无法参与这次决定 |
+| 保留 `pa` 的 PVID，仅移除出口 `untagged` | A 的请求仍可进桥。返回 A 的副本带 VID 10，未配置对应逻辑接口的 A 无法按原路径接收 |
+| 查到目的 MAC 对应本地 FDB 项 | 该分支调用本地上送逻辑，仍要检查桥设备自身的 VLAN 条件 |
+
+优先级标签中的 VID 0 也需要入口 PVID 才能归类。软件网桥为其补入 VID 时保留优先级（PCP）。这给出了另一个检查顺序，先看入口 VID 与成员表，再看 FDB 和出口封装。
+
 ## 4. 内核源码索引与参考资料
 
 | Linux `v6.1.194` | 阅读重点 |
 | --- | --- |
+| [`br_handle_vlan()`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/bridge/br_vlan.c?h=v6.1.194#n473)、[入口分类](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/bridge/br_vlan.c?h=v6.1.194#n534) | 出口去标签、无标签与 VID 0 的处理 |
 | [`net/8021q/vlan_core.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/8021q/vlan_core.c?h=v6.1.194#n10)、[`net/bridge/br_private.h`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/bridge/br_private.h?h=v6.1.194#n260) | VLAN 上层设备、FDB 键及端口结构 |
 | [`net/bridge/br_if.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/bridge/br_if.c?h=v6.1.194#n630)、[`net/bridge/br_input.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/bridge/br_input.c?h=v6.1.194#n76)、[`net/bridge/br_fdb.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/bridge/br_fdb.c?h=v6.1.194#n852) | 注册、准入、学习与目的查找 |
 | [`net/bridge/br_vlan.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/bridge/br_vlan.c?h=v6.1.194#n534)、[`net/bridge/br_forward.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/bridge/br_forward.c?h=v6.1.194#n21) | PVID、出口资格及标签处理 |
 
 ## 5. 基础验证
 
-按[二层交换与 VLAN 隔离实验](../labs/vlan-aware-bridge/README.md)步骤 4 和 6 操作。先按 VID 分别查 B 的 MAC，再只撤掉 `pa` 的 PVID，保留其 VLAN 10 成员与无标签出口设置。按步骤强制重新解析邻居。
+按[二层交换与 VLAN 隔离实验](../labs/vlan-aware-bridge/README.md)步骤 4 和 6 操作。先让 B 的两个 VLAN 接口分别通信，按 VID 查 B 的 MAC。再只撤掉 `pa` 的 PVID，保留其 VLAN 10 成员与无标签出口设置。按步骤强制重新解析邻居。
 
 **预期结果**为正常时 B 的同一 MAC 可分别出现在两个 VID 下。撤销 PVID 后，`pa` 仍可抓到无标签请求，`pb` 缺少相应请求。此时先查入口分类，即使 FDB 尚有旧项也无济于事。恢复 PVID、重测并按实验页清理。
 

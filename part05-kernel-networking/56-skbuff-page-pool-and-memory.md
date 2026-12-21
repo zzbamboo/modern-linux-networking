@@ -1,6 +1,6 @@
 # 第 56 章 `struct sk_buff`、Page Pool 与网络内存管理
 
-> 状态：V0.2 知识笔记初稿。
+> 状态：V0.3 技术原理已完善。
 > 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
 > 软件与文档版本：采用同版内核源码和随附文档。
 > 实验状态：只读源码与示例计算，未验证驱动回收行为。
@@ -32,13 +32,22 @@ head         data             tail         end
 
 页池（Page Pool）可供驱动重复利用接收页。`page_pool_alloc_pages()` 尝试从池内取页，不足时走分配路径。对于来源匹配的 skb，`skb_mark_for_recycle()` 设置回收标志。释放共享数据时，还要等相关引用消退。
 
-在 `__page_pool_put_page()` 中，页引用计数为 1 且不属于紧急内存保留页时，才进入可复用分支。允许直接回收、处在软中断中且缓存有空间时可直接入缓存，否则还可尝试回收环。额外引用等情况会让页脱离池的管理。释放一个克隆并不意味着网卡可以立即覆盖该页。
+在 `__page_pool_put_page()` 中，页引用计数为 1 且不属于紧急内存保留页时，才进入可复用分支。调用者保证允许直接回收、`in_softirq()` 为真且缓存有空间时可直接入缓存，否则还可尝试回收环。额外引用等情况会让页脱离池的管理。释放一个克隆后，仍要等其余引用归还才能重用同一缓冲区。
+
+### 同一个包的解析、改写与回收
+
+设接收路径先把一个 skb 克隆给另外一个处理者。上层现在需要读 60 字节，并修改其中一个首部字段。先按 `skb_headlen()` 求出当前线性长度。不足时，`pskb_may_pull()` 可把所需前缀拉到线性区。报文太短或内存准备失败都应停止，拉取成功后用新指针重新定位首部。是否能连续读与是否能安全写是两个判断，写首部时还需按共享区与修改范围准备可写数据。
+
+随后两条路径分别释放。`skb_release_data()` 会检查共享数据引用，最后一个引用释放时才清理所描述的数据区。若页片段通过页池回收路径归还，页池仍要检查页级引用。启用 `PP_FLAG_DMA_SYNC_DEV` 时，可复用页还会按池参数做设备方向的 DMA 同步。回收环满或页仍被额外引用时，池可解除其 DMA 映射和记账并交还页引用，由常规页分配器管理剩余生命周期。
+
+因此，记录一处 `kfree_skb` 只表示到达该处的 skb 正在释放。若要解释驱动能否重新投放原页，需要一起核对克隆、页引用和 DMA 归属。参见[驱动描述符与完成路径](59-network-driver-dma-and-rings.md)。
 
 ## 4. 内核源码索引与参考资料
 
 | Linux `v6.1.194` | 阅读重点 |
 | --- | --- |
 | [`include/linux/skbuff.h` 第 2408 行](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/linux/skbuff.h?h=v6.1.194#n2408)、[`include/linux/skbuff.h` 第 3674 行](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/linux/skbuff.h?h=v6.1.194#n3674) | 长度、拉入线性区、头部写时复制和回收标志 |
+| [`pskb_may_pull()`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/linux/skbuff.h?h=v6.1.194#n2683) | 前缀在线性区、超出包长及拉取失败的分支 |
 | [`net/core/skbuff.c` 第 766 行](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/skbuff.c?h=v6.1.194#n766)、[`net/core/skbuff.c` 第 1176 行](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/skbuff.c?h=v6.1.194#n1176) | 数据释放和克隆时的共享计数 |
 | [`net/core/page_pool.c` 第 460 行](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/page_pool.c?h=v6.1.194#n460)、[`net/core/page_pool.c` 第 580 行](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/page_pool.c?h=v6.1.194#n580) | 页分配、直接回收、环和退回内存子系统 |
 

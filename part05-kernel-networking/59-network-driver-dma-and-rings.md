@@ -1,6 +1,6 @@
 # 第 59 章 网卡驱动框架、DMA 与 Descriptor Ring
 
-> 状态：V0.2 知识笔记初稿。
+> 状态：V0.3 技术原理已完善。
 > 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
 > 软件与文档版本：采用同版内核源码和随附文档。
 > 实验状态：已核对 `igb` 源码，硬件收发与 DMA 行为未验证。
@@ -29,10 +29,21 @@
 
 **排错。** 若描述符可见但数据陈旧，分别检查所有权、屏障和缓存同步。若队列停住，先检查映射失败回退、完成位、清理游标和子队列唤醒。增加环深度不能修复遗漏的回收。
 
+### 发送失败后的 skb 由谁处理
+
+| 发生时机 | `igb` 做什么 | 谁还能使用这个 skb |
+| --- | --- | --- |
+| 前置空间检查失败 | 尝试停止子队列并复查可用槽位。仍不足时返回 `NETDEV_TX_BUSY` | 调度路径仍拥有未提交的 skb |
+| 映射线性区后，某个页片段映射失败 | `igb_tx_map()` 撤销本包已完成的映射，回退投放位置并释放 skb。外层清理有关的时间戳状态后返回 `NETDEV_TX_OK` | 原 skb 已被消费，本包未提交给设备 |
+| 正常投放后，硬件尚未回写本包末描述符的完成位 | 保留映射和软件记录，等待后续清理 | 设备仍可能读取数据，驱动须等完成后回收 |
+
+这也解释了为何调用返回和线上发送要分别测量。复查队列停止时还要确认清理侧确实释放了槽位。`igb_clean_tx_irq()` 的唤醒条件同时涉及本轮回收、载波、剩余描述符和设备关闭状态。见[发送返回约定](62-packet-transmit-path.md)与[NAPI 清理](60-interrupts-softirqs-and-napi.md)。
+
 ## 4. 内核源码索引与参考资料
 
 | Linux `v6.1.194` | 阅读重点 |
 | --- | --- |
+| [发送空间检查与映射](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/drivers/net/ethernet/intel/igb/igb_main.c?h=v6.1.194#n6121)、[映射失败回退](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/drivers/net/ethernet/intel/igb/igb_main.c?h=v6.1.194#n6268)、[完成后的唤醒条件](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/drivers/net/ethernet/intel/igb/igb_main.c?h=v6.1.194#n8342) | 忙返回、已消费但未投放、完成回收三个边界 |
 | [`drivers/net/ethernet/intel/igb/igb.h`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/drivers/net/ethernet/intel/igb/igb.h?h=v6.1.194#n315)、[`drivers/net/ethernet/intel/igb/igb_main.c` 第 4083 行](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/drivers/net/ethernet/intel/igb/igb_main.c?h=v6.1.194#n4083) | 环、队列向量和打开时的资源准备 |
 | [`drivers/net/ethernet/intel/igb/igb_main.c` 第 6156 行](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/drivers/net/ethernet/intel/igb/igb_main.c?h=v6.1.194#n6156)、[`drivers/net/ethernet/intel/igb/igb_main.c` 第 8201 行](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/drivers/net/ethernet/intel/igb/igb_main.c?h=v6.1.194#n8201) | 发送映射、出错回退和完成回收 |
 | [`drivers/net/ethernet/intel/igb/igb_main.c` 第 8838 行](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/drivers/net/ethernet/intel/igb/igb_main.c?h=v6.1.194#n8838)、[`drivers/net/ethernet/intel/igb/igb_main.c` 第 9041 行](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/drivers/net/ethernet/intel/igb/igb_main.c?h=v6.1.194#n9041) | 接收回写、同步与补环 |

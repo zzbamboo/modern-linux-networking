@@ -1,6 +1,6 @@
 # 第 54 章 网络子系统初始化与网络命名空间实现
 
-> 状态：V0.2 知识笔记初稿。
+> 状态：V0.3 技术原理已完善。
 > 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
 > 软件与文档版本：iproute2 `v6.1.0`，实际安装版本待记录。
 > 实验状态：Linux 实验未验证。
@@ -28,12 +28,21 @@
 
 用户空间的命名挂载点、持有该空间的进程和内核引用有各自的生命周期。删除命名挂载点后，仍有进程位于其中时不能据此宣布设备已经销毁。
 
+### 为什么启动时的顺序与新建空间不同
+
+`start_kernel()` 先调用 `net_ns_init()`，建立 `init_net` 的基础状态。稍后的 `net_dev_init()` 作为子系统初始化调用运行，注册回环设备操作时，初始命名空间已经存在，所以注册代码会给它补做初始化。用户态后来创建空间时，操作表已经登记，由新空间沿表执行。两条路径复用同一份 `loopback_net_init()`。
+
+假设有三个按顺序注册的操作 A、B、C，新空间执行 B 的初始化时失败。C 还未执行，A 要进入退出流程。`ops_init()` 同时处理为失败操作分配的通用存储，具体回调还要自行撤销已经完成的私有操作。`setup_net()` 只有在全部初始化成功后才把新空间加入全局列表。
+
+名字消失后的排查也遵循同样边界。`ip netns list` 查看的是命名挂载点，已有进程仍可在原空间查询其 `lo`。最后一个活动引用释放才会排队进入异步清理。清理工作先移除空间的可查找入口，再经过 `pre_exit`、RCU 等待及退出回调。相关引用与设备关闭的区别见[第 53 章](53-network-context-locking-and-rcu.md)和[第 55 章](55-net-device-lifecycle.md)。
+
 ## 4. 内核源码索引与参考资料
 
 | Linux `v6.1.194` | 阅读重点 |
 | --- | --- |
 | [`init/main.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/init/main.c?h=v6.1.194#n1101)、[`init/Kconfig`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/init/Kconfig?h=v6.1.194#n1268)、[`include/net/net_namespace.h`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/net/net_namespace.h?h=v6.1.194#n60) | 初始化入口、命名空间选项和回环设备指针 |
 | [`net/core/net_namespace.c` 第 313 行](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/net_namespace.c?h=v6.1.194#n313)、[`net/core/net_namespace.c` 第 1196 行](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/net_namespace.c?h=v6.1.194#n1196) | 建立、回退、异步清理，以及为已有空间注册操作 |
+| [`cleanup_net()`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/net_namespace.c?h=v6.1.194#n583) | 从可见列表移除及分阶段退出 |
 | [`net/core/dev.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/dev.c?h=v6.1.194#n11716)、[`drivers/net/loopback.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/drivers/net/loopback.c?h=v6.1.194#n215) | 回环操作注册和按空间分配的实例 |
 
 别名语义见 iproute2 `v6.1.0` 的 [ip-link(8)](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-link.8.in?h=v6.1.0)。

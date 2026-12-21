@@ -1,6 +1,6 @@
 # 第 52 章 Linux 6.1.194 网络源码组织、构建与阅读方法
 
-> 状态：V0.2 知识笔记初稿。
+> 状态：V0.3 技术原理已完善。
 > 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
 > 软件与文档版本：采用同版内核源码和随附文档。
 > 实验状态：已核对发布包和源码。Linux 编译与启动未验证。
@@ -28,12 +28,24 @@
 
 阅读笔记可写成“在什么条件下，谁持有哪个对象，下一步由哪个字段决定，失败时谁释放”。这比只列出函数出现的先后顺序更容易复核。
 
+### 把支持条件和实际执行分开
+
+| 手上的证据 | 能确定什么 | 下一步核对 |
+| --- | --- | --- |
+| 发布包含 `ip_input.c` | 这个版本提供 IPv4 接收实现 | 查 `CONFIG_INET`，确认它是否进入目标构建 |
+| 配置为 `CONFIG_INET=y` | IPv4 子目录的内建目标参与构建 | 查 `inet_init()` 注册的回调及其生效条件 |
+| 配置为 `CONFIG_VETH=m` | 同版 `drivers/net/Makefile` 把 `veth.o` 作为模块目标 | 核对模块已构建、可供运行内核加载，并确认有 Veth 实例 |
+| 入口事件有 IPv4 skb | 该位置观察到了报文 | 用设备、协议和后续事件区分单包、列表及提前接管 |
+
+源码树回答版本中有哪些实现，输出目录回答本次按什么配置构建，运行机器回答现在加载了什么。两个构建都可能显示 `6.1.194`，但采用不同配置或附带补丁。对照实验时同时保留提交或发布包身份、`.config`、实际 `uname -r` 和发行版补丁记录。
+
 ## 4. 内核源码索引与参考资料
 
 | Linux `v6.1.194` | 阅读重点 |
 | --- | --- |
 | [`Makefile`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/Makefile?h=v6.1.194#n2)、[`Documentation/admin-guide/README.rst`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/Documentation/admin-guide/README.rst?h=v6.1.194#n131) | 版本分量、独立输出目录和默认配置 |
 | [`net/Kconfig`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/Kconfig?h=v6.1.194#n71)、[`net/Makefile`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/Makefile?h=v6.1.194#n17)、[`net/ipv4/Makefile`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/Makefile?h=v6.1.194#n6) | 从配置符号追到编译单元 |
+| [`drivers/net/Kconfig`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/drivers/net/Kconfig?h=v6.1.194#n404)、[`drivers/net/Makefile`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/drivers/net/Makefile?h=v6.1.194#n33) | Veth 的三态配置与构建目标 |
 | [`net/ipv4/af_inet.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/af_inet.c?h=v6.1.194#n1957)、[`net/ipv4/ip_input.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/ip_input.c?h=v6.1.194#n566) | 类型表、注册与接收入口 |
 
 版本依据见 [Linux 6.1.194 变更记录](https://cdn.kernel.org/pub/linux/kernel/v6.x/ChangeLog-6.1.194)与[官方 SHA-256 清单](https://cdn.kernel.org/pub/linux/kernel/v6.x/sha256sums.asc)。
@@ -45,6 +57,7 @@
 ```sh
 grep -nE '^(VERSION|PATCHLEVEL|SUBLEVEL) =' Makefile
 grep -nE 'CONFIG_INET\)|ip_input\.o' net/Makefile net/ipv4/Makefile
+grep -nE '^config VETH|CONFIG_VETH' drivers/net/Kconfig drivers/net/Makefile
 grep -nE 'ip_packet_type|= ip_(list_)?rcv,' net/ipv4/af_inet.c
 ```
 

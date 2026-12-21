@@ -1,6 +1,6 @@
 # 第 63 章 GRO、GSO、TSO 与校验和卸载机制
 
-> 状态：V0.2 知识笔记初稿。
+> 状态：V0.3 技术原理已完善。
 > 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
 > 软件与文档版本：同版内核文档，tcpdump 在线手册、iperf3 3.22.1 调用说明。
 > 实验状态：Linux 实验未验证。
@@ -30,10 +30,23 @@
 
 `validate_xmit_skb()` 按当前报文的有效设备特性选择处理。若需要软件分段则调用 `skb_gso_segment()`。非该分支还会检查线性化和部分校验和，必要时由软件补齐。虚拟设备可以把部分工作继续交给后续路径。
 
+### 用同一段 TCP 字节流比较三个位置
+
+沿用下面的 4000 字节算例。假设 IPv4 首部 20 字节，TCP 首部 32 字节，普通路径 MTU 为 1500，单段载荷预算为 `1500 - 20 - 32 = 1448`。首个数据字节序号为 S 时，三段的起始序号分别为 S、S+1448、S+2896，最后一个字节之后是 S+4000。各段的 IP 长度预期分别为 1500、1500、1156 字节，计算不含链路层首部。
+
+| 观察位置 | 可能看到的单位 |
+| --- | --- |
+| 设备提交前 | 一份 GSO skb，携带 `gso_size` 和校验和计算位置 |
+| 驱动入口或独立链路观察点 | 软件分段后驱动可收到多个 skb，TSO 路径则可能提交一个大 skb，由设备在链路上生成多个段 |
+| 接收协议层 | GRO 可再次合并连续数据。丢段、标志变化或不兼容选项会影响合并边界 |
+
+`netif_skb_features()` 根据当前 skb 的封装、标签和设备检查结果计算有效特性。因此，同一个接口支持普通 TCP 的 TSO，也可能对某类封装回落到软件处理。发送抓包看到预填校验字段时，先查抓包位置及 `CHECKSUM_PARTIAL` 的计算约定。只有独立的链路观测，或接收端明确的协议校验结果，才能进一步判断线上校验和。
+
 ## 4. 内核源码索引与参考资料
 
 | Linux `v6.1.194` | 阅读重点 |
 | --- | --- |
+| [`netif_skb_features()`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/dev.c?h=v6.1.194#n3688)、[`validate_xmit_skb()`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/dev.c?h=v6.1.194#n3800) | 逐 skb 的有效特性、软件分段与校验回退 |
 | [`net/core/gro.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/gro.c?h=v6.1.194#n530)、[`net/ipv4/tcp_offload.c` 第 260 行](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/tcp_offload.c?h=v6.1.194#n260) | 聚合候选、TCP 合并条件与结束时机 |
 | [`net/core/dev.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/dev.c?h=v6.1.194#n3800)、[`net/ipv4/tcp_offload.c` 第 132 行](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/tcp_offload.c?h=v6.1.194#n132) | 能力判断、软件分段及序号调整 |
 | [`include/linux/skbuff.h`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/linux/skbuff.h?h=v6.1.194#n106)、[`Documentation/networking/segmentation-offloads.rst`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/Documentation/networking/segmentation-offloads.rst?h=v6.1.194#n27) | 不同方向的校验和语义与分段元数据 |
@@ -44,7 +57,7 @@
 
 先做一个量纲检查。假设 TCP 载荷 4000 字节，`gso_size=1448`，不考虑重传，**预期结果**为分成 1448、1448、1104 字节三段。分段前后的包数不同，覆盖的序号区间相同。
 
-再复用[软件路由器实验](../labs/linux-router/README.md)步骤 E 中未启用流表的那轮传输。开始前在 A 和 B 各开一个终端，分别执行下面第一行和第二行。按源端口区分数据连接与控制连接。
+再复用[软件路由器实验](../labs/linux-router/README.md)步骤 E 中未启用流表的那轮传输。开始前在 A 和 B 各开一个终端，分别执行下面第一行和第二行。记录 A 发起的各连接的源端口，用两端地址和端口区分数据连接与控制连接。
 
 ```sh
 sudo ip netns exec mln-left tcpdump -ni a0 -S -vv 'tcp port 5201'

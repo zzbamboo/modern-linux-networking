@@ -20,8 +20,8 @@
 | 第 24—36 章原理扩写复核 | Linux `v6.1.194`、iproute2 `v6.1.0`、nftables `v1.0.6`，Linux man-pages 6.20 | 2026-12-21 对照发布归档、[协议资料](../references/rfcs.md)和[工具资料](../references/projects.md)，核对双栈首部与邻居、差错队列、分片和路径 MTU、FIB 与标记、ECMP、VRF、RA 和组播。引用的内核、iproute2、nftables 文件分别核对 49、17、3 个，范围含直接复用的实验，详见[内核资料](../references/kernel.md) |
 | 第 37—51 章相关内核入口 | 稳定树 Tag `v6.1.194` | 2026-12-15 按发布包核对双栈转发、源校验、Netfilter、规则遍历、连接标记、NAT、PPP 通道、RA 接收与软件流表。详见[核对范围](../references/kernel.md) |
 | 第 37—51 章原理扩写复核 | Linux `v6.1.194`、iproute2 `v6.1.0`、nftables `v1.0.6` | 2026-12-21 复核三份归档摘要。对第四篇及直接复用实验、资料索引中的固定版本链接核对内核 36 个文件、iproute2 4 个文件、nftables 5 个文件。重点复核入站源校验、连接确认与超时、NAT 反向改写、软件流表双向建流及回退。见[内核资料](../references/kernel.md)和[工具资料](../references/projects.md) |
-| 第 52—74 章源码与文档 | 稳定树 Tag `v6.1.194`，Linux 6.1 系列文档辅助 | 2026-12-15 复核发布归档摘要，逐文件比对本篇链接的内核源码与归档。核对对象、执行上下文、`igb` 示例、收发路径、双栈协议、Netfilter、调度与跟踪字段。见[内核资料](../references/kernel.md) |
-| 第五篇工具与示例 | iproute2 `v6.1.0`，Python 3.9.25 文档 | 2026-12-15 核对接口别名、链路消息、`ss`、`tc` 和 FIFO 选项。其他探测、抓包及路由器工具沿用所引实验版本，安装版本待记录。见[项目资料](../references/projects.md) |
+| 第 52—74 章原理扩写复核 | 稳定树 Tag `v6.1.194`，Linux 6.1 系列文档辅助 | 2026-12-15 建立索引，2026-12-21 再核对发布包、第五篇及复用实验中所引内核文件的归档内容和行号。复核设备与数据对象、`igb` 所有权和 NAPI、双栈收发、路由结果、组播过滤、Netfilter 与调度。见[内核资料](../references/kernel.md) |
+| 第五篇工具与示例 | iproute2 `v6.1.0`、nftables `v1.0.6`、iputils `20250605`、Python 3.9.25 文档 | 2026-12-21 复核两份工具归档及所引文件，并复核接口别名、链路消息、`ss`、`tc` FIFO 及按句柄删除、nft 独占建表和 Echo 标识符。实际 Linux 安装版本待记录。见[项目资料](../references/projects.md) |
 | 内核官方文档 | `docs.kernel.org/6.1/` | 6.1 系列辅助资料，不等同于 6.1.194 的逐项实现依据 |
 | Linux man-pages | 第 1—6 章原记录为 6.19，第 3、7—14、29 章补查的页面标注 6.20 | 用于用户空间接口语义，版本独立于内核。各次查阅范围见[系统接口资料](../references/kernel.md) |
 | 第 1—3 章工具资料 | iproute2 `v6.1.0`，Python Socket 3.9.25 文档，tcpdump、Wireshark 在线资料 | 2026-12-17 核对接口、路由规则、邻居与监听查询，以及 UDP `recvmsg()` 截断标志。实际安装版本待记录。见[项目资料](../references/projects.md) |
@@ -64,8 +64,8 @@
 | [软件路由器与双栈访问控制实验](../labs/linux-router/README.md) | `labs/linux-router/`，未验证 | 复用双栈三节点，检查网关输入、转发、UDP 连接标记、DNS 缓存、IPv4 伪装和软件流表。2026-12-21 增加两种地址族的 UDP/TCP 正反向 DNS 对照与独立 Echo 标识。尚未在 Linux 执行 `nft -c` 或加载规则 |
 | 第四篇其他网络观察 | 第 38、45—48 章，未验证 | 复用双栈和路由查找实验，对照回程、1492 字节 MTU 及选表回退。FRR、VRRP 观察以已有隔离拓扑为前提 |
 | 第四篇离线核验 | macOS，Python 3.9.6，POSIX Shell | 2026-12-21 检查第四篇及复用实验的 48 段 Shell 语法和两段 Python 断言。复算 PPPoE MTU、DHCP 计时、DNS 缓存、标记掩码、路由前缀和 VRRP 收敛定时。用模拟命令验证规则检查、提交内容一致和错误退出。Linux 网络实验未运行 |
-| 第五篇源码阅读与章内验证 | macOS 只读检索，Linux 实验未验证 | 已运行第 52、53、56、57、59、60 章的只读源码命令。第 52 章内核构建、第 54 章回环别名、第 63 章双端抓包、第 70 章组播回送及第 73 章队列挂接未执行。未验证硬件 DMA 与中断行为 |
-| [内核收发跟踪与回归实验](../labs/kernel-tracing/README.md) | `labs/kernel-tracing/`，未验证 | 复用 IPv4 单跳拓扑，独立 tracefs 实例观察本地应答、转发与 TTL 耗尽。未取得目标内核的跟踪日志或回归结果 |
+| 第五篇离线核验 | macOS，Python 3.9.6，POSIX Shell，tcpdump 4.99.1（Apple 161） | 2026-12-21 检查本篇和复用实验的 Shell、Python 语法，执行第 52、53、56、57、59、60 章的只读源码命令。复算线性区长度、描述符环、分段、邻居队列、首部偏移、MTU 与 TCP 序号，模拟组播样例的接收和清理分支。未构建内核、加载 nft 规则或运行 Linux 网络与硬件实验 |
+| [内核收发跟踪与回归实验](../labs/kernel-tracing/README.md) | `labs/kernel-tracing/`，未验证 | 复用 IPv4 单跳拓扑，为本地应答、转发与 TTL 耗尽设置独立 Echo 标识符，记录跟踪时钟及采集完成状态。已模拟脚本分支并用合成抓包核对报文，尚无目标内核的跟踪日志或回归结果 |
 | [分类、整形与故障注入](../labs/traffic-control/README.md) | `labs/traffic-control/`，未验证 | 第 75、76、119、120 章。入口分类、TBF、netem 与恢复基线，未记录性能数据 |
 | [双端隧道](../labs/site-tunnel/README.md) | `labs/site-tunnel/`，未验证 | 第 78、79、97、107 章。IPIP 和 WireGuard 的内外层路由与允许前缀，未验证站点转发或中继 |
 | [透明接入对照](../labs/proxy-ingress/README.md) | `labs/proxy-ingress/`，未验证 | 第 86、87、93 章。固定应答器只用于 IPv4 TCP 接入。已检查 Python 和 Shell 语法，未在 Linux 执行 `nft -c`、加载规则或验证套接字选项 |

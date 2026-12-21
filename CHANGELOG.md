@@ -6,6 +6,8 @@
 
 ### 2026-12-21
 
+- 完成[第五篇](part05-kernel-networking/README.md)第 52—74 章 V0.3 原理扩写及逐章复核。补充设备与套接字生命周期、DMA 与 NAPI、收发与卸载、双栈路径、TCP/UDP、Netfilter 裁决及队列调度。
+- 完善组播过滤和基础链顺序对照，为[内核收发跟踪实验](labs/kernel-tracing/README.md)增加独立 Echo 标识符和采集完成记录。源码归档、书稿、静态网站构建、示例语法及离线检查通过。Linux 网络和硬件实验未验证，详见[版本基线](docs/version-baseline.md)。
 - 完成[第四篇](part04-linux-router/README.md)第 37—51 章 V0.3 原理扩写与逐章复核。补充正反向查路、Netfilter 裁决与状态生命周期、地址转换、WAN 接入与切换、动态路由、虚拟网关和软件流表。
 - 修正 NAT64 编码示例的前缀适用范围，完善[软件路由器实验](labs/linux-router/README.md)的双栈 UDP/TCP 对照、Echo 标识及流表采样口径。源码归档比对、书稿检查、网站构建和离线检查通过。Linux 网络实验未验证，详见[版本基线](docs/version-baseline.md)。
 - 完成[第三篇](part03-layer3/README.md)第 24—36 章 V0.3 原理扩写与逐章复核。补充 IPv4 子网汇总、IPv6 首部链、邻居确认、ICMP 错误交付、路径 MTU 反馈、策略查表与多路径、VRF 回退、RA 寿命和源特定组播。

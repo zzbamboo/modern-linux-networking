@@ -1,6 +1,6 @@
 # 第 74 章 内核网络调试、Tracepoint 与回归验证
 
-> 状态：V0.2 知识笔记初稿。
+> 状态：V0.3 技术原理已完善。
 > 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
 > 软件与文档版本：Linux 同版 tracefs 与事件定义，工具版本见配套实验。
 > 实验状态：Linux 实验未验证。
@@ -35,10 +35,19 @@
 
 回归记录应包含版本与配置差异、同一组输入、预期行为、各观察点结果和原始日志。先验证可用基线，再只改变一个因素，最后恢复基线复测。不同 CPU 上的打印次序或单次耗时波动不足以证明功能回归。
 
+### 把一次缺失判定写成可复测的证据
+
+假设候选内核的转发组只在 `r0` 抓到请求。先用本地组确认 `r0` 的接收和发送观测仍有效，再用 TTL 为 1 的一组确认抓包可以识别超时差错引用的原请求。三组分别使用独立 Echo 标识符。接口名过滤的跟踪事件仍会收进其他报文，按抓包中的地址、标识符和序号判定哪组请求缺失，用跟踪数据缩小范围。
+
+若候选版本的正常转发组在 `r0` 出现 TTL 足够的请求，`r1` 没有匹配报文，且该组的事件字段、开启状态、缓冲和抓包丢失都已核对，再查 `FORWARD` 计数、下一跳状态和出口提交。恢复基线重跑时，也要用相同的配置、邻居预热、起始 TTL 和负载。若候选版本可重复地漏转发，而基线在相同输入下持续成功，就把它记为待定位的回归。
+
+如果需要加观测点，按假设选择最少的事件。例如 `fib:fib_table_lookup` 可以说明表查询的结果，`skb:kfree_skb` 可以提供释放原因。两者的字段不同，分别核对运行内核的 `format`。比较跨 CPU 时间戳时，保存所用的跟踪时钟及两侧抓包时间基准。
+
 ## 4. 内核源码索引与参考资料
 
 | Linux `v6.1.194` | 阅读重点 |
 | --- | --- |
+| [FIB 跟踪事件定义](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/trace/events/fib.h?h=v6.1.194)、[设备收发事件定义](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/trace/events/net.h?h=v6.1.194) | 追加的查表观测及设备事件的字段边界 |
 | [`include/trace/events/net.h`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/trace/events/net.h?h=v6.1.194#n14)、[`include/trace/events/napi.h`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/trace/events/napi.h?h=v6.1.194#n14)、[`include/trace/events/skb.h`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/trace/events/skb.h?h=v6.1.194#n24) | 网络收发、轮询与释放事件的字段 |
 | [`net/core/dev.c` 第 5463 行](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/dev.c?h=v6.1.194#n5463)、[`net/core/dev.c` 第 4376 行](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/dev.c?h=v6.1.194#n4376)、[`net/core/dev.c` 第 3729 行](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/dev.c?h=v6.1.194#n3729) | 接收、选择队列后和调用驱动前后的准确位置 |
 | [`kernel/trace/Kconfig`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/kernel/trace/Kconfig?h=v6.1.194#n144)、[`kernel/trace/trace.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/kernel/trace/trace.c?h=v6.1.194#n8528)、[`kernel/trace/trace_events.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/kernel/trace/trace_events.c?h=v6.1.194#n1737) | 事件支持、每 CPU 缓冲统计和字段格式 |

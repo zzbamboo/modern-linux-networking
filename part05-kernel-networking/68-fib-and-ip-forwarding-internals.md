@@ -1,6 +1,6 @@
 # 第 68 章 FIB、路由查找与 IP 转发实现
 
-> 状态：V0.2 知识笔记初稿。
+> 状态：V0.3 技术原理已完善。
 > 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
 > 软件与文档版本：iproute2 `v6.1.0`，查找示例复用第三篇实验。
 > 实验状态：Linux 实验未验证。
@@ -29,10 +29,23 @@
 
 IPv6 入口是 `ip6_route_input()`，查找使用 `flowi6` 和 `fib6_rule_lookup()` 等。不能将 IPv4 中 `local` 与 `main` 的存储优化套到 IPv6。
 
+### 一次规则命中可以有三种后果
+
+固定目的 `203.0.113.70` 和标记 `0x1`，假设表 100 的查询规则在主表之前。
+
+| 表 100 与规则的组合 | 查找行为 |
+| --- | --- |
+| 表 100 只有一条可用默认路由，且无抑制条件 | 表内返回 `/0`，遍历结束。主表里的 `/26` 未参与本次比较 |
+| 同一规则使用 `suppress_prefixlength 0` | `/0` 可在表内查到，但规则抑制该结果，后续规则仍可命中主表 `/26` |
+| 表 100 对目的匹配 `throw /32`，或更换为 `unreachable /32` | `throw` 返回 `-EAGAIN` 并继续遍历。`unreachable` 返回相应错误，结束本次查找 |
+
+因此一次 `fib:fib_table_lookup` 成功只能说明该次表查询找到候选。从事件中读到多次查找时，要区分规则回退与源校验的额外查询。目的选出以后，R 还要经过[IPv4 转发检查](66-ipv4-stack-internals.md)和[下一跳解析](65-neighbor-state-machine.md)。`ip route get` 能核对给定查找输入及返回结果，实际发送还需两侧报文证据。
+
 ## 4. 内核源码索引与参考资料
 
 | Linux `v6.1.194` | 阅读重点 |
 | --- | --- |
+| [规则遍历](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/fib_rules.c?h=v6.1.194#n292)、[IPv4 结果抑制](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/fib_rules.c?h=v6.1.194#n144)、[路由类型错误映射](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/fib_semantics.c?h=v6.1.194#n136) | 命中后回退、抑制或返回错误 |
 | [`net/ipv4/route.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/route.c?h=v6.1.194#n2354)、[`include/net/ip_fib.h`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/net/ip_fib.h?h=v6.1.194#n369)、[`net/ipv4/fib_frontend.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/fib_frontend.c?h=v6.1.194#n76) | 查询键、快速查找条件和表的共享 |
 | [`net/core/fib_rules.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/fib_rules.c?h=v6.1.194#n292)、[`net/ipv4/fib_rules.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/fib_rules.c?h=v6.1.194#n108) | 规则的查表动作、抑制和继续条件 |
 | [`net/ipv4/fib_trie.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/fib_trie.c?h=v6.1.194#n1426)、[`net/ipv4/fib_semantics.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/fib_semantics.c?h=v6.1.194#n136) | 前缀树回溯与特殊路由返回值 |

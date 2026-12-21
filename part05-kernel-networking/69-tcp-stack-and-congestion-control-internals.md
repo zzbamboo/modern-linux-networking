@@ -1,6 +1,6 @@
 # 第 69 章 TCP 协议栈与拥塞控制框架实现
 
-> 状态：V0.2 知识笔记初稿。
+> 状态：V0.3 技术原理已完善。
 > 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
 > 软件与文档版本：iproute2 `v6.1.0`、Python 3，TCP 示例沿用基础实验。
 > 实验状态：Linux 实验未验证。
@@ -30,10 +30,24 @@
 - 否则框架根据恢复状态处理窗口削减，或在允许增长时调用 `cong_avoid`。例如 Reno 的回调区分慢启动与拥塞避免。
 - `snd_cwnd` 按段计，`snd_wnd` 是对端通告的字节窗口。估算可发量要统一单位，还要考虑在途数据和发送节奏。只看到窗口不增长，不能断言发生丢包。
 
+### 对照收到、确认和读取的进度
+
+仍用 9 个字节说明。设接收端当前期望 S，先收到 `[S+4, S+9)` 的 5 字节。按普通已建立连接路径，这段可进入乱序队列，累计 ACK 仍指向 S。若连接协商了选择性确认（SACK），可以另行报告已收到的区间。随后 `[S, S+4)` 到达，`tcp_ofo_queue()` 可把已连续的部分推进到接收队列，累计确认可到 S+9。应用何时读走这些字节由 `copied_seq` 等接收状态反映。
+
+| 发送端现象 | 结合哪些量解释 |
+| --- | --- |
+| 已确认序号持续前移 | 核对 `snd_una`、确认区间及重传队列的清理 |
+| 在途已接近拥塞窗口 | 将 `snd_cwnd` 与在途段数比较，再看丢失、恢复状态与发送节奏 |
+| 对端通告窗口更紧 | 用字节计算接收窗口右边界，并对照当前序号和剩余可发数据 |
+| 窗口尚有空间但没有新数据发出 | 检查应用是否还在供数，以及发送节奏等约束 |
+
+Reno 的 `tcp_reno_cong_avoid()` 先判断窗口使用情况，再按慢启动或拥塞避免处理。相同版本的 BBR 则通过 `bbr_main` 接收速率样本。两者接入同一 ACK 处理框架，但单次看到的窗口值无法区分是算法选择、恢复状态还是应用短时停止写入。
+
 ## 4. 内核源码索引与参考资料
 
 | Linux `v6.1.194` | 阅读重点 |
 | --- | --- |
+| [乱序队列推进](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/tcp_input.c?h=v6.1.194#n4861)、[`tcp_reno_cong_avoid()`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/tcp_cong.c?h=v6.1.194#n446)、[BBR 操作表](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/tcp_bbr.c?h=v6.1.194#n1142) | 连续交付与两种拥塞控制回调 |
 | [`include/linux/tcp.h`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/linux/tcp.h?h=v6.1.194#n175)、[`net/ipv4/tcp_ipv4.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/tcp_ipv4.c?h=v6.1.194#n1956)、[`net/ipv4/tcp_minisocks.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/tcp_minisocks.c?h=v6.1.194#n584) | 序号、窗口、请求与已建立连接的查找 |
 | [`net/ipv4/tcp.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/tcp.c?h=v6.1.194#n1224)、[`net/ipv4/tcp_output.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/tcp_output.c?h=v6.1.194#n2630)、[`net/ipv4/tcp_timer.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/tcp_timer.c?h=v6.1.194#n485) | 待发队列、发送约束及超时入口 |
 | [`net/ipv4/tcp_input.c` 第 3885 行](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/tcp_input.c?h=v6.1.194#n3885)、[`net/ipv4/tcp_input.c` 第 3574 行](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/tcp_input.c?h=v6.1.194#n3574) | ACK 记账、速率样本和算法调用 |
