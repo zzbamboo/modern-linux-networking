@@ -1,7 +1,7 @@
 # 第 33 章 VRF 与路由域隔离
 
-> 状态：V0.2 知识笔记初稿。
-> 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
+> 状态：V0.3 技术原理已完善。
+> 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。已核对 VRF 规则、接口迁移、查表回退及套接字绑定。
 > 软件与文档版本：iproute2 `v6.1.0`，Linux `v6.1.194` 的 VRF 文档。
 > 实验状态：未验证。
 
@@ -47,6 +47,12 @@ flowchart LR
 
 这里利用了 `unreachable` 与 `throw` 的不同语义。前者结束查找，后者允许继续。完整隔离还需核对更早的策略规则、二层连接及本机服务的绑定范围。
 
+### 3.3 地址相同的服务如何区分
+
+两个域都可以有 TCP 端口 8080 的监听套接字。若分别绑定 `blue` 和 `red`，来自 `lan0` 的连接可以匹配 `blue` 内的监听，来自 `lan1` 的连接匹配 `red` 内的监听。Linux 默认将未绑定到某个 VRF 的 TCP、UDP 监听限制在默认路由域。若启用相应的 `l3mdev_accept`，默认域的监听可以接受来自其他域的流量。TCP 同时存在匹配的域内监听和默认域监听时，不能依赖某一个监听一定被选中。
+
+程序可逐个为套接字设置 `SO_BINDTODEVICE`。对普通应用，也可使用 iproute2 的 `ip vrf exec blue 命令`，由命令通过 cgroup v2 和 BPF 为后续创建的 IP 套接字关联 VRF。这个操作仍在同一个网络命名空间内，配置失败时要分别检查命令依赖和 VRF 设备本身。
+
 ## 4. Linux 实现概览
 
 | 要确认的对象 | 检查入口 |
@@ -85,7 +91,6 @@ make_domain() {
     in_vrf_lab link set "$3" master "$1"
     in_vrf_lab link set "$3" up
     in_vrf_lab -4 address add "$4" dev "$3"
-    in_vrf_lab -4 route add table "$2" unreachable default metric 4278198272
 }
 make_domain blue 100 lan0 192.0.2.1/24
 make_domain red 200 lan1 192.0.2.2/24
@@ -94,10 +99,30 @@ for domain in blue red; do
     in_vrf_lab -4 route show vrf "$domain"
     in_vrf_lab -4 route get 192.0.2.9 vrf "$domain"
 done
+
+in_vrf_lab link add uplink type dummy
+in_vrf_lab link set uplink up
+in_vrf_lab -4 address add 198.51.100.1/24 dev uplink
+in_vrf_lab -4 route get fibmatch 198.51.100.9 vrf blue
+
+for table in 100 200; do
+    in_vrf_lab -4 route add unreachable default metric 4278198272 table "$table"
+done
+in_vrf_lab -4 route show table 100
+if result=$(LC_ALL=C in_vrf_lab -4 route get 198.51.100.9 vrf blue 2>&1); then
+    printf '意外查到路由 %s\n' "$result" >&2
+    exit 1
+fi
+printf '%s\n' "$result"
+case "$result" in
+    *"No route to host"*) ;;
+    *) exit 1 ;;
+esac
+in_vrf_lab -4 route get 192.0.2.9 vrf blue
 VRF
 ```
 
-**预期结果**为两个域各有同样的直连前缀，指定 `blue` 选 `lan0`，指定 `red` 选 `lan1`。不可达默认路由的度量值沿用内核文档示例，不影响更具体的 `/24`。
+**预期结果**为两个域各有同样的直连前缀，指定 `blue` 选 `lan0`，指定 `red` 选 `lan1`。域内没有覆盖 `198.51.100.9` 的路由时，查询应回退至 `main`，命中 `198.51.100.0/24 dev uplink`。添加不可达默认路由后，相同的查询应报告不可达，对 `192.0.2.9` 的查询仍命中更具体的域内 `/24`。度量值沿用内核文档示例。
 
 **清理**由退出钩子删除本次成功创建的空间。用 `sudo ip netns list` 确认打印的名称已消失。若被强制中断，先核实残留名称与进程归属，再用 `sudo ip netns del 名称` 仅删除本次资源。验证状态为**未验证**，实际环境和版本待记录。
 
@@ -112,8 +137,9 @@ VRF
 ## 9. 参考资料
 
 - Linux `v6.1.194` [VRF 文档](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/Documentation/networking/vrf.rst?h=v6.1.194)说明规则、接口迁移、默认路由、应用绑定与抓包限制。
+- `ip vrf exec` 的套接字关联方式见 iproute2 `v6.1.0` 的 [ip-vrf(8)](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-vrf.8?h=v6.1.0) 和 [`ip/ipvrf.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/ip/ipvrf.c?h=v6.1.0)。
 - iproute2 `v6.1.0` 的 [ip-link(8)](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-link.8.in?h=v6.1.0)、[`ip/iplink_vrf.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/ip/iplink_vrf.c?h=v6.1.0) 和 [ip-route(8)](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-route.8.in?h=v6.1.0) 说明建域与指定域查找。
 
-查阅日期为 2026-12-14。核对范围见[内核资料](../references/kernel.md)、[协议资料](../references/rfcs.md)和[项目资料](../references/projects.md)。
+2026-12-14 初查，2026-12-21 复核。核对范围见[内核资料](../references/kernel.md)、[协议资料](../references/rfcs.md)和[项目资料](../references/projects.md)。
 
 [全书目录](../SUMMARY.md) · [本篇说明](README.md) · [上一章](32-ecmp-and-path-symmetry.md) · [下一章](34-ipv6-ra-slaac-and-address-selection.md)

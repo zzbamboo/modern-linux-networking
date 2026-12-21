@@ -1,7 +1,7 @@
 # 第 35 章 IP 组播成员管理与组播路由基础
 
-> 状态：V0.2 知识笔记初稿。
-> 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
+> 状态：V0.3 技术原理已完善。
+> 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。已核对主机成员管理、组播转发缓存、入口检查和数据复制。
 > 软件与文档版本：iproute2 `v6.1.0`，RFC 9776、RFC 9777、RFC 7761。
 > 实验状态：未验证。
 
@@ -11,7 +11,7 @@
 
 ## 2. 基本概念
 
-组播（Multicast）使用组地址 G 表示一组接收者，源地址 S 标识发送者。IPv4 组播地址位于 `224.0.0.0/4`，IPv6 使用 `ff00::/8`。地址作用域和 TTL 或 Hop Limit 会限制传输范围，例如 `ff02::/16` 中的链路本地组播不能经普通路由转发到下一条链路。
+组播（Multicast）使用组地址 G 表示一组接收者，源地址 S 标识发送者。IPv4 组播地址位于 `224.0.0.0/4`，IPv6 使用 `ff00::/8`。地址作用域和 TTL 或 Hop Limit 会限制传输范围，例如 `ff02::1` 的作用域值为 2，表示链路本地组播，不能转发到下一条链路。作用域由地址中的 4 位 Scope 字段决定，与相邻的组播标志位分别读取。
 
 | 层次 | 记录什么 | 观察入口 |
 | --- | --- | --- |
@@ -26,6 +26,8 @@
 接收进程指定接口和组地址申请加入。IPv4 使用互联网组管理协议（IGMP），IPv6 使用由 ICMPv6 承载的组播侦听者发现（MLD）。路由器发送查询，主机报告成员状态。主机还可以在状态变化时主动报告。
 
 IGMPv3 与 MLDv2 支持源过滤。对组 G，`INCLUDE {S1, S2}` 只接收列出的源，`EXCLUDE {S3}` 接收除 S3 外的源。`EXCLUDE {}` 表示接受任意源。主机会合并同一接口上的需求，某个进程退出后，另一个进程可能仍需要这个组。
+
+例如同一接口上，一个套接字请求 `EXCLUDE {S1,S2}`，另一个请求 `INCLUDE {S2}`。接口汇总后可报告 `EXCLUDE {S1}`，这样链路仍保留第二个套接字所需的 S2。第一个套接字仍按自己的过滤条件处理，不会因接口报告的范围变大就接收 S2。若两个套接字都使用 INCLUDE，接口表达两者源列表的并集。
 
 发送者可以向组地址发送数据而不加入该组。接收方还要满足 UDP 端口、套接字绑定和源过滤等条件。成员报告本身无法证明应用已经收到数据。
 
@@ -42,18 +44,23 @@ IGMP 和 MLD 描述本链路的接收需求。跨越多台路由器时，还要�
 
 这里的上游由组播控制平面选定。它可以参考单播路由，也可能使用独立的组播路由信息。不要用[第 32 章](32-ecmp-and-path-symmetry.md)的 IPv4 单播 `rp_filter` 设置代替检查组播入口。
 
+### 3.3 接收者只关心指定源时
+
+任意源组播（Any-Source Multicast，ASM）允许应用先表达对组 G 的需求。在 PIM-SM 的 ASM 场景中，汇聚点有助于接收树找到发送源。源特定组播（Source-Specific Multicast，SSM）由接收者直接指定 `(S,G)`。例如对 IPv4 的 `232.1.2.3`，只申请接收 `198.51.100.2` 的流量，路由器据此朝 S 构建源树，无需借助 RP 发现发送者。源列表来自应用或业务控制面，IGMPv3 或 MLDv2 将需求通知本链路的组播路由器。
+
 ## 4. Linux 实现概览
 
 - IPv4 应用可通过 `IP_ADD_MEMBERSHIP` 申请加入。`ip maddr add` 只管理链路层组播地址，不能代替应用的 IP 加组请求。
 - 普通单播转发开关无法独立建立组播转发缓存（Multicast Forwarding Cache，MFC）。Linux 需相应的组播路由支持，通常由用户空间路由程序设置组播接口及转发状态。
-- `ip mroute show` 用于查看内核组播路由缓存。排查某一数据流时，对照源、组、入接口和出接口列表。还要在对应接口抓取数据包，区分控制报文、数据到达和实际复制。
+- 有组播路由控制程序和对应入口时，一个缺少缓存的源组数据流可以引发内核通知。控制程序根据拓扑和成员状态安装表项，内核再按输入接口、输出集合与跳数条件转发。等待安装期间可出现 `unresolved` 记录，缓存解析成功也需要在实际入口收到满足条件的数据。
+- 用 `ip -4 -s mroute show` 和 `ip -6 -s mroute show` 核对源、组、入接口和出接口列表。对普通 `(S,G)` 路由，错误入接口计数增加时优先核对上游路径。包计数增加后，还要看出口抓包能否观察到实际复制。
 
 ## 5. 内核源码索引
 
 | Linux `v6.1.194` | 阅读重点 |
 | --- | --- |
 | [`net/ipv4/igmp.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/igmp.c?h=v6.1.194)、[`net/ipv6/mcast.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv6/mcast.c?h=v6.1.194) | `ip_mc_join_group()`、`ipv6_sock_mc_join()` 处理套接字加组，分别对照 `igmp_rcv()`、`igmp6_event_query()` |
-| [`net/ipv4/ipmr.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/ipmr.c?h=v6.1.194) | `MRT_ADD_MFC` 处理缓存配置，`ip_mr_input()` 与 `ip_mr_forward()` 处理查找、上游设备检查和复制 |
+| [`net/ipv4/ipmr.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/ipmr.c?h=v6.1.194) | `MRT_ADD_MFC` 处理缓存配置，`ipmr_cache_unresolved()` 处理缺少缓存的情况，`ip_mr_input()` 与 `ip_mr_forward()` 处理查找、上游设备检查和复制 |
 | [`net/ipv6/ip6mr.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv6/ip6mr.c?h=v6.1.194) | 对照 `MRT6_ADD_MFC`、`ip6_mr_input()` 与 `ip6_mr_forward()` 的 IPv6 路径 |
 
 ## 6. 基础实验
@@ -81,8 +88,9 @@ sudo ip -n mln-sw -4 mroute show
 
 - [RFC 1112](https://www.rfc-editor.org/rfc/rfc1112.html)、[RFC 4291 第 2.7 节](https://www.rfc-editor.org/rfc/rfc4291.html#section-2.7) 说明主机组播模型及 IPv6 组播作用域。
 - [RFC 9776](https://www.rfc-editor.org/rfc/rfc9776.html)、[RFC 9777](https://www.rfc-editor.org/rfc/rfc9777.html) 说明成员与源过滤，[RFC 7761](https://www.rfc-editor.org/rfc/rfc7761.html) 说明 PIM-SM 的分发树及 RPF。协议模型与具体内核实现分别核对。
+- SSM 的地址和订阅模型见 [RFC 4607](https://www.rfc-editor.org/rfc/rfc4607.html)。
 - iproute2 `v6.1.0` 的 [ip-maddress(8)](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-maddress.8?h=v6.1.0)、[ip-mroute(8)](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-mroute.8?h=v6.1.0) 与 [`ip/ipmroute.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/ip/ipmroute.c?h=v6.1.0) 说明链路层地址管理和缓存列举。
 
-查阅日期为 2026-12-14。核对范围见[内核资料](../references/kernel.md)、[协议资料](../references/rfcs.md)和[项目资料](../references/projects.md)。
+2026-12-14 初查，2026-12-21 复核。核对范围见[内核资料](../references/kernel.md)、[协议资料](../references/rfcs.md)和[项目资料](../references/projects.md)。
 
 [全书目录](../SUMMARY.md) · [本篇说明](README.md) · [上一章](34-ipv6-ra-slaac-and-address-selection.md) · [下一章](36-dual-stack-routing-labs-and-troubleshooting.md)

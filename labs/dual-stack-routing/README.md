@@ -53,6 +53,7 @@ for ns in mln-left mln-router mln-right; do
     sudo ip -n "$ns" -6 route show
 done
 sudo ip netns exec mln-router sysctl net.ipv4.ip_forward net.ipv6.conf.all.forwarding
+sudo ip netns exec mln-router sysctl net.ipv4.conf.r0.forwarding net.ipv4.conf.r1.forwarding
 sudo ip -n mln-router -4 route get 192.0.2.1 from 198.51.100.2 iif r1
 sudo ip -n mln-left -6 route get 2001:db8:2::2
 sudo ip -n mln-router -6 route get 2001:db8:2::2 from 2001:db8:1::1 iif r0
@@ -60,7 +61,7 @@ sudo ip -n mln-right -6 route get 2001:db8:1::1
 sudo ip -n mln-router -6 route get 2001:db8:1::1 from 2001:db8:2::2 iif r1
 ```
 
-**预期结果**为两项转发参数均为 1。A 的 IPv6 下一跳为左侧的 `::fe`，B 的回程下一跳为右侧的 `::fe`。R 正向选 `r1`、反向选 `r0`。两处 `::fe` 所在前缀不同。查表成功后还要验证数据包能否通过。
+**预期结果**为显示的转发参数均为 1。A 的 IPv6 下一跳为左侧的 `::fe`，B 的回程下一跳为右侧的 `::fe`。R 正向选 `r1`、反向选 `r0`。两处 `::fe` 所在前缀不同。查表成功后还要验证数据包能否通过。
 
 ### B. 对照新解析与正常往返
 
@@ -111,7 +112,7 @@ sudo ip netns exec mln-left ping -6 -n -c 2 -W 2 2001:db8:2::2
 sudo ip netns exec mln-left ping -4 -n -c 2 -W 2 198.51.100.2
 ```
 
-**预期结果**为 B 查不到返回 A 的 IPv6 路由。R 两侧仍有 IPv6 请求，右侧没有对应的 Echo Reply。IPv4 仍可往返。再在 B 恢复原路由并复测，确认应答重新出现。
+**预期结果**为 B 查不到返回 A 的 IPv6 路由。R 两侧仍有 IPv6 请求，右侧没有对应的 Echo Reply。需要区分右侧发出与 B 实际收到时，可在另一个终端运行 `sudo ip netns exec mln-right tcpdump -ni b0 -e -vv -s 0 'ip6'`，再发一次 IPv6 请求，得到记录后用 Ctrl+C 停止。IPv4 仍可往返。再在 B 恢复原路由并复测，确认应答重新出现。
 
 ```sh
 sudo ip -n mln-right -6 route add 2001:db8:1::/64 via 2001:db8:2::fe dev b0
@@ -121,7 +122,7 @@ sudo ip netns exec mln-left ping -6 -n -c 2 -W 2 2001:db8:2::2
 
 ### E. 只把 R 右侧出口降到 1400
 
-先检查 `r1` 原值确为 1500。以下数字均为 Echo 数据字节数。每个地址族先发恰好装下的包，再增加 1 字节。IPv4 使用 `-M do` 禁止途中分片。IPv6 中路由器本来就不分片。
+先检查 `r1` 原值确为 1500。以下数字均为 Echo 数据字节数。每个地址族先发恰好装下的包，再增加 1 字节。IPv4 使用 `-M do` 设置 DF，两种地址族的 `-M do` 都会遵守发送端已有的路径 MTU 限制。
 
 ```sh
 sudo ip -n mln-router link show dev r1
@@ -135,6 +136,13 @@ sudo ip -n mln-left -6 route get 2001:db8:2::2
 ```
 
 **预期结果**为 1400 字节的 IP 包能通过。首次发送 1401 字节的包时，若 A 尚未得知瓶颈，`r0` 应收到请求并发回 IPv4 需要分片或 ICMPv6 Packet Too Big，报告 MTU 1400。`r1` 不应有该请求。记录 A 查找结果中是否出现 MTU 和有效期。重复测试时，A 可能直接报本地长度错误，此时 `r0` 看不到该请求。
+
+保留两侧抓包，在恢复 MTU 前用相同参数重发一次超限请求。若看到本地长度错误，检查这次是否有新的原请求抵达 R。若仍有线上差错，对照两次差错的引用部分，并核对发送端是否已经学习到较小的路径 MTU。
+
+```sh
+sudo ip netns exec mln-left ping -4 -n -M do -s 1373 -c 1 -W 2 198.51.100.2
+sudo ip netns exec mln-left ping -6 -n -M do -s 1353 -c 1 -W 2 2001:db8:2::2
+```
 
 恢复链路并用小包确认双栈仍可用。恢复接口 MTU 后，A 学到的路径 MTU 可能暂时保留。若需重做首次探测，清理后重建实验。
 
@@ -163,7 +171,7 @@ sudo ip netns exec mln-left ping -6 -n -c 2 -W 2 2001:db8:2::2
 
 ## 清理
 
-停止两个抓包进程及其他实验进程。按[IPv4 实验的清理步骤](../ipv4-forwarding/README.md#清理)核实 PID 和归属，删除本次创建的三个命名空间，复查名称消失。IPv6 地址、路由、邻居和转发参数随命名空间释放，无需调整管理接口。
+停止所有观察终端的抓包和其他实验进程。按[IPv4 实验的清理步骤](../ipv4-forwarding/README.md#清理)核实 PID 和归属，删除本次创建的三个命名空间，复查名称消失。IPv6 地址、路由、邻居和转发参数随命名空间释放。
 
 ## 参考资料
 

@@ -1,7 +1,7 @@
 # 第 28 章 IP 分片、路径 MTU 与 TCP MSS
 
-> 状态：V0.2 知识笔记初稿。
-> 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
+> 状态：V0.3 技术原理已完善。
+> 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。已核对分片、路径 MTU 更新与 TCP 探测入口。
 > 软件与文档版本：iputils 在线手册 20250605，RFC 1191、RFC 8201、RFC 9293。
 > 实验状态：未验证。
 
@@ -39,7 +39,7 @@ IPv4 的禁止分片标志（Don't Fragment，DF）约束途中能否分片。IP
 | 第一片 | 0—1375 | 1376 | 1396 | 0 | 1 |
 | 第二片 | 1376—1479 | 104 | 124 | 172 | 0 |
 
-两片保留同一标识（Identification）。重组时还要区分源地址、目的地址和协议。片偏移按原始 IP 数据起点计算，有些抓包工具显示换算后的字节偏移 1376。
+两片保留同一标识（Identification）。重组时还要区分源地址、目的地址和协议。片偏移按原始 IP 数据起点计算，有些抓包工具显示换算后的字节偏移 1376。只有首片从原数据报数据的字节 0 开始。看到后续片时，要用地址对、协议和标识关联首片才能取得传输层端口。RFC 6864 限定 IPv4 标识用于分片与重组，分析普通禁止分片的完整包时，不能靠 ID 推断报文的全局发送顺序。
 
 ### 3.2 从包长换算到 Echo 和 TCP 数据
 
@@ -58,9 +58,13 @@ IPv4 的禁止分片标志（Don't Fragment，DF）约束途中能否分片。IP
 
 经典 PMTUD 依赖[第 27 章](27-icmp-and-icmpv6.md)的差错反馈。源端收到有效的过大报告后可降低估计值，后续发送可能在本机就受限。若大包被丢弃而差错无法返回，小包与 TCP 握手仍可能正常，传数据时却反复重传，形成 PMTU 黑洞。仅凭这种现象还不能排除其他丢包原因。
 
+另一种做法是在分包层发送不同长度的探测，并用对端确认判断尺寸是否可用。已知小包能通过、较大的探测没有得到确认时，可以缩小候选范围后再试。探测也会遇到普通丢包，因此一次探测失败只能提供一个线索。TCP 的分包层探测、数据报传输的 DPLPMTUD 各有自己的确认机制。
+
 ## 4. Linux 实现概览
 
 对照发送端 `ip route get` 的 MTU 信息、接口 MTU 和瓶颈两侧抓包。首次超限可能由 R 报告，重复发送可能由 A 直接拒绝。若只在发送主机看到大于 MTU 的 TCP 包，还要考虑[分段卸载](../part05-kernel-networking/63-segmentation-and-checksum-offloads.md)与抓包位置。
+
+Linux 收到的 MTU 信息可能以有寿命的路由例外记录，影响下一次发送，接口本身的 MTU 保持原值。恢复中间链路的 MTU 后，发送端还可能暂时沿用较小估计。TCP 有 `net.ipv4.tcp_mtu_probing`，值为 0 时禁用，1 允许在检测到黑洞迹象时开启，2 从连接初始化起启用。这个参数作用于 TCP，与本章的 ICMP Echo 探测分别观察。
 
 ## 5. 内核源码索引
 
@@ -69,6 +73,7 @@ IPv4 的禁止分片标志（Don't Fragment，DF）约束途中能否分片。IP
 | [`net/ipv4/ip_forward.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/ip_forward.c?h=v6.1.194)、[`net/ipv4/ip_output.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/ip_output.c?h=v6.1.194) | `ip_exceeds_mtu()` 的 DF 等条件，`ip_fragment()`、`ip_do_fragment()` 的输出分片路径 |
 | [`net/ipv6/ip6_output.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv6/ip6_output.c?h=v6.1.194)、[`net/ipv6/reassembly.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv6/reassembly.c?h=v6.1.194) | 对照 `ip6_forward()` 的过大报告与 `ipv6_frag_rcv()`、`ip6_frag_reasm()` 的收片重组 |
 | [`net/ipv4/tcp_output.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/tcp_output.c?h=v6.1.194) | `tcp_mtu_to_mss()`、`tcp_sync_mss()` 和 `tcp_current_mss()` 如何考虑路径、接收方限制和首部长度变化 |
+| IPv4 的 [`route.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/route.c?h=v6.1.194)、IPv6 的 [`route.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv6/route.c?h=v6.1.194)、[`tcp_timer.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/tcp_timer.c?h=v6.1.194) | `__ip_rt_update_pmtu()`、`__ip6_rt_update_pmtu()` 更新路径 MTU，`tcp_mtu_probing()` 处理重传时的 TCP 探测条件 |
 
 ## 6. 基础实验
 
@@ -88,8 +93,9 @@ IPv4 的禁止分片标志（Don't Fragment，DF）约束途中能否分片。IP
 ## 9. 参考资料
 
 - [RFC 791 第 3.2 节](https://www.rfc-editor.org/rfc/rfc791.html#section-3.2)、[RFC 8200 第 4.5 节](https://www.rfc-editor.org/rfc/rfc8200.html#section-4.5) 说明分片与重组，[RFC 1191](https://www.rfc-editor.org/rfc/rfc1191.html)、[RFC 8201](https://www.rfc-editor.org/rfc/rfc8201.html) 说明两种路径 MTU 发现机制。
+- IPv4 标识的语义见 [RFC 6864](https://www.rfc-editor.org/rfc/rfc6864.html)。分包层探测及 Linux TCP 参数见 [RFC 4821](https://www.rfc-editor.org/rfc/rfc4821.html)、[RFC 8899](https://www.rfc-editor.org/rfc/rfc8899.html) 和 Linux `v6.1.194` 的 [IP 参数说明](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/Documentation/networking/ip-sysctl.rst?h=v6.1.194)。
 - [RFC 9293 第 3.7.1 节](https://www.rfc-editor.org/rfc/rfc9293.html#section-3.7.1) 和 [RFC 6691](https://www.rfc-editor.org/rfc/rfc6691.html) 说明 MSS 通告与实际发送长度。iputils [ping(8)](https://man7.org/linux/man-pages/man8/ping.8.html) 说明 `-M` 和 `-s`。
 
-查阅日期为 2026-12-14。核对范围见[内核资料](../references/kernel.md)、[协议资料](../references/rfcs.md)和[项目资料](../references/projects.md)。
+2026-12-14 初查，2026-12-21 复核。核对范围见[内核资料](../references/kernel.md)、[协议资料](../references/rfcs.md)和[项目资料](../references/projects.md)。
 
 [全书目录](../SUMMARY.md) · [本篇说明](README.md) · [上一章](27-icmp-and-icmpv6.md) · [下一章](29-linux-routing-model-and-fib.md)

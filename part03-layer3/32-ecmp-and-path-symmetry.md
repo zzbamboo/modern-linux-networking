@@ -1,7 +1,7 @@
 # 第 32 章 ECMP、多路径路由与转发对称性
 
-> 状态：V0.2 知识笔记初稿。
-> 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
+> 状态：V0.3 技术原理已完善。
+> 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。已核对 IPv4 散列、权重、邻居状态与反向查找，并对照 IPv6 默认散列字段。
 > 软件与文档版本：iproute2 `v6.1.0`，Linux `v6.1.194` 的 IP 参数文档，RFC 2992。
 > 实验状态：未验证。
 
@@ -35,11 +35,15 @@
 
 `net.ipv4.fib_multipath_hash_policy` 控制散列字段。对本例的普通、未分片 TCP 查询，默认值 0 使用三层地址，两条流的输入相同。值 1 考虑地址、协议和端口，甲乙有机会分到不同路径。不同输入仍可能落到同一成员。值 2 可考虑内层三层信息，值 3 按 `fib_multipath_hash_fields` 指定字段。
 
+IPv6 有自己的 `net.ipv6.fib_multipath_hash_policy`。在基线的普通 IPv6 路径中，策略 0 的键还会考虑流标签和协议，端口仍不在该策略的键里。验证 IPv6 时，不能把只固定源、目的地址的 IPv4 对照直接当成同样的输入条件。
+
 ### 3.2 权重只决定散列空间的份额
 
 假设把散列结果归一化到 0 至 1 之间。两条可用路径权重为 1 和 3 时，可以用前 1/4 与后 3/4 两段来理解选择。即使大量不同流的散列分布均匀，四条流也未必恰好按 1 与 3 分开，更无法从流数推出字节占比。
 
-在输入、成员和散列条件不变时，同一流通常稳定地命中一个成员。撤销下一跳或改变权重会移动分界，已有流也可能改道。邻居状态参与选择的开关 `fib_multipath_use_neigh` 只利用已有邻居信息，不能检测网关之后的链路是否畅通。
+例如四个散列值为 `0.10、0.20、0.30、0.80`。等权时前三条走第一条路径，改为权重 1 和 3 后，只有前两条留在第一条路径。网关撤销、权重调整和流量增长会在出口计数器上造成不同现象。应先看路由成员是否发生变化，再统计有代表性的多条流和字节数。
+
+在输入、成员和散列条件不变时，同一流通常稳定地命中一个成员。撤销下一跳或改变权重会移动分界，已有流也可能改道。邻居状态参与选择的开关 `fib_multipath_use_neigh` 只利用已有邻居信息，不能检测网关之后的链路是否畅通。对本章这种路由内直接列出的下一跳，缺少邻居缓存时仍可选中该成员，随后再触发解析。已有 `STALE` 条目也仍属于可用映射。
 
 ### 3.3 正向稳定与双向对称是两个问题
 
@@ -58,6 +62,7 @@
 | Linux `v6.1.194` | 阅读重点 |
 | --- | --- |
 | [`net/ipv4/route.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/route.c?h=v6.1.194) | `inet_rtm_getroute_build_skb()` 构造查询所需的模拟首部，`fib_multipath_hash()` 按策略选择字段 |
+| [`net/ipv6/route.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv6/route.c?h=v6.1.194#n2480) | `rt6_multipath_hash()` 的 IPv6 地址、流标签、协议和端口选择 |
 | [`net/ipv4/fib_semantics.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/fib_semantics.c?h=v6.1.194) | `fib_rebalance()` 根据累计权重设置边界，`fib_select_multipath()` 选择成员。独立下一跳对象另有分支 |
 | [`net/ipv4/fib_frontend.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/fib_frontend.c?h=v6.1.194) | `__fib_validate_source()` 读取反查标记条件并通过 `fib_info_nh_uses_dev()` 检查设备匹配 |
 
@@ -80,6 +85,6 @@
 - [RFC 2992](https://www.rfc-editor.org/rfc/rfc2992.html) 分析按散列区间选择成员及成员变化的影响。
 - Linux `v6.1.194` 的[IP 参数说明](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/Documentation/networking/ip-sysctl.rst?h=v6.1.194)和 iproute2 `v6.1.0` 的 [ip-route(8)](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-route.8.in?h=v6.1.0)、[`ip/iproute.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/ip/iproute.c?h=v6.1.0) 分别说明多路径参数、权重及查找字段。
 
-查阅日期为 2026-12-14。核对范围见[内核资料](../references/kernel.md)、[协议资料](../references/rfcs.md)和[项目资料](../references/projects.md)。
+2026-12-14 初查，2026-12-21 复核。核对范围见[内核资料](../references/kernel.md)、[协议资料](../references/rfcs.md)和[项目资料](../references/projects.md)。
 
 [全书目录](../SUMMARY.md) · [本篇说明](README.md) · [上一章](31-policy-routing-and-fwmark.md) · [下一章](33-vrf.md)

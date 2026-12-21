@@ -1,7 +1,7 @@
 # 第 24 章 IPv4 寻址、子网划分与报文处理
 
-> 状态：V0.2 知识笔记初稿。
-> 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
+> 状态：V0.3 技术原理已完善。
+> 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。已核对配址、本地交付、首部校验与普通单播转发。
 > 软件与文档版本：iproute2 `v6.1.0`，RFC 791、RFC 4632、RFC 3021。
 > 实验状态：未验证。
 
@@ -42,17 +42,32 @@ IPv4 地址长 32 位。无类别域间路由（CIDR）用 `/n` 表示高 n 位�
 
 常规子网的可分配地址数常按总数减二计算。支持 RFC 3021 的点到点链路可用 `/31` 两端地址，`/32` 则只标识一个地址。两种情况都不能套用减二公式。
 
-### 3.2 沿着一份请求读 IPv4 首部
+### 3.2 不等长子网与路由汇总
+
+假设一段 LAN 需要容纳 70 台设备，另一段需要 40 台，另留一条点到点链路。从 `192.0.2.0/24` 先分配最大的块，再划出较小的块。每块都从自身大小的整数倍开始。
+
+| 用途 | 分配 | 地址边界 |
+| --- | --- | --- |
+| 70 台设备 | `192.0.2.0/25` | 128 个地址，常规可分配 126 个 |
+| 40 台设备 | `192.0.2.128/26` | 64 个地址，常规可分配 62 个 |
+| 点到点 | `192.0.2.192/31` | 两端分别使用 `.192` 和 `.193` |
+
+若上游到这些子网都经过同一个汇聚点，可以考虑向上游发布一条 `192.0.2.0/24`。这会同时吸引发往尚未分配的 `.194—.255` 的流量。发布汇总的路由器需要为汇总范围内没有具体路径的目的地址提供终止处理，例如安装一条对应汇总前缀的丢弃路由，避免再经默认路由把包送回上游。
+
+### 3.3 沿着一份请求读 IPv4 首部
 
 | 字段 | 判断方法 |
 | --- | --- |
 | Version、首部长度（IHL） | 版本为 4。IHL 以 4 字节计，5 表示 20 字节，选项会增加首部长度 |
 | 总长度（Total Length） | 包含 IPv4 首部及数据。总长 84、IHL 为 5 时，IP 数据为 64 字节，不计以太网首部和填充 |
+| 区分服务与显式拥塞通知（DSCP、ECN） | 原服务类型字节的高 6 位用于区分服务，低 2 位用于拥塞通知，见[第 77 章](../part06-advanced-networking/77-dscp-ecn-cake-and-sqm.md) |
 | 生存时间（TTL）、首部校验和 | 普通路由转发减少 TTL，并相应更新校验和。校验范围仅为 IPv4 首部 |
 | 协议号（Protocol） | 1、6、17 分别表示 ICMP、TCP、UDP。分片仍保留协议号，非首片通常没有传输层首部 |
 | 标识、标志、片偏移 | 判断分片及其在原数据报中的位置，见[第 28 章](28-fragmentation-pmtu-and-mss.md) |
 
 设 A 经路由器 R 访问另一网段的主机 B。没有地址转换或隧道时，经过 R 的请求仍以 B 为 IP 目的地。网关地址来自本跳的查找结果，通常不出现在该请求的 IPv4 源或目的字段中。
+
+若 A 发出的是 IHL 为 5、IP 总长为 84、TTL 为 8 的 Echo Request，且 R 可以直接转发这个长度，R 的出口仍会看到 84 字节的 IP 包。TTL 已变为 7，IPv4 首部校验和相应更新。若 R 收到的链路负载短于 IPv4 总长度字段，Linux 会在入站首部检查阶段丢掉截断的包。若长度足够且末尾有额外字节，会按 IP 总长裁剪后续处理范围。若抓包工具只保存了部分报文，先比较捕获长度和原始长度。
 
 ## 4. Linux 实现概览
 
@@ -85,9 +100,10 @@ IPv4 地址长 32 位。无类别域间路由（CIDR）用 `/n` 表示高 n 位�
 ## 9. 参考资料
 
 - [RFC 791 第 3.1 节](https://www.rfc-editor.org/rfc/rfc791.html#section-3.1)、[RFC 1812 第 5.3.1 节](https://www.rfc-editor.org/rfc/rfc1812.html#section-5.3.1) 说明首部与 TTL 处理。
-- [RFC 4632 第 3.1 节](https://www.rfc-editor.org/rfc/rfc4632.html#section-3.1)、[RFC 3021 第 2.1 节](https://www.rfc-editor.org/rfc/rfc3021.html#section-2.1)、[RFC 1918 第 3 节](https://www.rfc-editor.org/rfc/rfc1918.html#section-3)、[RFC 5737](https://www.rfc-editor.org/rfc/rfc5737.html) 区分前缀写法、点到点链路、私有地址与示例地址。
+- 区分服务与拥塞通知各占用的位见 [RFC 2474 第 3 节](https://www.rfc-editor.org/rfc/rfc2474.html#section-3)和 [RFC 3168 第 5 节](https://www.rfc-editor.org/rfc/rfc3168.html#section-5)。
+- 前缀写法、汇总路由与地址范围见 [RFC 4632 第 3.1 节](https://www.rfc-editor.org/rfc/rfc4632.html#section-3.1)、[RFC 4632 第 5.1 节](https://www.rfc-editor.org/rfc/rfc4632.html#section-5.1)、[RFC 3021 第 2.1 节](https://www.rfc-editor.org/rfc/rfc3021.html#section-2.1)、[RFC 1918 第 3 节](https://www.rfc-editor.org/rfc/rfc1918.html#section-3)和 [RFC 5737](https://www.rfc-editor.org/rfc/rfc5737.html)。
 - iproute2 `v6.1.0` 的 [ip-address(8)](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-address.8.in?h=v6.1.0) 说明地址和前缀路由选项。
 
-查阅日期为 2026-12-14。核对范围见[内核资料](../references/kernel.md)、[协议资料](../references/rfcs.md)和[项目资料](../references/projects.md)。
+2026-12-14 初查，2026-12-21 复核。核对范围见[内核资料](../references/kernel.md)、[协议资料](../references/rfcs.md)和[项目资料](../references/projects.md)。
 
 [全书目录](../SUMMARY.md) · [本篇说明](README.md) · [上一章](../part02-layer2/23-layer2-labs-and-troubleshooting.md) · [下一章](25-ipv6-addressing-and-extension-headers.md)

@@ -42,14 +42,15 @@
 
 ## 第 24—28、32—36 章双栈与多路径工具
 
-2026-12-14 复核 iproute2 `v6.1.0` 发布包的 SHA-256 与留存清单一致。沿用前述命名空间、Veth、抓包、sysctl 和 Python 加组资料。下面的版本用于查阅，未运行 Linux 命令。
+2026-12-14 复核 iproute2 `v6.1.0` 发布包的 SHA-256 与留存清单一致。沿用前述命名空间、Veth、抓包、sysctl 和 Python 加组资料。2026-12-21 复核 VRF 套接字关联、组播缓存字段、查询与抓包参数。下面的版本用于查阅，未运行 Linux 命令。
 
 | 资料 | 使用范围 |
 | --- | --- |
 | [ip-address(8)](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-address.8.in?h=v6.1.0)、[ip-neighbour(8)](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-neighbour.8?h=v6.1.0)、[ip-monitor(8)](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-monitor.8?h=v6.1.0) | IPv6 地址状态、有效与首选寿命、动态邻居状态、按目标和设备清除、事件监听 |
 | [ip-route(8)](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-route.8.in?h=v6.1.0)、[`ip/iproute.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/ip/iproute.c?h=v6.1.0) | 路由内多个下一跳与权重，查询中的入接口、源地址、VRF、协议与端口 |
 | [ip-link(8)](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-link.8.in?h=v6.1.0)、[`ip/iplink_vrf.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/ip/iplink_vrf.c?h=v6.1.0) | VRF 设备创建与表号属性、成员接口关系、MTU 设置 |
-| [ip-maddress(8)](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-maddress.8?h=v6.1.0)、[ip-mroute(8)](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-mroute.8?h=v6.1.0)、[`ip/ipmroute.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/ip/ipmroute.c?h=v6.1.0) | 链路层组地址管理、IPv4 和 IPv6 组播路由缓存列举 |
+| [ip-vrf(8)](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-vrf.8?h=v6.1.0)、[`ip/ipvrf.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/ip/ipvrf.c?h=v6.1.0) | `ip vrf exec` 使用 cgroup v2 关联后续创建的 IP 套接字 |
+| [ip-maddress(8)](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-maddress.8?h=v6.1.0)、[ip-mroute(8)](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-mroute.8?h=v6.1.0)、[`ip/ipmroute.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/ip/ipmroute.c?h=v6.1.0) | 链路层组地址管理、双栈组播路由缓存列举，以及 `-s` 显示的缓存计数 |
 | iputils [ping(8)](https://man7.org/linux/man-pages/man8/ping.8.html)，在线手册标注 20250605，Tag `20250605` 的 [ping6_common.c](https://raw.githubusercontent.com/iputils/iputils/20250605/ping/ping6_common.c) | 双栈探测的地址族、跳数、Echo 数据长度与 `-M do` 的路径 MTU 检查。源码核对 `IPV6_UNICAST_HOPS` 和 `IPV6_MTU_DISCOVER` 的设置，实验安装版本待记录 |
 
 ## 第 29—31 章路由工具
@@ -60,7 +61,7 @@
 
 | 项目与版本 | 核对范围 |
 | --- | --- |
-| iproute2 `v6.1.0`，[发行包](https://cdn.kernel.org/pub/linux/utils/net/iproute2/iproute2-6.1.0.tar.xz)与[校验清单](https://cdn.kernel.org/pub/linux/utils/net/iproute2/sha256sums.asc) | `include/version.h`、[`ip/iproute.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/ip/iproute.c?h=v6.1.0) 的路由度量与查找请求、[`ip/iprule.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/ip/iprule.c?h=v6.1.0) 的规则优先级、标记及掩码 |
+| iproute2 `v6.1.0`，[发行包](https://cdn.kernel.org/pub/linux/utils/net/iproute2/iproute2-6.1.0.tar.xz)与[校验清单](https://cdn.kernel.org/pub/linux/utils/net/iproute2/sha256sums.asc) | `include/version.h`、[`ip/iproute.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/ip/iproute.c?h=v6.1.0) 的路由度量与查找请求、[`ip/iprule.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/ip/iprule.c?h=v6.1.0) 的规则优先级、标记、掩码及前缀长度抑制 |
 | iproute2 `v6.1.0` 手册 | [ip-route(8)](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-route.8.in?h=v6.1.0)、[ip-rule(8)](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-rule.8?h=v6.1.0)、[ip-address(8)](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-address.8.in?h=v6.1.0) 的命令语义 |
 | nftables `v1.0.6`，[发行包](https://www.netfilter.org/projects/nftables/files/nftables-1.0.6.tar.xz)与[校验值](https://www.netfilter.org/projects/nftables/files/nftables-1.0.6.tar.xz.sha256sum) | `configure.ac`、[`doc/primary-expression.txt`](https://git.netfilter.org/nftables/tree/doc/primary-expression.txt?h=v1.0.6) 的包标记、[`doc/payload-expression.txt`](https://git.netfilter.org/nftables/tree/doc/payload-expression.txt?h=v1.0.6) 的连接标记及[`doc/statements.txt`](https://git.netfilter.org/nftables/tree/doc/statements.txt?h=v1.0.6) 的赋值方向 |
 

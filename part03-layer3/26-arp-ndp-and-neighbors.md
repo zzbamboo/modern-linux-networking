@@ -1,7 +1,7 @@
 # 第 26 章 ARP、NDP 与 Neighbor 子系统
 
-> 状态：V0.2 知识笔记初稿。
-> 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
+> 状态：V0.3 技术原理已完善。
+> 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。已核对地址解析、可达性确认和邻居计时器。
 > 软件与文档版本：iproute2 `v6.1.0`，RFC 826、RFC 4861、RFC 4862。
 > 实验状态：未验证。
 
@@ -35,6 +35,12 @@ A 能访问远端 B，`ip neigh` 却只列出网关。只要 B 在另一条链�
 
 初次解析、后续单播探测和重复地址检测（DAD）都可能使用 NS。看到源地址为 `::`、目标是本机准备启用的地址时，应优先考虑 DAD。邻居发现报文要求 IPv6 Hop Limit 为 255，具体接收检查见下方源码。
 
+| 要解决的问题 | 报文中的判别依据 |
+| --- | --- |
+| 新建下一跳映射 | 普通 ARP Request 使用发送者的 IPv4 地址。普通 IPv6 NS 使用已配置的源地址，初次组播解析时在以太网上携带源链路层地址选项 |
+| 验证已知映射还能否发送 | IPv6 可把 NS 单播给已知链路层地址的邻居。对照 IPv6 目的地址和 NA 的 Solicited 标志，可以区分首次解析与再次探测 |
+| 探测准备使用的地址是否冲突 | IPv4 ARP Probe 的发送者协议地址为 `0.0.0.0`。IPv6 DAD 的 NS 源地址为 `::`，省去源链路层地址选项，目标字段为待检测地址 |
+
 ### 3.2 从状态判断是否还有可用映射
 
 Linux 共用邻居子系统（Neighbor）用邻居不可达检测（NUD）状态描述解析与可达性。下图简化了常见动态条目的变化，省略管理配置、垃圾回收和部分确认分支。
@@ -44,7 +50,9 @@ flowchart LR
     I[INCOMPLETE] -->|解析得到确认| R[REACHABLE]
     I -->|重试耗尽| F[FAILED]
     R -->|确认过期且近期未用| S[STALE]
+    I -->|取得映射但缺少确认| S
     S -->|再次发送| D[DELAY]
+    R -->|确认过期但近期使用| D
     D -->|收到确认| R
     D -->|仍缺确认| P[PROBE]
     P -->|探测成功| R
@@ -55,6 +63,8 @@ flowchart LR
 - `REACHABLE` 表示近期有可达性确认。`STALE` 仍有可用地址，可以先发包，再确认可达性。
 - `DELAY` 留出等待确认的时间。进入 `PROBE` 后主动探测，仍可使用已有映射。
 - `FAILED` 表示本轮解析或探测失败。后续流量可能触发新一轮尝试。静态的 `PERMANENT` 条目另行管理。
+
+映射学习与可达性确认是两项状态。Linux 收到 ARP 请求后，可能从发送者字段更新已有条目，并标为 `STALE`。普通 IPv6 解析阶段收到符合条件、带 Solicited 标志的 NA，可以确认可达性。上层也能反馈正向可达性，例如确认新数据的 TCP ACK。邻居近期活跃时，未抓到第二轮 ARP 或 NS 仍可能有足够的确认。
 
 ## 4. Linux 实现概览
 
@@ -90,6 +100,6 @@ flowchart LR
 - [RFC 4291 第 2.7.1 节](https://www.rfc-editor.org/rfc/rfc4291.html#section-2.7.1)、[RFC 2464 第 7 节](https://www.rfc-editor.org/rfc/rfc2464.html#section-7) 说明请求节点组播地址及以太网映射。
 - iproute2 `v6.1.0` 的 [ip-neighbour(8)](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-neighbour.8?h=v6.1.0) 和 [ip-monitor(8)](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-monitor.8?h=v6.1.0) 说明状态名称和事件观察。
 
-查阅日期为 2026-12-14。核对范围见[内核资料](../references/kernel.md)、[协议资料](../references/rfcs.md)和[项目资料](../references/projects.md)。
+2026-12-14 初查，2026-12-21 复核。核对范围见[内核资料](../references/kernel.md)、[协议资料](../references/rfcs.md)和[项目资料](../references/projects.md)。
 
 [全书目录](../SUMMARY.md) · [本篇说明](README.md) · [上一章](25-ipv6-addressing-and-extension-headers.md) · [下一章](27-icmp-and-icmpv6.md)

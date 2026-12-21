@@ -1,7 +1,7 @@
 # 第 29 章 Linux 路由模型、路由表与 FIB
 
 > 状态：V0.3 技术原理已完善。
-> 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。已核对 IPv4 配址、路由查找与查询应答，范围见第 5 节。
+> 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。已核对 IPv4 配址、路由查找与查询应答，并对照 IPv6 初始规则，范围见第 5 节。
 > 软件与文档版本：iproute2 `v6.1.0`，Linux man-pages 6.20，RFC 1812、RFC 8349。
 > 实验状态：未验证。以下表项与查询结果均为示意或预期结果。
 
@@ -118,6 +118,8 @@ A1 和 A3 查 `.9` 都选 `wan0`，但 A3 新增的路由只覆盖一个地址�
 
 Linux 6.1.194 还有一处优化。在没有自定义 IPv4 规则时，`local` 与 `main` 可共用一棵前缀树。内核能从主表入口查到其中的本机路由，按表列举时仍根据条目所属表号分别输出。因此不能按规则条数推算访问了几棵树，也不能仅凭 `get` 没有打印 `table local` 就排除本地交付。核对归属时按表查看，判断处理方式时看路由类型。
 
+双栈排查时要重新读取 IPv6 的规则和表。Linux 6.1.194 启用 IPv6 多路由表时，初始规则查询 `local` 和 `main`，优先级分别为 0 和 32766。IPv4 示例里的优先级 32767 规则属于 IPv4 初始配置。IPv6 的默认路由 `::/0` 可以装在 `main`，例如由[路由器通告](34-ipv6-ra-slaac-and-address-selection.md)学习或手工配置。只读取其中一个地址族的路由，无法解释另一地址族的发送结果。
+
 ### 4.2 从直连路由读到网关路由
 
 下面给实验步骤 B 的 `/25` 补上显式的来源和首选源地址，作为字段示意。实验命令没有指定这两个属性。
@@ -159,6 +161,7 @@ Linux 6.1.194 还有一处优化。在没有自定义 IPv4 规则时，`local` �
 | 表号、类型和作用域在哪里定义 | [`include/uapi/linux/rtnetlink.h`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/uapi/linux/rtnetlink.h?h=v6.1.194#n254) 中的 `RT_TABLE_*`、`RTN_*`、`RT_SCOPE_*` 和 `RTM_F_FIB_MATCH` |
 | 配址后哪些路由随之增删 | [`devinet.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/devinet.c?h=v6.1.194#n564) 发出地址通知。[`fib_frontend.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/fib_frontend.c?h=v6.1.194#n1083) 中的 `fib_magic()` 选择表与作用域，`fib_add_ifaddr()`、`fib_del_ifaddr()` 分别处理增加和删除 |
 | 初始规则和继续条件是什么 | [`net/ipv4/fib_rules.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/fib_rules.c?h=v6.1.194#n396) 的 `fib_default_rules_init()` 设置优先级。对照[特殊类型的返回值](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/fib_semantics.c?h=v6.1.194#n124)与[规则遍历](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/fib_rules.c?h=v6.1.194#n329)中的 `-EAGAIN` |
+| IPv6 初始规则有哪些 | [`net/ipv6/fib6_rules.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv6/fib6_rules.c?h=v6.1.194#n489) 注册 IPv6 的 `local` 和 `main` 规则 |
 | 逻辑表为什么可以共用前缀树 | 对照 [`fib_new_table()`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/fib_frontend.c?h=v6.1.194#n76)、[`fib_trie_table()`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/fib_trie.c?h=v6.1.194#n2401) 和 [`fib_lookup()`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/net/ip_fib.h?h=v6.1.194#n369)。比较[查找结果](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/fib_trie.c?h=v6.1.194#n1609)与[列举时的表号过滤](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/fib_trie.c?h=v6.1.194#n2285) |
 | `local` 在收发两个方向如何处理 | `net/ipv4/route.c` 的[输出分支](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/route.c?h=v6.1.194#n2863)选择回环设备。[入站分支](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/route.c?h=v6.1.194#n2375)区分本地交付与需要[入接口转发许可](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/linux/inetdevice.h?h=v6.1.194#n98)的单播 |
 | 两种 `get` 的差异在哪里 | [`inet_rtm_getroute()`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/route.c?h=v6.1.194#n3374) 先按 `iif` 区分方向，再按请求标志选择 [`rt_fill_info()`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/route.c?h=v6.1.194#n2967) 或 [`fib_dump_info()`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/fib_semantics.c?h=v6.1.194#n1814) 生成应答 |

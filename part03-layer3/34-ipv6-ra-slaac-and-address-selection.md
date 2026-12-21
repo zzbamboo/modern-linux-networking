@@ -1,7 +1,7 @@
 # 第 34 章 IPv6 RA、SLAAC 与地址选择
 
-> 状态：V0.2 知识笔记初稿。
-> 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
+> 状态：V0.3 技术原理已完善。
+> 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。已核对 RA 接收条件、前缀寿命、SLAAC 和源地址选择。
 > 软件与文档版本：iproute2 `v6.1.0`，RFC 4861、RFC 4862、RFC 5942、RFC 6724。
 > 实验状态：未验证。
 
@@ -21,7 +21,7 @@
 
 ### 3.1 把一份 RA 拆开读
 
-设 A 的 `a0` 收到来自 `fe80::1` 的合法 RA，通告前缀为 `2001:db8:1::/64`。假定主机接受相应选项、寿命有效且无其他来源的路由。
+设 A 的 `a0` 收到来自 `fe80::1` 的合法 RA，通告前缀为 `2001:db8:1::/64`。假定主机接受相应选项、寿命有效、无其他来源的路由。合法 RA 的 IPv6 源地址是链路本地地址，外层 Hop Limit 为 255。通告中另有 Cur Hop Limit 字段，可建议主机在后续出站单播中使用的初始跳数。
 
 | 信息 | 控制什么 | 在 A 上到哪里核对 |
 | --- | --- | --- |
@@ -45,11 +45,13 @@ RA 的 M、O 标志分别提示可通过 DHCPv6 获取地址或其他配置。�
 
 首选寿命不应超过有效寿命。默认路由器还有自己的计时器。排查“过一段时间才断网”时，将抓到的 RA 时间、路由剩余寿命和地址的两个寿命分开记录。
 
+对同一个 PIO，若 `L=1, A=1` 且把两个寿命都通告为 0，已学到的链上前缀可以立即被撤销。已有 SLAAC 地址的有效寿命则有缩短保护。在本基线的普通更新路径中，剩余有效寿命为 3 小时的地址收到这种通告，会把有效寿命减到 2 小时，首选寿命按通告更新为 0。若原本只剩 1 小时，则继续保留这 1 小时。地址可能依旧列在接口上、已进入弃用状态，发往同前缀内其他地址却需要重新依据路由选下一跳。这个推演假设该前缀和地址均由相同 PIO 建立且没有其他配置覆盖。
+
 ### 3.3 为确定的目的地址挑选源地址
 
 应用未绑定源地址、路由也未指定首选源时，可按 RFC 6724 理解候选的比较。作用域是否合适、是否已弃用、是否属于出口、地址标签和临时地址偏好等因素都参与选择。比较源与目的的公共前缀长度是较后的步骤。
 
-例如 `a0` 上有一个链路本地地址和两个文档前缀内的单播地址。发往 `2001:db8:2::2` 时，即使下一跳为 `fe80::1`，仍应按最终目的地选择合适的源地址。应用从多个 DNS 结果中选择目的地址是另一个问题。
+例如 `a0` 上的候选为 `fe80::a`、`2001:db8:1::1` 和 `2001:db8:2::a`。对于映射到同一出接口的远端目的地址 `2001:db8:2:1::2`，若后两者在作用域、地址标签、地址类型与其他较早规则上相同且均未弃用，`2001:db8:2::a` 的公共前缀较长，可被选为源地址。让它进入 `deprecated` 后仍保留地址，新的查询可以优先选 `2001:db8:1::1`。这两次查找的下一跳都可以是 `fe80::1`。应用从多个 DNS 结果中选择目的地址是另一个问题。
 
 ## 4. Linux 实现概览
 
@@ -59,6 +61,7 @@ RA 的 M、O 标志分别提示可通过 DHCPv6 获取地址或其他配置。�
 | --- | --- |
 | `forwarding`、`accept_ra` | `accept_ra=0` 不接受，1 仅在接口未启用转发时接受，2 允许启用转发时仍接受 |
 | `accept_ra_defrtr` | 是否从 RA 学习默认路由器 |
+| `accept_ra_min_lft` | 可过滤低于阈值的非零通告寿命，寿命为 0 的撤销通告仍需按具体选项处理 |
 | `accept_ra_pinfo` | 是否处理通告中的前缀信息 |
 | `autoconf` | 是否根据有自治配置标志的前缀生成地址。本基线的普通 PIO 配址分支检查前缀长度为 64 |
 
@@ -69,7 +72,7 @@ RA 的 M、O 标志分别提示可通过 DHCPv6 获取地址或其他配置。�
 | Linux `v6.1.194` | 阅读重点 |
 | --- | --- |
 | [`include/net/ipv6.h`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/net/ipv6.h?h=v6.1.194)、[`net/ipv6/ndisc.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv6/ndisc.c?h=v6.1.194) | `ipv6_accept_ra()` 结合接口转发状态判定，`ndisc_router_discovery()` 分别处理默认路由与前缀选项 |
-| [`net/ipv6/addrconf.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv6/addrconf.c?h=v6.1.194) | `addrconf_prefix_rcv()` 分开处理 `onlink` 与 `autoconf`。对照 `addrconf_dad_start()` 和 `ipv6_dev_get_saddr()` 阅读地址状态与选择 |
+| [`net/ipv6/addrconf.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv6/addrconf.c?h=v6.1.194) | `addrconf_prefix_rcv()` 分开处理 `onlink` 与 `autoconf`，`addrconf_prefix_rcv_add_addr()` 在更新已有地址时处理有效寿命下限。对照 `addrconf_dad_start()` 和 `ipv6_dev_get_saddr()` 阅读地址状态与选择 |
 | [`net/ipv6/route.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv6/route.c?h=v6.1.194) | `inet6_rtm_getroute()` 与 `rt6_fill_node()` 的查询和源地址返回条件 |
 
 ## 6. 基础实验
@@ -108,6 +111,6 @@ sudo ip -n mln-left -6 address del 2001:db8:1::a/64 dev a0
 - [RFC 4862 第 5.5 节](https://www.rfc-editor.org/rfc/rfc4862.html#section-5.5)、[RFC 6724 第 5 节](https://www.rfc-editor.org/rfc/rfc6724.html#section-5) 说明地址寿命与源地址选择。
 - Linux `v6.1.194` 的[IP 参数说明](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/Documentation/networking/ip-sysctl.rst?h=v6.1.194)和 iproute2 `v6.1.0` 的 [ip-address(8)](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-address.8.in?h=v6.1.0) 说明接收开关与地址寿命参数。
 
-查阅日期为 2026-12-14。核对范围见[内核资料](../references/kernel.md)、[协议资料](../references/rfcs.md)和[项目资料](../references/projects.md)。
+2026-12-14 初查，2026-12-21 复核。核对范围见[内核资料](../references/kernel.md)、[协议资料](../references/rfcs.md)和[项目资料](../references/projects.md)。
 
 [全书目录](../SUMMARY.md) · [本篇说明](README.md) · [上一章](33-vrf.md) · [下一章](35-ip-multicast-routing.md)

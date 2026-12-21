@@ -1,7 +1,7 @@
 # 第 31 章 策略路由、多路由表与 fwmark
 
-> 状态：V0.2 知识笔记初稿。
-> 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
+> 状态：V0.3 技术原理已完善。
+> 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。已核对规则匹配、查表回退、标记传递和 IPv4 输出重新选路。
 > 软件与文档版本：iproute2 `v6.1.0`，nftables `v1.0.6`。
 > 实验状态：未验证。
 
@@ -61,6 +61,12 @@ priority 1000  fwmark 0x1/0xff  lookup 100
 
 这里最容易误判的是第三步。选中 `throw` 后不会在表 100 里退回它自己的默认路由。若后续规则也没找到可用路由，查找仍可能失败。
 
+### 3.3 保留主表具体路由，跳过主表默认路由
+
+若策略改成优先使用 `main` 的已知网段、只把剩余的带标记流量交给表 100，可在优先级 1000 前增加一条规则，例如 `ip -4 rule add priority 900 lookup main suppress_prefixlength 0`。这条规则接受 `main` 的具体前缀，拒绝长度小于或等于 0 的查表结果。仍按上节配置推演，`.70` 先命中主表 `/26`。若目标是仅由默认路由覆盖的 `.200`，优先级 900 的查表结果会被抑制，随后由标记决定是否查询表 100。未标记流量还能在初始优先级 32766 的规则里再次查 `main`，使用它的默认路由。
+
+`suppress_prefixlength` 约束这一次规则动作的结果。通过不同规则再查同一张表时，可以采用另一套条件。共用实验保留第 3.2 节的规则顺序，以便独立观察 `throw`。
+
 ## 4. Linux 实现概览
 
 ### 4.1 标记与掩码
@@ -95,7 +101,7 @@ priority 1000  fwmark 0x1/0xff  lookup 100
 
 先在正确的网络命名空间和地址族内核对规则、表 100 与 `main`，然后按真实流量补足查询条件。不带 `iif` 的 `ip route get` 模拟本机输出。需要模拟入站查找时，提供实际的源地址、入接口和当时的标记。仅读取最终出口无法判断真实报文是否在正确时间获得了标记。
 
-回程包会独立查找路由。出站查询符合预期也不能证明反向流量有相同标记、走相同路径或能通过源地址检查。多出口的路径问题见[第 32 章](32-ecmp-and-path-symmetry.md)和[第 46 章](../part04-linux-router/46-multi-wan-and-failover.md)。
+如果请求从 LAN 进入，回包从 WAN 进入，`iif` 和源地址往往都变了。回程包会独立查找路由。出站查询符合预期也不能证明反向流量有相同标记、走相同路径或能通过源地址检查。多出口的路径问题见[第 32 章](32-ecmp-and-path-symmetry.md)和[第 46 章](../part04-linux-router/46-multi-wan-and-failover.md)。
 
 还要核对同一命名空间内的其他规则。本例的 `1000` 适用于全新实验空间。[第 33 章](33-vrf.md)的 VRF 设备默认也会安装优先级为 1000 的 `l3mdev` 规则。若要组合两种机制，先确定带标记的流量应优先进入哪张表，再为自定义规则选用未占用的优先级。
 
@@ -106,7 +112,7 @@ priority 1000  fwmark 0x1/0xff  lookup 100
 | 源码 | 阅读重点 |
 | --- | --- |
 | [`net/core/fib_rules.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/core/fib_rules.c?h=v6.1.194) | `fib_rule_match()` 按掩码比较标记。`fib_rules_lookup()` 在动作返回 `-EAGAIN` 时继续遍历 |
-| [`net/ipv4/fib_rules.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/fib_rules.c?h=v6.1.194) | `fib_default_rules_init()` 设置初始规则，`fib4_rule_action()` 执行 IPv4 查表动作 |
+| [`net/ipv4/fib_rules.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/fib_rules.c?h=v6.1.194) | `fib_default_rules_init()` 设置初始规则，`fib4_rule_action()` 执行 IPv4 查表动作，`fib4_rule_suppress()` 按前缀长度或接口组抑制结果 |
 | [`net/ipv4/fib_semantics.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/fib_semantics.c?h=v6.1.194) | `fib_props` 将 `RTN_THROW` 对应到 `-EAGAIN`，与终止查找的错误类型区分 |
 | [`net/ipv4/ip_input.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/ip_input.c?h=v6.1.194) 与 [`net/ipv4/route.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/route.c?h=v6.1.194) | 普通入站路径中 `NF_INET_PRE_ROUTING` 与路由查找的先后、查询标记的来源 |
 | [`nft_meta.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/netfilter/nft_meta.c?h=v6.1.194)、[`nft_ct.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/netfilter/nft_ct.c?h=v6.1.194)、[`nft_chain_route.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/netfilter/nft_chain_route.c?h=v6.1.194) | 分别核对 `skb->mark`、`ct->mark` 和 `nf_route_table_hook4()` 的重新选路条件 |
@@ -134,6 +140,6 @@ priority 1000  fwmark 0x1/0xff  lookup 100
 - [socket(7)](https://man7.org/linux/man-pages/man7/socket.7.html) 说明 `SO_MARK` 及权限要求。
 - nftables `v1.0.6` 的[包元数据表达式](https://git.netfilter.org/nftables/tree/doc/primary-expression.txt?h=v1.0.6)、[连接跟踪表达式](https://git.netfilter.org/nftables/tree/doc/payload-expression.txt?h=v1.0.6)和[赋值语句](https://git.netfilter.org/nftables/tree/doc/statements.txt?h=v1.0.6)说明两类标记及其赋值方向。
 
-查阅日期为 2026-12-14。统一索引见[内核资料](../references/kernel.md)和[项目资料](../references/projects.md)。
+2026-12-14 初查，2026-12-21 复核。统一索引见[内核资料](../references/kernel.md)和[项目资料](../references/projects.md)。
 
 [全书目录](../SUMMARY.md) · [本篇说明](README.md) · [上一章](30-longest-prefix-match-and-nexthops.md) · [下一章](32-ecmp-and-path-symmetry.md)

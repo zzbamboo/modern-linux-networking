@@ -1,7 +1,7 @@
 # 第 25 章 IPv6 地址体系、扩展首部与报文处理
 
-> 状态：V0.2 知识笔记初稿。
-> 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
+> 状态：V0.3 技术原理已完善。
+> 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。已核对长度检查、扩展首部与普通转发。
 > 软件与文档版本：iproute2 `v6.1.0`，RFC 4291、RFC 8200、RFC 9673。
 > 实验状态：未验证。
 
@@ -25,6 +25,8 @@ IPv6 地址为 128 位，完整写法有八组十六进制数。各组的前导�
 
 单播（Unicast）交付到一个接口。任播（Anycast）让多个接口使用同一个地址，路由把包送往其中一个，单看地址文本无法辨认任播。组播（Multicast）面向组内成员。IPv6 没有广播地址。
 
+同一接口可以同时持有链路本地地址、手工地址和自动生成的单播地址。判断某个对端是否在链上，需要查看路由和链上前缀状态。链路本地地址作为网关时要同时知道出接口。接口名作用于本机的区域选择，线上首部只携带 128 位地址。
+
 ## 3. 工作原理
 
 ### 3.1 固定基本首部，逐个读取后续首部
@@ -40,13 +42,17 @@ IPv6 地址为 128 位，完整写法有八组十六进制数。各组的前导�
 | 48—55 | UDP 首部 | 此时才读到源端口、目的端口等字段 |
 | 56—103 | UDP 数据 | 共 `64 − 8 − 8 = 48` 字节 |
 
-负载长度包含扩展首部。不同扩展首部有各自的长度规则，分片首部就固定为 8 字节。`Next Header = 59` 表示没有后续首部。只检查基本首部是否直接指向 UDP，会漏掉上例。
+本例的 UDP Length 字段应为 56，包含 8 字节 UDP 首部与 48 字节数据。IPv6 的 Payload Length 还包含 8 字节目的选项，所以为 64。解析每一步之前都要核对剩余字节。不同扩展首部有各自的长度规则，分片首部固定为 8 字节。`Next Header = 59` 表示没有后续首部。
+
+普通包可按 `40 + Payload Length` 计算。若 Payload Length 为 0 且紧接逐跳选项，需检查 Jumbo Payload 选项。超长数据报（Jumbogram）的长度由该选项给出。非首片即使在分片首部中指明 UDP，也可能没有 UDP 首部，必须根据片偏移解释数据。
 
 ### 3.2 哪一跳处理哪些内容
 
 - 逐跳选项（Hop-by-Hop Options，0）若存在，紧跟基本首部。沿途节点对选项的处理取决于配置和能力，不能假定每跳都执行全部选项。
 - 路由首部（Routing，43）可指定中间目的节点。目的选项由相应的目的节点处理。普通转发节点无需为了选路遍历所有上层内容。
 - 分片首部（Fragment，44）由发起分片的源端加入。普通 IPv6 路由器遇到过大的包会报告长度限制，详见[第 28 章](28-fragmentation-pmtu-and-mss.md)。
+
+目的选项的位置会影响处理者。放在路由首部之前时，基本首部与路由首部指定的目的节点都可处理相应选项。放在靠近上层首部的位置时，选项供最终目的节点处理。分析抓包时结合 Next Header 顺序和设备在路径中的角色。
 
 ## 4. Linux 实现概览
 
@@ -81,6 +87,8 @@ Linux 在接收阶段检查基本首部和长度，并对紧随其后的逐跳�
 - [RFC 4291](https://www.rfc-editor.org/rfc/rfc4291.html)、[RFC 4007 第 11 节](https://www.rfc-editor.org/rfc/rfc4007.html#section-11)、[RFC 4193](https://www.rfc-editor.org/rfc/rfc4193.html)、[RFC 3849](https://www.rfc-editor.org/rfc/rfc3849.html) 说明地址类别、区域标识、ULA 和文档前缀。
 - [RFC 8200 第 3 节](https://www.rfc-editor.org/rfc/rfc8200.html#section-3)、[RFC 8200 第 4 节](https://www.rfc-editor.org/rfc/rfc8200.html#section-4) 与 [RFC 9673](https://www.rfc-editor.org/rfc/rfc9673.html) 说明基本首部、扩展首部及逐跳选项处理。编号见 [IANA 协议号注册表](https://www.iana.org/assignments/protocol-numbers)。
 
-查阅日期为 2026-12-14。核对范围见[内核资料](../references/kernel.md)、[协议资料](../references/rfcs.md)和[项目资料](../references/projects.md)。
+- Jumbo Payload 选项的位置与长度见 [RFC 2675 第 2 节](https://www.rfc-editor.org/rfc/rfc2675.html#section-2)。
+
+查阅日期为 2026-12-14，2026-12-21 复核。核对范围见[内核资料](../references/kernel.md)、[协议资料](../references/rfcs.md)和[项目资料](../references/projects.md)。
 
 [全书目录](../SUMMARY.md) · [本篇说明](README.md) · [上一章](24-ipv4-addressing-and-packet-processing.md) · [下一章](26-arp-ndp-and-neighbors.md)
