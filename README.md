@@ -72,4 +72,4 @@ pnpm install --frozen-lockfile
 pnpm docs:dev
 ```
 
-网站已上线，2026-12-14 用户确认可通过 `https://net.zhumouren.cn/` 正常访问。GitHub Pages 自动部署流程在推送到 `main` 时触发，VitePress 使用根路径 `/`。详细步骤、构建预览及排查方法见[网站部署说明](docs/site-deployment.md)。
+网站已上线，可通过 [https://net.zhumouren.cn](https://net.zhumouren.cn) 正常访问。GitHub Pages 自动部署流程在推送到 `main` 时触发，VitePress 使用根路径 `/`。详细步骤、构建预览及排查方法见[网站部署说明](docs/site-deployment.md)。
