@@ -94,7 +94,7 @@
 
 ## 第 75—120 章代理、互联和数据平面项目
 
-2026-12-15 核对 iproute2 `v6.1.0`、nftables `v1.0.6` 发布包摘要、所引手册和相关选项。代理与组网软件按下表所列 Tag 的源码、项目说明或手册讨论。在线资料未锁定补丁版时只作相应主题的说明。版本选择用于阅读，未在本地部署这些服务。
+2026-12-15 初查，2026-12-21 复核 iproute2 `v6.1.0`、nftables `v1.0.6` 发布包摘要和本篇引用的手册，重点检查 flower 的 ICMP 类型、nftables 规则接管及表创建、策略选表和 netem。另查 CNI `spec-v1.1.0` 的逆序删除、OpenVPN 2.6 系列路由职责与 iperf3 在线选项。代理与组网项目按下表所列版本讨论，未在本地部署这些服务。
 
 | 章节与核对范围 | 项目与版本 |
 | --- | --- |
@@ -116,7 +116,7 @@
 | 第 106—107 章离线地址检查与比例计算 | [Python 3.9 ipaddress](https://docs.python.org/3.9/library/ipaddress.html)、[Python 3.9 fractions](https://docs.python.org/3.9/library/fractions.html) |
 | 第 110、112—114 章 TC、容器接入、OVS 与虚拟设备 | [`tc-bpf.8`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/tc-bpf.8?h=v6.1.0)、[CNI 规范 spec-v1.1.0](https://github.com/containernetworking/cni/blob/spec-v1.1.0/SPEC.md)、[Kubernetes 集群网络模型](https://kubernetes.io/docs/concepts/cluster-administration/networking/)、[`ip-netns.8.in`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-netns.8.in?h=v6.1.0)、[`ip-neighbour.8`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-neighbour.8?h=v6.1.0)、[Open vSwitch v3.3.0 的内核数据路径](https://github.com/openvswitch/ovs/blob/v3.3.0/Documentation/topics/datapath.rst)、[Virtio 1.2 规范](https://docs.oasis-open.org/virtio/virtio/v1.2/virtio-v1.2.html)、[ethtool(8)](https://man7.org/linux/man-pages/man8/ethtool.8.html) |
 | 第 117 章资源初始化、批量收发与图节点 | [DPDK v23.11 轮询驱动](https://github.com/DPDK/dpdk/blob/v23.11/doc/guides/prog_guide/poll_mode_drv.rst)、[VPP 24.02 软件架构](https://docs.fd.io/vpp/24.02/developer/corearchitecture/softwarearchitecture.html)、[DPDK v23.11 的以太网收发接口](https://github.com/DPDK/dpdk/blob/v23.11/lib/ethdev/rte_ethdev.h)、[DPDK v23.11 的 EAL](https://github.com/DPDK/dpdk/blob/v23.11/doc/guides/prog_guide/env_abstraction_layer.rst) |
-| 第 118—120 章抓包、流量生成与损伤模型 | [tcpdump(8)](https://man7.org/linux/man-pages/man8/tcpdump.8.html)、[iperf3 调用手册](https://software.es.net/iperf/invoking.html)、[`tc-netem.8`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/tc-netem.8?h=v6.1.0)、[ping(8)](https://man7.org/linux/man-pages/man8/ping.8.html) |
+| 第 118—120 章抓包、流量生成与损伤模型 | [tcpdump(8)](https://man7.org/linux/man-pages/man8/tcpdump.8.html)、[iperf3 调用手册](https://software.es.net/iperf/invoking.html)（2026-12-21 查阅，页面标注 3.22.2）、[`tc-netem.8`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/tc-netem.8?h=v6.1.0)、[ping(8)](https://man7.org/linux/man-pages/man8/ping.8.html) |
 
 ## 第 121—142 章嵌入式构建、网络管理与样机观测
 

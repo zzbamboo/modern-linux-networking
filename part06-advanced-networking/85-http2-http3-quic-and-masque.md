@@ -1,6 +1,6 @@
 # 第 85 章 HTTP/2、HTTP/3、QUIC 与 MASQUE 代理传输
 
-> 状态：V0.2 知识笔记初稿。
+> 状态：V0.3 技术原理已完善。
 > 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
 > 软件与文档版本：HTTP/2、HTTP/3 与 QUIC 按 RFC 9113、9114、9000，MASQUE 参考 RFC 9298、9484。
 > 实验状态：未验证。
@@ -26,6 +26,18 @@ MASQUE 是一组基于 HTTP 的代理机制。对 HTTP/2 或 HTTP/3 的扩展 CO
 - CONNECT-UDP 将一项请求与指定 UDP 目标关联，目标可由 URI 模板表示。随后用 HTTP Datagram 传递负载。
 - CONNECT-IP 承载 IP 包，涉及地址和路由范围的协商与授权，接近[第 78 章](78-overlay-underlay-and-tunnel-forwarding.md)的三层隧道。
 - HTTP Datagram 可经 QUIC DATAGRAM 传送，也可按协商通过可靠流中的 Capsule 传送。后一条路径仍会受到有序交付影响。
+
+### 两条代理请求复用一个 HTTP/3 连接
+
+假设请求流 0 指向 UDP 回显服务 A，请求流 4 指向 B。使用 QUIC DATAGRAM 时，HTTP Datagram 的 Quarter Stream ID 为请求流 ID 除以 4，分别是 0 与 1。CONNECT-UDP 的普通 UDP 负载使用 Context ID 0。代理先找到 HTTP 请求，再解释其上下文和负载。外部五元组在这个例子中只有一组。
+
+| 改变的条件 | 对请求 A 的影响 | 对请求 B 的影响 |
+| --- | --- | --- |
+| 只携带 A 的 QUIC 数据报丢失 | 该数据报不会由 QUIC 重发 | B 可继续交付已收到的数据，连接发送速率可能下降 |
+| 承载 A 的 DATAGRAM Capsule 字节丢失 | A 的可靠流等待填补字节缺口 | B 流可继续，同时仍共享连接级流控与拥塞预算 |
+| A 的代理请求结束 | A 的目标状态释放 | B 的已建立请求继续 |
+
+QUIC DATAGRAM 还须协商 QUIC 层和 HTTP/3 层的能力。RFC 9298 对 HTTP/1.1 另定义 Upgrade 方式，HTTP/2 和 HTTP/3 用扩展 CONNECT。
 
 ## 4. 基础验证
 

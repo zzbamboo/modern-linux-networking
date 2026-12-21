@@ -23,7 +23,7 @@ probe_right() {
 router_tc -s qdisc show dev r0
 router_tc -s qdisc show dev r1
 router_tc qdisc add dev r0 clsact
-router_tc filter add dev r0 ingress protocol ip pref 75 flower skip_hw dst_ip 198.51.100.2/32 ip_proto icmp action pass
+router_tc filter add dev r0 ingress protocol ip pref 75 flower skip_hw dst_ip 198.51.100.2/32 ip_proto icmp type 8 action pass
 router_tc -s filter show dev r0 ingress
 sudo ip netns exec mln-left ping -4 -n -c 3 -W 2 192.0.2.254
 router_tc -s filter show dev r0 ingress
@@ -31,7 +31,7 @@ probe_right
 router_tc -s filter show dev r0 ingress
 ```
 
-**预期结果**为探测 R 时匹配计数不增，探测 B 时动作统计增加。`skip_hw` 要求走软件分类。统计的是通过入口的请求，即使后续出口丢弃，入口计数也可增加。确认 `clsact` 由本轮创建且没有其他使用者后撤销。
+**预期结果**为探测 R 时匹配计数不增，探测 B 时动作统计增加。`type 8` 将范围限定为 IPv4 Echo Request，`skip_hw` 要求走软件分类。统计的是通过入口的请求，即使后续出口丢弃，入口计数也可增加。确认 `clsact` 由本轮创建且没有其他使用者后撤销。
 
 ```sh
 router_tc qdisc del dev r0 clsact
@@ -62,7 +62,7 @@ sudo ip netns exec mln-right iperf3 -s -1 -B 198.51.100.2
 sudo ip netns exec mln-left iperf3 -c 198.51.100.2 -B 192.0.2.1 -t 15 -b 8M
 ```
 
-负载开始后立即在管理终端观察。负载结束后再次读取队列统计，等待积压归零。区分 iperf3 的控制连接和数据连接，按源端口、方向和序号区间关联。
+负载开始前读一次 `r1` 队列作为本轮计数基线。确认数据流已开始后，立即在管理终端观察。若八次负载探测尚未结束而数据流提前停止，将这轮标为采样窗口重叠不足。负载结束、积压归零后再次单独读取队列累计统计。区分 iperf3 的控制连接和数据连接，按源端口、方向和序号区间关联。
 
 ```sh
 router_tc -s qdisc show dev r1

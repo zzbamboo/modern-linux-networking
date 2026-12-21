@@ -1,6 +1,6 @@
 # 第 95 章 IPsec、IKEv2、Linux XFRM 与 strongSwan
 
-> 状态：V0.2 知识笔记初稿。
+> 状态：V0.3 技术原理已完善。
 > 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
 > 软件与文档版本：strongSwan `5.9.14`，iproute2 `v6.1.0`。
 > 实验状态：未验证。
@@ -27,6 +27,19 @@ strongSwan 的 `charon` 处理 IKE，`swanctl` 可经 VICI 接口管理它。Lin
 
 在内核中沿 `xfrm_policy_lookup()` 看选择器，沿 `xfrm_state_find()` 看模板需要的状态。策略项存在不保证已经找到可用 SA。
 
+### 正反方向配对核验
+
+假设 A 为 `10.10.0.0/24`、B 为 `10.20.0.0/24`，已协商 ESP 隧道模式。A 发往 B 的业务须先完成内层选路并命中 `out` 策略，按模板找到出站 SA 后封装并依外层路径送出。B 先按外层参数及 SPI 取得入站 SA，认证与解封装后，再按内层字段检查对应策略并送往服务。对回包单独配对 B 的出站 SPI 和 A 的入站 SPI。
+
+| 改变的条件 | 可观察差异 |
+| --- | --- |
+| A 改用选择器外的源前缀 | 已有 CHILD_SA 仍显示建立，本次报文不会使用该策略匹配的 SA |
+| B 解封装后转发受阻 | 可见外层 ESP 及入站状态活动，B 的内网口无预期请求 |
+| B 站点没有回程 | B 内网能收到正向业务，反向 SPI 字节没有相应增加 |
+| CHILD_SA 正在换钥 | 可同时看到新旧 SPI，应按方向和时间窗配对 |
+
+若使用 XFRM 接口，业务路由还要选择相应接口，策略和状态应关联适用的 `if_id`。按策略直接保护的部署则应从普通路由和匹配选择器入手。对照时无需记录密钥材料。
+
 ## 4. 基础验证
 
 在已建立站点隧道的隔离网关上，发送一个明确落在选择器内的双向请求，前后只读比较。
@@ -51,6 +64,6 @@ sudo ip -s xfrm state list nokeys
 
 - 协议规范 · [RFC 4301](https://www.rfc-editor.org/rfc/rfc4301.html)、[RFC 4302](https://www.rfc-editor.org/rfc/rfc4302.html)、[RFC 4303](https://www.rfc-editor.org/rfc/rfc4303.html)、[RFC 7296](https://www.rfc-editor.org/rfc/rfc7296.html)、[RFC 3948](https://www.rfc-editor.org/rfc/rfc3948.html)。
 - 项目与工具 · [strongSwan 5.9.14 的 charon](https://github.com/strongswan/strongswan/blob/5.9.14/src/charon/charon.c)、[strongSwan 5.9.14 的 swanctl](https://github.com/strongswan/strongswan/blob/5.9.14/src/swanctl/swanctl.8.in)、[strongSwan 5.9.14 的内核 XFRM 接口](https://github.com/strongswan/strongswan/blob/5.9.14/src/libcharon/plugins/kernel_netlink/kernel_netlink_ipsec.c)、[`ip-xfrm.8`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-xfrm.8?h=v6.1.0)。
-- Linux `v6.1.194` · [`net/xfrm/xfrm_policy.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/xfrm/xfrm_policy.c?h=v6.1.194#n2172)、[`net/xfrm/xfrm_state.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/xfrm/xfrm_state.c?h=v6.1.194#n1100)。
+- Linux `v6.1.194` · [`net/xfrm/xfrm_policy.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/xfrm/xfrm_policy.c?h=v6.1.194#n2172)、[`net/xfrm/xfrm_state.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/xfrm/xfrm_state.c?h=v6.1.194#n1100)、[`net/xfrm/xfrm_interface_core.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/xfrm/xfrm_interface_core.c?h=v6.1.194)。
 
 [全书目录](../SUMMARY.md) · [本篇说明](README.md) · [上一章](94-vpn-topologies-identity-and-keys.md) · [下一章](96-openvpn-and-tls-vpn.md)

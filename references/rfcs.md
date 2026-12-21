@@ -79,7 +79,7 @@ IEEE 链接为工作组项目说明。协议目标、厂商的技术示例和 Li
 
 ## 第六篇的隧道、代理、组网与测量
 
-2026-12-15 按主题整理。非 RFC 协议和实现资料见[项目索引](projects.md)，包括 SOCKS4/4a、Shadowsocks、WireGuard、UPnP IGD、MEF 与 Virtio。
+2026-12-15 按主题整理，2026-12-21 扩写时复核完整 SRH、HTTP Datagram 的请求流关联、ICE 提名、TURN 许可与通道、NAT 映射与过滤及 DNS-SD 的服务解析。非 RFC 协议和实现资料见[项目索引](projects.md)，包括 SOCKS4/4a、Shadowsocks、WireGuard、UPnP IGD、MEF 与 Virtio。
 
 | 章节与主题 | 协议资料 |
 | --- | --- |

@@ -1,8 +1,8 @@
 # 第 119 章 网络性能基准、流量生成与 netem 故障注入
 
-> 状态：V0.2 知识笔记初稿。
+> 状态：V0.3 技术原理已完善。
 > 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
-> 软件与文档版本：iproute2 `v6.1.0`，iperf3 3.22.1 在线手册，实际安装版本待记录。
+> 软件与文档版本：iproute2 `v6.1.0`，iperf3 3.22.2 在线手册，实际安装版本待记录。
 > 实验状态：未验证。
 
 ## 1. 概述
@@ -25,6 +25,12 @@ iperf3 默认测试 TCP，`-u` 选择 UDP，`-b` 指定目标速率，`-R` 反�
 
 网络仿真器（netem）作为队列规则作用在指定设备发送方向。`netem_enqueue()` 处理损失判定和计划发送时刻，`netem_dequeue()` 在满足时间条件时交出报文。单侧出口加延迟通常只影响往返中的一段。队列容量、计时粒度与分段卸载都可能改变观测分布。
 
+### 单向注入如何影响两个观察结果
+
+在 A 经 R 到 B 的拓扑，仅给 R 的 `r1` 出口增加固定 30 ms。去程请求经过这一实例，回程的 R 出口是 `r0`。低负载探测的 RTT 预期增加约 30 ms。若两边出口各加 30 ms，才约增加 60 ms。容量足够且未配置随机丢包时，仍应检查是否因积压限额触发额外丢弃。
+
+随机丢包按入队的数据对象判定。若带 GSO 的聚合对象在 netem 后才分段，一次丢弃可影响多个线上的段。需要逐包损失口径时，应核对相关卸载以及两侧抓包层次。UDP 对照可用固定序号和等负载窗口，TCP 对照应同时保留重传、吞吐与 RTT。iperf3 的 `-b` 作用于每个并行测试流，增大 `-P` 时要重新核对总供给速率。
+
 ## 4. 基础验证
 
 按[分类与故障注入实验](../labs/traffic-control/README.md)依次完成基线、整形、固定延迟和随机丢弃，每次只变一个条件，最后再测基线。**预期结果**为固定延迟改变 RTT，随机丢弃改变样本分布，短窗口损失比例可能偏离配置。按实验撤销队列和测试拓扑。命名空间实验不代表物理网卡线速。
@@ -40,7 +46,7 @@ iperf3 默认测试 TCP，`-u` 选择 UDP，`-b` 指定目标速率，`-R` 反�
 ## 7. 参考资料
 
 - 协议规范 · [RFC 7679](https://www.rfc-editor.org/rfc/rfc7679.html)、[RFC 7680](https://www.rfc-editor.org/rfc/rfc7680.html)、[RFC 3393](https://www.rfc-editor.org/rfc/rfc3393.html)。
-- 项目与工具 · [iperf3 调用手册](https://software.es.net/iperf/invoking.html)、[`tc-netem.8`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/tc-netem.8?h=v6.1.0)、[ping(8)](https://man7.org/linux/man-pages/man8/ping.8.html)、[tcpdump(8)](https://man7.org/linux/man-pages/man8/tcpdump.8.html)。
+- 项目与工具 · [iperf3 3.22.2 调用手册](https://software.es.net/iperf/invoking.html)、[`tc-netem.8`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/tc-netem.8?h=v6.1.0)、[ping(8)](https://man7.org/linux/man-pages/man8/ping.8.html)、[tcpdump(8)](https://man7.org/linux/man-pages/man8/tcpdump.8.html)。
 - Linux `v6.1.194` · [`net/sched/sch_netem.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/sched/sch_netem.c?h=v6.1.194#n438)、[`net/sched/sch_netem.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/sched/sch_netem.c?h=v6.1.194#n691)。
 
 [全书目录](../SUMMARY.md) · [本篇说明](README.md) · [上一章](118-network-observability.md) · [下一章](120-packet-loss-retransmission-and-latency.md)

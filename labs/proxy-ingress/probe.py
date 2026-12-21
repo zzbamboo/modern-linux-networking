@@ -31,7 +31,10 @@ def serve(mode):
 def request():
     with socket.create_connection(TARGET, timeout=3) as conn:
         with conn.makefile("rb") as response:
-            print(response.readline(64).decode("ascii").strip())
+            result = response.readline(64)
+            if result not in (b"direct\n", b"redirect\n", b"tproxy\n"):
+                raise OSError("unexpected or incomplete lab response")
+            print(result.decode("ascii").rstrip("\n"))
 
 
 if __name__ == "__main__":

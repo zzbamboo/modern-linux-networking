@@ -1,6 +1,6 @@
 # 第 79 章 Linux IP 隧道与 UDP 封装
 
-> 状态：V0.2 知识笔记初稿。
+> 状态：V0.3 技术原理已完善。
 > 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
 > 软件与文档版本：iproute2 `v6.1.0`。
 > 实验状态：未验证。
@@ -24,7 +24,13 @@ GRE 的键可帮助区分逻辑隧道，不能提供身份认证或机密性。�
 
 Foo-over-UDP（FOU）把原协议载荷直接放进 UDP。接收端预先将端口与协议号关联，例如 47 表示按 GRE 解释。通用 UDP 封装（GUE）的常规头可携带协议标识与附加信息。UDP 源端口可以为等价多路径散列提供变化，效果取决于中间设备使用哪些字段。
 
-Linux 的 `ip fou` 管理接收端口，隧道的发送封装参数由设备配置。只配置一端的发送参数无法建立反向接收状态。查看 `fou_udp_recv()` 和 `gue_udp_recv()` 时可比较协议号从哪里取得。接收端还要匹配本地、远端地址和绑定的底层设备。
+Linux 的 `ip fou` 管理接收端口，隧道的发送封装参数由设备配置。只配置一端的发送参数无法建立反向接收状态。查看 `fou_udp_recv()` 和 `gue_udp_recv()` 时可比较协议号从哪里取得。后续的隧道设备匹配可依赖本地与远端地址，并考虑绑定的底层设备。
+
+### 外层到达后的两次分派
+
+在固定端点 IPIP 中，B 收到发往本地的外层 IPv4，协议号 4 将包交给对应处理器。若 B 的 `remote` 误填为 B 自己，包仍可到达物理口，却不会进入预期的固定端点设备。Linux `v6.1.194` 的 `ip_tunnel_lookup()` 还包含通配与回退，因此要查实际接收设备。
+
+若改为 GRE over FOU，承载网先交付 UDP，接收端依照预设端口的协议号交给 GRE，再按内层协议类型及端点、可选键选择设备。收到 UDP 后 GRE 键仍可能不匹配。用 `ip fou show` 核对接收端口及其命名空间，用 `ip -d link show` 核对端点、键、底层绑定和发送封装。两端收发设置都要查，得到内层抓包才说明该方向的链条走完。
 
 ## 4. 基础验证
 
@@ -44,6 +50,6 @@ Linux 的 `ip fou` 管理接收端口，隧道的发送封装参数由设备配�
 
 - 协议规范 · [RFC 2003](https://www.rfc-editor.org/rfc/rfc2003.html)、[RFC 2784](https://www.rfc-editor.org/rfc/rfc2784.html)、[RFC 2890](https://www.rfc-editor.org/rfc/rfc2890.html)、[RFC 4213](https://www.rfc-editor.org/rfc/rfc4213.html)。
 - 项目与工具 · [`ip-tunnel.8`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-tunnel.8?h=v6.1.0)、[`ip-fou.8`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-fou.8?h=v6.1.0)、[`ip-link.8.in`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-link.8.in?h=v6.1.0)。
-- Linux `v6.1.194` · [`net/ipv4/fou_core.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/fou_core.c?h=v6.1.194#n73)。
+- Linux `v6.1.194` · [`net/ipv4/ip_tunnel.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/ip_tunnel.c?h=v6.1.194#n84)、[`net/ipv4/fou_core.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv4/fou_core.c?h=v6.1.194#n73)。
 
 [全书目录](../SUMMARY.md) · [本篇说明](README.md) · [上一章](78-overlay-underlay-and-tunnel-forwarding.md) · [下一章](80-layer2-tunnels-and-overlay.md)

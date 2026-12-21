@@ -6,6 +6,8 @@
 
 ### 2026-12-21
 
+- 完成[第六篇](part06-advanced-networking/README.md)第 75—120 章 V0.3 原理扩写及逐章复核，补充队列与隧道转发、代理连接和接管条件、VPN 与跨站点状态、eBPF 与虚拟化数据路径、网络性能与故障定位。
+- 修订 CAKE 重标、TPROXY 失败分支、子网回程和基准计数的说明。收紧[分类实验](labs/traffic-control/README.md)的 Echo 匹配，修正[双端隧道实验](labs/site-tunnel/README.md)的探测退出状态，并完善[透明接入实验](labs/proxy-ingress/README.md)的规则归属和应答验证。归档、书稿、网站构建、语法与离线检查通过。Linux 网络及性能实验未验证，详见[版本基线](docs/version-baseline.md)。
 - 完成[第五篇](part05-kernel-networking/README.md)第 52—74 章 V0.3 原理扩写及逐章复核。补充设备与套接字生命周期、DMA 与 NAPI、收发与卸载、双栈路径、TCP/UDP、Netfilter 裁决及队列调度。
 - 完善组播过滤和基础链顺序对照，为[内核收发跟踪实验](labs/kernel-tracing/README.md)增加独立 Echo 标识符和采集完成记录。源码归档、书稿、静态网站构建、示例语法及离线检查通过。Linux 网络和硬件实验未验证，详见[版本基线](docs/version-baseline.md)。
 - 完成[第四篇](part04-linux-router/README.md)第 37—51 章 V0.3 原理扩写与逐章复核。补充正反向查路、Netfilter 裁决与状态生命周期、地址转换、WAN 接入与切换、动态路由、虚拟网关和软件流表。

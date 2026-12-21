@@ -35,7 +35,7 @@
 | 第四篇转发与观测工具 | iproute2 `v6.1.0`、nftables `v1.0.6`、conntrack 1.4.7、iperf3 3.22.1 文档 | 2026-12-15 核对本地发行包和[工具资料](../references/projects.md)。iputils、sysctl 和 tcpdump 沿用在线手册，Linux 实际版本待记录 |
 | 第四篇服务与路由 | dnsmasq 2.90、BIND 9.18.32、pppd 2.4.9、FRR 10.2 系列手册 | 2026-12-15 按[项目资料](../references/projects.md)核对选项和职责。DHCPv6 采用 RFC 9915，VRRPv3 采用 RFC 9568，FRR 的 VRRP 文档仍引用 RFC 5798。见[协议资料](../references/rfcs.md) |
 | 第 43、49 章地址计算 | Python 3.9.6，`ipaddress` 3.9 系列官方文档 | 2026-12-15 在 macOS 执行两段离线断言。2026-12-21 重跑子网边界和修订后的网络专用 /96 地址换算，断言通过。未验证网络协议交互 |
-| 第六篇源码与网络工具 | Linux `v6.1.194`，iproute2 `v6.1.0`，nftables `v1.0.6` | 2026-12-15 复核发布包摘要，逐文件比对引用的[内核实现与文档](../references/kernel.md)和工具手册。bpftool、libbpf 取同版内核随树资料，iperf3 文档为 3.22.1。实际运行版本待记录 |
+| 第六篇源码与网络工具 | Linux `v6.1.194`，iproute2 `v6.1.0`，nftables `v1.0.6` | 2026-12-15 初查，2026-12-21 按三份发布包复核第 75—120 章、三个专题实验与本篇参考索引，共比对内核 69 个文件、iproute2 23 个文件、nftables 1 个文件。bpftool、libbpf 取同版内核随树资料。第 119 章按当日 iperf3 3.22.2 在线手册复核，实际工具版本待记录。见[内核资料](../references/kernel.md)和[项目资料](../references/projects.md) |
 | 第 82—93 章代理 | shadowsocks-rust `v1.21.2`、Trojan `v1.16.0`、Xray-core `v1.8.24`、tun2socks `v2.5.2`、sing-box `v1.10.7`、Mihomo `v1.18.10` | 2026-12-15 查阅所列版本的协议处理或项目文档。NGINX 1.26.2、HAProxy 3.0.0、Squid 6.10、Dante 1.4.4（手册为 1.4.x）、redsocks 0.5 用于入口和转发对照。见[项目资料](../references/projects.md) |
 | 第 94—107 章 VPN 与互联 | strongSwan 5.9.14、OpenVPN 2.6.12、wireguard-tools `v1.0.20210914`、Tailscale `v1.78.1`、Headscale `v0.25.1` | 2026-12-15 核对项目说明、选定源码与[协议资料](../references/rfcs.md)。OpenVPN DCO 作为独立可选模块讨论。未在目标内核部署服务 |
 | 第 103—105 章方案比较 | ZeroTier One 1.14.2、Nebula 1.9.5、NetBird 0.35.0、EasyTier 2.2.4、OpenSSH Portable `V_9_9_P2`、frp 0.61.0、rathole 0.5.0 | 2026-12-15 依据[项目资料](../references/projects.md)比较发现、授权、中继与服务入口。SD-WAN 参考 MEF 70.1，未验证互通或性能 |
@@ -66,10 +66,10 @@
 | 第四篇离线核验 | macOS，Python 3.9.6，POSIX Shell | 2026-12-21 检查第四篇及复用实验的 48 段 Shell 语法和两段 Python 断言。复算 PPPoE MTU、DHCP 计时、DNS 缓存、标记掩码、路由前缀和 VRRP 收敛定时。用模拟命令验证规则检查、提交内容一致和错误退出。Linux 网络实验未运行 |
 | 第五篇离线核验 | macOS，Python 3.9.6，POSIX Shell，tcpdump 4.99.1（Apple 161） | 2026-12-21 检查本篇和复用实验的 Shell、Python 语法，执行第 52、53、56、57、59、60 章的只读源码命令。复算线性区长度、描述符环、分段、邻居队列、首部偏移、MTU 与 TCP 序号，模拟组播样例的接收和清理分支。未构建内核、加载 nft 规则或运行 Linux 网络与硬件实验 |
 | [内核收发跟踪与回归实验](../labs/kernel-tracing/README.md) | `labs/kernel-tracing/`，未验证 | 复用 IPv4 单跳拓扑，为本地应答、转发与 TTL 耗尽设置独立 Echo 标识符，记录跟踪时钟及采集完成状态。已模拟脚本分支并用合成抓包核对报文，尚无目标内核的跟踪日志或回归结果 |
-| [分类、整形与故障注入](../labs/traffic-control/README.md) | `labs/traffic-control/`，未验证 | 第 75、76、119、120 章。入口分类、TBF、netem 与恢复基线，未记录性能数据 |
-| [双端隧道](../labs/site-tunnel/README.md) | `labs/site-tunnel/`，未验证 | 第 78、79、97、107 章。IPIP 和 WireGuard 的内外层路由与允许前缀，未验证站点转发或中继 |
-| [透明接入对照](../labs/proxy-ingress/README.md) | `labs/proxy-ingress/`，未验证 | 第 86、87、93 章。固定应答器只用于 IPv4 TCP 接入。已检查 Python 和 Shell 语法，未在 Linux 执行 `nft -c`、加载规则或验证套接字选项 |
-| 第六篇章内核验 | macOS，Python 3.9.6，Linux `v6.1.194` 发布源码 | 2026-12-15 执行第 106、107 章地址与比例断言和第 108、110 章只读检索。尚未加载 BPF 程序，其他 Linux 网络操作、硬件及跨站点测量均未验证 |
+| [分类、整形与故障注入](../labs/traffic-control/README.md) | `labs/traffic-control/`，未验证 | 第 75、76、119、120 章。入口分类限定 IPv4 Echo 请求，分别记录 TBF、netem 和恢复基线的负载窗口。无性能测量值 |
+| [双端隧道](../labs/site-tunnel/README.md) | `labs/site-tunnel/`，未验证 | 第 78、79、97、107 章。IPIP 和 WireGuard 的内外层路由与允许前缀。已模拟检查探测退出状态，未验证实际隧道、站点转发或中继 |
+| [透明接入对照](../labs/proxy-ingress/README.md) | `labs/proxy-ingress/`，未验证 | 第 86、87、93 章。固定应答器用于 IPv4 TCP。已模拟有效、空白、截断与未知应答。未在 Linux 加载规则、执行 `nft -c` 或验证套接字选项 |
+| 第六篇离线核验 | macOS，Python 3.9.6，POSIX Shell，Linux `v6.1.194` 发布源码 | 2026-12-21 检查本篇及复用实验的 74 段 Shell、2 段 Python 与 3 个脚本，执行第 106、107 章断言及第 108、110 章只读源码查询。复算队列时间、DSCP/ECN、封装、标记与容量，模拟隧道辅助函数和代理应答。未执行 Linux 网络、Docker 容器、硬件或跨站点性能实验 |
 | 第七篇章内核验 | macOS，Python 3.9.6，Linux `v6.1.194` 发布源码 | 2026-12-15 运行第 121、139、142 章的包率、容量和统计断言，以及第 128 章设备树检索。第 124 章比对软件源记录。其余 Shell 命令块只检查语法，未交叉编译或运行固件 |
 | [嵌入式路由器样机验证](../labs/router-validation/README.md) | `labs/router-validation/`，未验证 | 端口与 VLAN、转发和授权、软件与硬件流表、代理及 VPN、上联恢复和持续运行。未执行硬件测试、凭据轮换或升级回退，未采集性能数据 |
 

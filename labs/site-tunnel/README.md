@@ -28,14 +28,16 @@ configure_inner_pair() {
     sudo ip -n mln-left route add 10.20.0.7/32 dev "$1" src 10.10.0.8 &&
     sudo ip -n mln-right route add 10.10.0.8/32 dev "$1" src 10.20.0.7
 }
-test_inner_pair() {
-    sudo ip -n mln-left -d link show dev "$1"
-    sudo ip -n mln-left route get 10.20.0.7
-    sudo ip -n mln-left route get 198.51.100.2
-    sudo ip -n mln-right route get 10.10.0.8
-    sudo ip netns exec mln-left ping -4 -n -I 10.10.0.8 -c 3 -W 2 10.20.0.7
-    sudo ip -n mln-right -s link show dev "$1"
-}
+test_inner_pair() (
+    sudo ip -n mln-left -d link show dev "$1" || exit 2
+    sudo ip -n mln-left route get 10.20.0.7 || exit 2
+    sudo ip -n mln-left route get 198.51.100.2 || exit 2
+    sudo ip -n mln-right route get 10.10.0.8 || exit 2
+    probe_status=0
+    sudo ip netns exec mln-left ping -4 -n -I 10.10.0.8 -c 3 -W 2 10.20.0.7 || probe_status=$?
+    sudo ip -n mln-right -s link show dev "$1" || exit 2
+    exit "$probe_status"
+)
 ```
 
 在另一个终端观察 R 的一侧。第二个抓包终端在对应分支的设备创建后观察 A 内层，WireGuard 分支把 `ipip79` 换成 `wg0`。
@@ -111,7 +113,7 @@ sudo ip netns exec mln-right wg show wg0 allowed-ips
 test_inner_pair wg0
 ```
 
-**预期结果**为 A 仍选 B，R 仍见 UDP，B 校验内层源 `10.10.0.8` 时不再匹配，B 的隧道接口看不到对应请求。此变更也影响 B 发往 A 的对端选择，所以仅凭 ping 失败无法区分方向。恢复并复测。
+**预期结果**为 A 仍选 B，R 仍见 UDP，B 校验内层源 `10.10.0.8` 时不再匹配，B 的隧道接口看不到对应请求。`test_inner_pair` 会在读完 B 的设备统计后保留 ping 的退出码。按 iputils 的约定，没有任何回复时返回 1，查询或命令错误需另查。此变更也影响 B 发往 A 的对端选择，所以仅凭 ping 失败无法区分方向。恢复并复测。
 
 ```sh
 sudo ip netns exec mln-right wg set wg0 peer "$pub_a" allowed-ips 10.10.0.8/32

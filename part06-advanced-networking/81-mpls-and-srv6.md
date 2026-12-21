@@ -1,6 +1,6 @@
 # 第 81 章 MPLS 与 SRv6 转发基础
 
-> 状态：V0.2 知识笔记初稿。
+> 状态：V0.3 技术原理已完善。
 > 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
 > 软件与文档版本：iproute2 `v6.1.0`，SRv6 按 RFC 8754、8986。
 > 实验状态：未验证。
@@ -20,6 +20,19 @@
 段标识符（SID）表示端点处要执行的行为。普通 IPv6 中间节点按当前目的地址转发。以带完整段路由头（SRH）的两段路径 S1、S2 为例，源端目的为 S1，段列表下标 1 是 S1，下标 0 是 S2，`Segments Left` 为 1。
 
 S1 执行常规 `End` 行为时，剩余段数减一，用新下标取 S2 写入目的地址，再查下一跳。`End.X` 关联指定邻接，`End.DT6` 在满足终段和载荷条件时解封装并按指定表处理内层 IPv6。路由域边界需要限制哪些报文可以调用本地 SID。
+
+### 在中间节点改变一个条件
+
+| 情形 | 当时应查的状态 | 缺项的表现 |
+| --- | --- | --- |
+| MPLS 入口 | 业务路由如何选标签和下一跳 | 业务没有进入预期标签路径 |
+| MPLS 中间节点 | 本机入标签项、栈顶操作及下一跳 | IP 邻接可以正常，指定标签的包仍无处理项 |
+| SRv6 中间节点 | 当前外层 IPv6 目的的路由 | 缺少到 S1 的路由时，包还未执行 S1 的行为 |
+| SRv6 段端点 | 本地 SID 的行为、参数及头部条件 | S1 可达但未进入预期下一段，需要核对本地行为 |
+
+本章两段完整封装路径中，无 TLV 的 SRH 为 `8 + 2 × 16 = 40` 字节，连同外层 IPv6 基本头共 80 字节。S1 执行 `End` 后，目的和 `Segments Left` 改变，完整 SRH 的长度保留。S2 若为 `End.DT6`，外层可达与指定表中内层 IPv6 可达是两个条件。
+
+Linux `v6.1.194` 需要构建相应功能。MPLS 需按接口启用标签输入，`net.mpls.platform_labels` 控制平台标签表大小。SRv6 需查 `seg6_enabled` 等接收配置及管理域边界的 SID 访问策略。
 
 ## 4. Linux 实现与基础验证
 
@@ -44,6 +57,6 @@ MPLS 从栈顶逐跳解释，SRv6 从当前目的与端点行为解释。两者�
 
 - 协议规范 · [RFC 3031](https://www.rfc-editor.org/rfc/rfc3031.html)、[RFC 3032](https://www.rfc-editor.org/rfc/rfc3032.html)、[RFC 5462](https://www.rfc-editor.org/rfc/rfc5462.html)、[RFC 8754](https://www.rfc-editor.org/rfc/rfc8754.html)、[RFC 8986](https://www.rfc-editor.org/rfc/rfc8986.html)。
 - 项目与工具 · [`ip-route.8.in`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-route.8.in?h=v6.1.0)。
-- Linux `v6.1.194` · [`net/mpls/af_mpls.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/mpls/af_mpls.c?h=v6.1.194#n358)、[`net/ipv6/seg6_local.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv6/seg6_local.c?h=v6.1.194#n446)。
+- Linux `v6.1.194` · [`net/mpls/af_mpls.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/mpls/af_mpls.c?h=v6.1.194#n358)、[`net/ipv6/seg6_local.c` 的 `End.DT6`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv6/seg6_local.c?h=v6.1.194#n966)、[`Documentation/networking/mpls-sysctl.rst`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/Documentation/networking/mpls-sysctl.rst?h=v6.1.194)、[`Documentation/networking/seg6-sysctl.rst`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/Documentation/networking/seg6-sysctl.rst?h=v6.1.194)。
 
 [全书目录](../SUMMARY.md) · [本篇说明](README.md) · [上一章](80-layer2-tunnels-and-overlay.md) · [下一章](82-proxy-architecture-and-tls.md)

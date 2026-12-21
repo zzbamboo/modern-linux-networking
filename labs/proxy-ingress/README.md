@@ -48,6 +48,7 @@ sudo ip netns exec mln-router python3 labs/proxy-ingress/probe.py redirect
 
 ```sh
 sudo ip netns exec mln-router nft -f - <<'NFT'
+create table ip mln86
 table ip mln86 {
     chain pre {
         type nat hook prerouting priority dstnat; policy accept;
@@ -81,6 +82,7 @@ sudo ip -n mln-router -4 rule add pref 1087 iif r0 fwmark 0x100/0x100 lookup 187
 sudo ip -n mln-router -4 route get 198.51.100.2 from 192.0.2.1 iif r0
 sudo ip -n mln-router -4 route get 198.51.100.2 from 192.0.2.1 iif r0 mark 0x100
 sudo ip netns exec mln-router nft -f - <<'NFT'
+create table ip mln87
 table ip mln87 {
     chain pre {
         type filter hook prerouting priority mangle; policy accept;
@@ -97,9 +99,9 @@ request_from_left
 sudo ip netns exec mln-router nft list table ip mln87
 ```
 
-**预期结果**为无标记选 `r1`，带标记命中 `local`。A 收到 `tproxy`，R 接受连接后的本地端点仍是 `198.51.100.2:8080`。两条成功路径的计数按包增长，不要求等于连接数。
+**预期结果**为无标记选 `r1`，带标记命中 `local`。A 收到 `tproxy`，R 接受连接后的本地端点仍是 `198.51.100.2:8080`。将入口计数与位于 `tproxy` 之后的成功计数区分开，两者都按包增长。表在规则事务中以 `create` 独占创建，已有同名表时应停止检查归属。
 
-在 R 终端按 `Ctrl+C` 停止透明监听，保持 B 服务。再次运行 `request_from_left` 和上面的列表命令。**预期结果**为新连接超时，末条丢弃计数增加，B 没有新连接。若 B 接到了请求，检查入口条件和实际路径。本轮不测试 UDP 或本机输出。
+在 R 终端按 `Ctrl+C` 停止透明监听，保持 B 服务。先读取一次计数，再运行 `request_from_left` 并复查列表。**预期结果**为新连接超时，尝试和兜底丢弃计数增长，成功计数在无其他测试流时保持不变，B 没有新连接。若 B 接到了请求，检查入口条件和实际路径。本轮覆盖 LAN 入站的 IPv4 TCP。
 
 ## 实际结果与清理
 
