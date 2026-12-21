@@ -6,6 +6,8 @@
 
 ### 2026-12-21
 
+- 完成[第四篇](part04-linux-router/README.md)第 37—51 章 V0.3 原理扩写与逐章复核。补充正反向查路、Netfilter 裁决与状态生命周期、地址转换、WAN 接入与切换、动态路由、虚拟网关和软件流表。
+- 修正 NAT64 编码示例的前缀适用范围，完善[软件路由器实验](labs/linux-router/README.md)的双栈 UDP/TCP 对照、Echo 标识及流表采样口径。源码归档比对、书稿检查、网站构建和离线检查通过。Linux 网络实验未验证，详见[版本基线](docs/version-baseline.md)。
 - 完成[第三篇](part03-layer3/README.md)第 24—36 章 V0.3 原理扩写与逐章复核。补充 IPv4 子网汇总、IPv6 首部链、邻居确认、ICMP 错误交付、路径 MTU 反馈、策略查表与多路径、VRF 回退、RA 寿命和源特定组播。
 - 复核 Linux `v6.1.194` 与工具版本，修订[双栈综合实验](labs/dual-stack-routing/README.md)的入接口转发、回程抓包和重复超限探测，并扩充[VRF 实验](part03-layer3/33-vrf.md)。已通过书稿、语法、离线报文与计算检查。Linux 网络实验未验证，详见[版本基线](docs/version-baseline.md)。
 

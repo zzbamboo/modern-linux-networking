@@ -1,6 +1,6 @@
 # 第 50 章 Flowtable 与软件转发卸载
 
-> 状态：V0.2 知识笔记初稿。
+> 状态：V0.3 技术原理已完善。
 > 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
 > 软件与文档版本：nftables `v1.0.6`，conntrack 1.4.7，iperf3 3.22.1 在线手册。
 > 实验状态：未验证。
@@ -29,11 +29,25 @@ flowchart LR
 
 成功命中时，软件路径利用缓存的转发信息，按需要应用已有 NAT 映射，并递减 TTL 或 Hop Limit。包可绕过后续的 `prerouting`、`forward` 和 `postrouting`。未命中、需要普通分片处理、超出可转发 MTU 或遇到 TCP FIN、RST 等情况时，要考虑普通路径。
 
+### 2.1 跟踪步骤 E 中一个 TCP 连接
+
+| 报文 | 经过的处理及预期证据 |
+| --- | --- |
+| A 的 SYN | 从 `r0` 进入。普通转发链按地址、端口和新建状态放行，连接跟踪记录在普通路径确认 |
+| B 的 SYN-ACK | 从 `r1` 进入。命中既有连接的应答方向，普通链允许。它不是实验建流规则选中的方向 |
+| A 完成握手的 ACK 或之后的正向包 | 若 TCP 跟踪已满足建流条件，普通链放行后尝试建立双向流表项。触发建流的包本身仍走普通路径 |
+| 后续双向数据 | 命中时从 ingress 直接进入软件转发路径。B 的数据进入 `r1` 后也可能命中，即使只对 A 发出的包配置了建流规则 |
+| 出现 FIN、RST 或包长超限 | 相应报文回到普通路径，继续按正常 TCP 或 MTU 规则处理 |
+
+流表的正向条目可取当前路由，建流时还要准备反向路由。多出口有包标记、源策略或非对称回程时，应验证反向条目对应的实际出口是否符合预期。步骤 E 选择的是静态双向路由，无选表标记和地址转换。
+
 ## 3. 哪些流适合加入
 
 - 先明确最终放行条件，再决定是否尝试建流。本篇把建流放在过滤链之后、优先级更大的另一条 `forward` 基础链，仅选择 A 到 B 的指定 TCP 服务。
 - 依赖逐包标记、计费、日志或动态策略的业务，要先确认这些处理点在快速路径上仍然可见。需要逐包检查的流应保留普通路径。
 - 出口切换、邻居变化或收紧策略后，要检查已有条目与新流分别怎样转发。只更改普通过滤规则，无法保证已命中的下一包再经过该规则。
+
+想停止某类流量时，要同时考虑准入、现有流表和普通路径的状态规则。先停止为该业务建流，使普通路径上的拒绝规则位于已有连接的通用放行之前，再移除相应流表的生效配置。这样后续回到普通路径的报文就会命中拒绝规则。分别用新旧连接检查切换结果。
 
 ## 4. Linux 6.1.194 的建流条件
 
@@ -44,6 +58,8 @@ flowchart LR
 | [`nf_flow_table_inet.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/netfilter/nf_flow_table_inet.c?h=v6.1.194)、[`nf_flow_table_ip.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/netfilter/nf_flow_table_ip.c?h=v6.1.194) | `inet` 入口分派，IPv4 与 IPv6 查找、长度及连接检查、地址改写和跳数处理 |
 
 这解释了一个版本细节。`v6.1.194` 的概述文档以 SYN-ACK 描述 TCP 建流时机，但该版本实际代码还检查上述 TCP 状态和保证位。[第 41 章](41-conntrack-and-flow-marks.md)的 `ct state established` 在首个应答就可能匹配，不能据此断定该包一定成功建流。
+
+需要复核普通握手可在 [`nf_conntrack_proto_tcp.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/netfilter/nf_conntrack_proto_tcp.c?h=v6.1.194) 查看由 `TCP_CONNTRACK_SYN_RECV` 转入 `TCP_CONNTRACK_ESTABLISHED` 时设置保证位的分支。缓存路由有效性检查、MTU 和结束报文处理位于命中路径。建流条件与每次命中条件要分别核对。
 
 ## 5. 基础实验
 

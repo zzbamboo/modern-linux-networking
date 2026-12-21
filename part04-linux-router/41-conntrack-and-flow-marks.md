@@ -1,6 +1,6 @@
 # 第 41 章 Conntrack、连接状态与流量标记
 
-> 状态：V0.2 知识笔记初稿。
+> 状态：V0.3 技术原理已完善。
 > 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
 > 软件与文档版本：nftables `v1.0.6`，conntrack 1.4.7 手册。
 > 实验状态：未验证。
@@ -32,6 +32,17 @@ R 允许 A 查询 B，却拒绝 B 主动访问 A。B 的 DNS 答复也从 WAN �
 
 `ct direction reply` 表示方向，`ct state established` 可以匹配两个方向。TCP 端点是否完成握手还要看协议进度，不能用此处的 `established` 代替套接字状态。UDP 即使更换 DNS 事务 ID，若五元组复用且跟踪项仍有效，也可能继续使用旧记录。
 
+### 3.1 跟踪一次 UDP 查询的生命周期
+
+| 时点 | R 在普通路径所见 | 记录变化 |
+| --- | --- | --- |
+| 首个查询到达 `prerouting` | 没有匹配元组，报文状态为 `new` | 分配未确认的记录，后续规则可对它写入标记 |
+| 查询获准并通过 `postrouting` 的确认点 | 该包已经走过转发策略和常规源转换位置 | 确认记录，供后续报文查找。如果首包先被丢弃，本次关联的未确认记录不会以正常已确认流的形式出现在列表中 |
+| 首个有效应答到达 | 命中应答元组，`ct direction reply`，状态为 `established` | 跟踪代码记下已见应答。此后的同元组正向包也可匹配 `established` |
+| 空闲超时后再发同元组查询 | 原条目已失效，重新归为新流 | 创建新记录，重新分类。若配置了 NAT，也重新选择绑定 |
+
+记录超时按协议与实际配置维护。Linux `v6.1.194` 的 UDP 跟踪对持续双向活动另有较长的超时处理。看到首个应答和出现 `ASSURED` 状态位是不同的时点。抓到请求而列表里没有条目时，先检查是否经过确认、查询的是哪个命名空间，以及记录是否已过期。
+
 ## 4. 让分类结果跨包保留
 
 | 表达式 | 保存位置与用途 |
@@ -48,6 +59,8 @@ R 允许 A 查询 B，却拒绝 B 主动访问 A。B 的 DNS 答复也从 WAN �
 ## 5. 内核源码索引
 
 Linux `v6.1.194` 的 [`nf_conntrack_core.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/netfilter/nf_conntrack_core.c?h=v6.1.194) 中，`resolve_normal_ct()` 结合方向与 `IPS_SEEN_REPLY` 等状态确定普通报文的跟踪信息。[`nft_ct.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/netfilter/nft_ct.c?h=v6.1.194) 可查 `NFT_CT_STATE`、`NFT_CT_MARK`，[`nft_meta.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/netfilter/nft_meta.c?h=v6.1.194) 可查 `NFT_META_MARK`。枚举定义见[连接跟踪公共头文件](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/uapi/linux/netfilter/nf_conntrack_common.h?h=v6.1.194)。
+
+确认的位置可在 Linux `v6.1.194` 的 [`nf_conntrack_proto.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/netfilter/nf_conntrack_proto.c?h=v6.1.194) 中查看，UDP 超时刷新和保证位见 [`nf_conntrack_proto_udp.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/netfilter/nf_conntrack_proto_udp.c?h=v6.1.194)。
 
 ## 6. 基础实验
 

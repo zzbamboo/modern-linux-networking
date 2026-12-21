@@ -28,8 +28,8 @@
 执行[双栈转发实验](../dual-stack-routing/README.md)步骤 A、B，确认地址检测完成、A 可访问 R 和 B。再从 B 发起请求，验证反向也能到达。命令均在虚拟机的管理终端发出，由 `ip netns exec` 切换到指定节点。
 
 ```sh
-sudo ip netns exec mln-right ping -4 -n -c 2 -W 2 192.0.2.1
-sudo ip netns exec mln-right ping -6 -n -c 2 -W 2 2001:db8:1::1
+sudo ip netns exec mln-right ping -4 -n -e 41041 -c 2 -W 2 192.0.2.1
+sudo ip netns exec mln-right ping -6 -n -e 41061 -c 2 -W 2 2001:db8:1::1
 sudo ip netns exec mln-router nft list ruleset
 sudo ip netns exec mln-router ss -lntu
 sudo ip netns exec mln-right ss -lntu
@@ -37,7 +37,7 @@ sudo ip netns exec mln-right ss -lntu
 
 **预期结果**为双向均可达，R 规则集为空，R、B 的 TCP 和 UDP 53 端口以及 B 的 TCP 5201 端口未占用。若不满足，先查地址、回程、监听或环境管理程序。不要清空已有规则。
 
-停止上一步的抓包。另开两个终端各运行一条，保留至步骤 D。用时间、方向、端口或 Echo 标识符与序号匹配报文。
+停止上一步的抓包。另开两个终端各运行一条，保留至步骤 D。用时间、方向、端口或 Echo 标识符与序号匹配报文。步骤 B 的外侧探测会指定新的 Echo 标识符，以减少与已放行基线复用跟踪元组的可能。
 
 ```sh
 sudo ip netns exec mln-router tcpdump -ni r0 -vv 'icmp or icmp6 or port 53'
@@ -49,7 +49,7 @@ sudo ip netns exec mln-router tcpdump -ni r1 -vv 'icmp or icmp6 or port 53'
 
 ### B. 只给明确的业务开通路径
 
-以下在同一管理终端操作。函数从标准输入取一份规则，先在 R 中检查，再向 R 提交同一份。若 `nft -c` 或提交失败，停止并检查版本、内核功能和报错位置。它不会在宿主网络命名空间运行 `nft`。
+以下在同一管理终端操作。函数从标准输入取一份规则，先在 R 中检查，再向 R 提交同一份。若 `nft -c` 或提交失败，停止并检查版本、内核功能和报错位置。两个 `nft` 调用均在 R 中执行。
 
 ```sh
 mln_router_load() (
@@ -112,11 +112,11 @@ sudo ip netns exec mln-router nft -a list table inet mln
 ```sh
 sudo ip netns exec mln-left ping -4 -n -c 2 -W 2 198.51.100.2
 sudo ip netns exec mln-left ping -6 -n -c 2 -W 2 2001:db8:2::2
-sudo ip netns exec mln-right ping -4 -n -c 2 -W 2 192.0.2.1
-sudo ip netns exec mln-right ping -6 -n -c 2 -W 2 2001:db8:1::1
+sudo ip netns exec mln-right ping -4 -n -e 42041 -c 2 -W 2 192.0.2.1
+sudo ip netns exec mln-right ping -6 -n -e 42061 -c 2 -W 2 2001:db8:1::1
 ```
 
-**预期结果**为 A 发起的两种请求均有回复。B 新发起的两种请求到达 `r1`，`forward` 末条丢弃计数增加，`r0` 无对应请求。若请求没有到 R，返回步骤 A 检查。只凭超时不能定位丢弃点。
+**预期结果**为 A 发起的两种请求均有回复。B 新发起的两种请求到达 `r1`，`forward` 末条丢弃计数增加，`r0` 无对应请求。不同轮次应核对抓包中的标识符，必要时为回归测试换两个空闲的非零值。若请求没有到 R，返回步骤 A 检查。只凭超时不能定位丢弃点。
 
 ### C. 分清本地 DNS、上游查询和直接转发
 
@@ -134,28 +134,31 @@ sudo ip netns exec mln-router dnsmasq --no-daemon --conf-file=/dev/null \
     --listen-address=2001:db8:1::fe --server=198.51.100.2 --cache-size=100 --log-queries
 ```
 
-回到管理终端核对监听。先在 A 对相同问题查询两次，间隔几秒且短于 120 秒。再由 IPv6 访问 R 的 TCP 服务，查询 AAAA。`dig -r` 忽略个人选项文件。
+回到管理终端核对监听。先在 A 对相同问题查询两次，间隔几秒且短于 120 秒。再逐项验证两个监听地址的 UDP 和 TCP 服务。`dig -r` 忽略个人选项文件。UDP 对照使用 `+notcp +ignore`，避免收到截断响应后自动改用 TCP。
 
 ```sh
 sudo ip netns exec mln-router ss -lntu
 sudo ip netns exec mln-right ss -lntu
-sudo ip netns exec mln-left dig -r @192.0.2.254 node.test. A +tries=1 +time=2
+sudo ip netns exec mln-left dig -r @192.0.2.254 node.test. A +notcp +ignore +tries=1 +time=2
 sleep 3
-sudo ip netns exec mln-left dig -r @192.0.2.254 node.test. A +tries=1 +time=2
+sudo ip netns exec mln-left dig -r @192.0.2.254 node.test. A +notcp +ignore +tries=1 +time=2
+sudo ip netns exec mln-left dig -r @192.0.2.254 node.test. A +tcp +tries=1 +time=2
 sudo ip netns exec mln-left dig -r @2001:db8:1::fe node.test. AAAA +tcp +tries=1 +time=2
+sudo ip netns exec mln-left dig -r @2001:db8:1::fe node.test. AAAA +notcp +ignore +tries=1 +time=2
 ```
 
-**预期结果**为 A 得到 B 的对应地址。第一次 A 查询触发 R 向 B 发包，第二次可见缓存记录与减少的 TTL，`r1` 没有对应的新查询。AAAA 是另一个问题，可重新访问上游。B 在这几次上游访问中看到的查询者是 R。
+**预期结果**为 A 得到 B 的相应地址。`node.test.` 的 A、AAAA 答案分别是 `198.51.100.2`、`2001:db8:2::2`。第一次 A 查询触发 R 向 B 发包，第二次相同的 UDP 查询可见缓存记录与减少的 TTL，`r1` 没有对应的新查询。TCP 查询和 AAAA 查询单独记录，所有真实上游查询在 B 上的来源均为 R。
 
 在 B 上访问 R 已经证实工作的 LAN 地址。这样可以验证入口策略，即使 B 能路由到这个地址。
 
 ```sh
-sudo ip netns exec mln-right dig -r @192.0.2.254 node.test. A +tries=1 +time=2
+sudo ip netns exec mln-right dig -r @192.0.2.254 node.test. A +notcp +ignore +tries=1 +time=2
+sudo ip netns exec mln-right dig -r @192.0.2.254 node.test. A +tcp +tries=1 +time=2
 sudo ip netns exec mln-right dig -r @2001:db8:1::fe node.test. AAAA +tcp +tries=1 +time=2
-sudo ip netns exec mln-router nft list chain inet mln input
+sudo ip netns exec mln-right dig -r @2001:db8:1::fe node.test. AAAA +notcp +ignore +tries=1 +time=2
 ```
 
-**预期结果**为两次均无 DNS 答复，`input` 末条拒绝计数增加，R 的 DNS 日志没有受理这些请求。再从 A 复测，排除进程中途退出。
+**预期结果**为四种组合均无 DNS 答复。每项探测前后用 `sudo ip netns exec mln-router nft list chain inet mln input` 读取计数，预期 `r1` 有 UDP 查询或 TCP SYN，`input` 末条丢弃计数增加，R 的 DNS 日志未受理相应请求。再从 A 复测，排除进程中途退出。DNS 返回 NXDOMAIN 或空答案说明已收到 DNS 应答，应继续检查规则与日志。
 
 最后让 A 直接问 B，固定 UDP 源端口，便于跟踪。C、D 使用的 53001—53004 应空闲，新建实验前不要复用这些五元组。
 
@@ -228,7 +231,7 @@ sudo ip netns exec mln-right iperf3 -s -B 198.51.100.2 -p 5201
 sudo ip netns exec mln-left iperf3 -c 198.51.100.2 -p 5201 -t 20 -b 10M
 ```
 
-每轮运行期间在管理终端执行下列命令两次，间隔约 5 秒。记录 `forward` 首条仅计数规则的字节增量、端点接收情况和跟踪条目。iperf3 会建立控制与数据连接，分别按源端口确认。
+每轮运行期间在管理终端执行下列命令两次，间隔约 5 秒。两轮选取相近的起止秒数，记录 `forward` 首条仅计数规则的字节增量、同一时段的端点接收情况和跟踪条目。iperf3 会建立控制与数据连接，分别按源端口确认。首条计数限于 A 至 B 且目的为 TCP 5201 的方向。
 
 ```sh
 sudo ip netns exec mln-router nft list chain inet mln forward

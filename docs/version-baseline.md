@@ -19,6 +19,7 @@
 | 第 29—31 章源码索引 | 稳定树 Tag `v6.1.194` | 2026-12-14 核对 IPv4 地址路由、查表、网关校验、策略规则与标记。2026-12-15 为第 29 章复核配址与替换、共享前缀树、收发方向和查询应答，见[内核资料](../references/kernel.md) |
 | 第 24—36 章原理扩写复核 | Linux `v6.1.194`、iproute2 `v6.1.0`、nftables `v1.0.6`，Linux man-pages 6.20 | 2026-12-21 对照发布归档、[协议资料](../references/rfcs.md)和[工具资料](../references/projects.md)，核对双栈首部与邻居、差错队列、分片和路径 MTU、FIB 与标记、ECMP、VRF、RA 和组播。引用的内核、iproute2、nftables 文件分别核对 49、17、3 个，范围含直接复用的实验，详见[内核资料](../references/kernel.md) |
 | 第 37—51 章相关内核入口 | 稳定树 Tag `v6.1.194` | 2026-12-15 按发布包核对双栈转发、源校验、Netfilter、规则遍历、连接标记、NAT、PPP 通道、RA 接收与软件流表。详见[核对范围](../references/kernel.md) |
+| 第 37—51 章原理扩写复核 | Linux `v6.1.194`、iproute2 `v6.1.0`、nftables `v1.0.6` | 2026-12-21 复核三份归档摘要。对第四篇及直接复用实验、资料索引中的固定版本链接核对内核 36 个文件、iproute2 4 个文件、nftables 5 个文件。重点复核入站源校验、连接确认与超时、NAT 反向改写、软件流表双向建流及回退。见[内核资料](../references/kernel.md)和[工具资料](../references/projects.md) |
 | 第 52—74 章源码与文档 | 稳定树 Tag `v6.1.194`，Linux 6.1 系列文档辅助 | 2026-12-15 复核发布归档摘要，逐文件比对本篇链接的内核源码与归档。核对对象、执行上下文、`igb` 示例、收发路径、双栈协议、Netfilter、调度与跟踪字段。见[内核资料](../references/kernel.md) |
 | 第五篇工具与示例 | iproute2 `v6.1.0`，Python 3.9.25 文档 | 2026-12-15 核对接口别名、链路消息、`ss`、`tc` 和 FIFO 选项。其他探测、抓包及路由器工具沿用所引实验版本，安装版本待记录。见[项目资料](../references/projects.md) |
 | 内核官方文档 | `docs.kernel.org/6.1/` | 6.1 系列辅助资料，不等同于 6.1.194 的逐项实现依据 |
@@ -33,7 +34,7 @@
 | Python Socket 与 select 文档 | 3.9 系列在线文档，查阅时页面标注 3.9.25 | 第 3 章 UDP、基础网络隔离实验的 TCP 示例、第 11 章 `socketpair()` 与 `epoll`、第 21 章 IPv4 组播加入。Linux 实验中的 Python 版本待记录 |
 | 第四篇转发与观测工具 | iproute2 `v6.1.0`、nftables `v1.0.6`、conntrack 1.4.7、iperf3 3.22.1 文档 | 2026-12-15 核对本地发行包和[工具资料](../references/projects.md)。iputils、sysctl 和 tcpdump 沿用在线手册，Linux 实际版本待记录 |
 | 第四篇服务与路由 | dnsmasq 2.90、BIND 9.18.32、pppd 2.4.9、FRR 10.2 系列手册 | 2026-12-15 按[项目资料](../references/projects.md)核对选项和职责。DHCPv6 采用 RFC 9915，VRRPv3 采用 RFC 9568，FRR 的 VRRP 文档仍引用 RFC 5798。见[协议资料](../references/rfcs.md) |
-| 第 43、49 章地址计算 | Python 3.9.6，`ipaddress` 3.9 系列官方文档 | 2026-12-15 在 macOS 执行两段离线断言，子网边界与 /96 地址换算通过。未验证网络协议交互 |
+| 第 43、49 章地址计算 | Python 3.9.6，`ipaddress` 3.9 系列官方文档 | 2026-12-15 在 macOS 执行两段离线断言。2026-12-21 重跑子网边界和修订后的网络专用 /96 地址换算，断言通过。未验证网络协议交互 |
 | 第六篇源码与网络工具 | Linux `v6.1.194`，iproute2 `v6.1.0`，nftables `v1.0.6` | 2026-12-15 复核发布包摘要，逐文件比对引用的[内核实现与文档](../references/kernel.md)和工具手册。bpftool、libbpf 取同版内核随树资料，iperf3 文档为 3.22.1。实际运行版本待记录 |
 | 第 82—93 章代理 | shadowsocks-rust `v1.21.2`、Trojan `v1.16.0`、Xray-core `v1.8.24`、tun2socks `v2.5.2`、sing-box `v1.10.7`、Mihomo `v1.18.10` | 2026-12-15 查阅所列版本的协议处理或项目文档。NGINX 1.26.2、HAProxy 3.0.0、Squid 6.10、Dante 1.4.4（手册为 1.4.x）、redsocks 0.5 用于入口和转发对照。见[项目资料](../references/projects.md) |
 | 第 94—107 章 VPN 与互联 | strongSwan 5.9.14、OpenVPN 2.6.12、wireguard-tools `v1.0.20210914`、Tailscale `v1.78.1`、Headscale `v0.25.1` | 2026-12-15 核对项目说明、选定源码与[协议资料](../references/rfcs.md)。OpenVPN DCO 作为独立可选模块讨论。未在目标内核部署服务 |
@@ -60,8 +61,9 @@
 | [双栈转发与故障定位实验](../labs/dual-stack-routing/README.md) | `labs/dual-stack-routing/`，未验证 | 复用 IPv4 单跳拓扑，比较邻居解析、双栈转发、跳数耗尽、IPv6 回程缺路与 1400 字节出口 MTU |
 | 第三篇章内实验 | 第 33—35 章，未验证 | VRF 重叠前缀与查表回退、静态 IPv6 地址首选寿命、加组与组播路由缓存对照。未验证 RA 收发、SLAAC 或跨网段组播转发 |
 | 第三篇离线核验 | macOS，Python 3.9.6，tcpdump 4.99.1（Apple 161），libpcap 1.10.1 | 2026-12-21 检查第三篇与共用实验的 Shell 和 Python 语法，复算前缀、邻居组播地址、标记、权重、RA 寿命及 MTU，用合成报文核对 TTL、IPv6 首部链、双栈 MTU 差错和 IPv4 分片字段，并模拟 VRF 脚本的正常、失败和清理分支。Linux 网络实验未运行 |
-| [软件路由器与双栈访问控制实验](../labs/linux-router/README.md) | `labs/linux-router/`，未验证 | 复用双栈三节点，检查网关输入、转发、UDP 连接标记、DNS 缓存、IPv4 伪装和软件流表。尚未在 Linux 执行 `nft -c` 或加载规则 |
+| [软件路由器与双栈访问控制实验](../labs/linux-router/README.md) | `labs/linux-router/`，未验证 | 复用双栈三节点，检查网关输入、转发、UDP 连接标记、DNS 缓存、IPv4 伪装和软件流表。2026-12-21 增加两种地址族的 UDP/TCP 正反向 DNS 对照与独立 Echo 标识。尚未在 Linux 执行 `nft -c` 或加载规则 |
 | 第四篇其他网络观察 | 第 38、45—48 章，未验证 | 复用双栈和路由查找实验，对照回程、1492 字节 MTU 及选表回退。FRR、VRRP 观察以已有隔离拓扑为前提 |
+| 第四篇离线核验 | macOS，Python 3.9.6，POSIX Shell | 2026-12-21 检查第四篇及复用实验的 48 段 Shell 语法和两段 Python 断言。复算 PPPoE MTU、DHCP 计时、DNS 缓存、标记掩码、路由前缀和 VRRP 收敛定时。用模拟命令验证规则检查、提交内容一致和错误退出。Linux 网络实验未运行 |
 | 第五篇源码阅读与章内验证 | macOS 只读检索，Linux 实验未验证 | 已运行第 52、53、56、57、59、60 章的只读源码命令。第 52 章内核构建、第 54 章回环别名、第 63 章双端抓包、第 70 章组播回送及第 73 章队列挂接未执行。未验证硬件 DMA 与中断行为 |
 | [内核收发跟踪与回归实验](../labs/kernel-tracing/README.md) | `labs/kernel-tracing/`，未验证 | 复用 IPv4 单跳拓扑，独立 tracefs 实例观察本地应答、转发与 TTL 耗尽。未取得目标内核的跟踪日志或回归结果 |
 | [分类、整形与故障注入](../labs/traffic-control/README.md) | `labs/traffic-control/`，未验证 | 第 75、76、119、120 章。入口分类、TBF、netem 与恢复基线，未记录性能数据 |

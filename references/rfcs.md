@@ -62,7 +62,7 @@ IEEE 链接为工作组项目说明。协议目标、厂商的技术示例和 Li
 
 ## 第四篇的路由器协议与服务
 
-2026-12-15 查阅下列规范。协议版本与软件手册分开记录，特定实现的限制见[项目资料](projects.md)。
+2026-12-15 查阅下列规范。2026-12-21 补核 DHCP 续期与旧前缀寿命、DNS 否定缓存、PPP-Max-Payload、eBGP 导入策略、VRRP 定时及 NAT64 知名前缀限制。特定实现的限制见[项目资料](projects.md)。
 
 | 资料 | 本次使用范围 |
 | --- | --- |
@@ -75,7 +75,7 @@ IEEE 链接为工作组项目说明。协议目标、厂商的技术示例和 Li
 | [RFC 1661](https://www.rfc-editor.org/rfc/rfc1661.html)、[RFC 2516](https://www.rfc-editor.org/rfc/rfc2516.html)、[RFC 4638](https://www.rfc-editor.org/rfc/rfc4638.html)、[RFC 1332](https://www.rfc-editor.org/rfc/rfc1332.html)、[RFC 5072](https://www.rfc-editor.org/rfc/rfc5072.html) | 第 45 章的 PPP、PPPoE、负载协商、IPCP 和 IPv6CP |
 | [RFC 2328](https://www.rfc-editor.org/rfc/rfc2328.html)、[RFC 5340](https://www.rfc-editor.org/rfc/rfc5340.html)、[RFC 4271](https://www.rfc-editor.org/rfc/rfc4271.html)、[RFC 8212](https://www.rfc-editor.org/rfc/rfc8212.html) | 第 47 章的 OSPFv2、OSPFv3、BGP 及 eBGP 的显式收发策略 |
 | [RFC 9568](https://www.rfc-editor.org/rfc/rfc9568.html) | 第 48 章的 VRRPv3 虚拟地址、角色与定时器。该规范取代 RFC 5798，FRR 10.2 的说明仍采用旧版术语 |
-| [RFC 6052](https://www.rfc-editor.org/rfc/rfc6052.html)、[RFC 6146](https://www.rfc-editor.org/rfc/rfc6146.html)、[RFC 6147](https://www.rfc-editor.org/rfc/rfc6147.html)、[RFC 6877](https://www.rfc-editor.org/rfc/rfc6877.html)、[RFC 6333](https://www.rfc-editor.org/rfc/rfc6333.html) | 第 49 章的 IPv4 嵌入地址、有状态 NAT64、DNS64、464XLAT 与 DS-Lite |
+| [RFC 6052](https://www.rfc-editor.org/rfc/rfc6052.html)、[RFC 6146](https://www.rfc-editor.org/rfc/rfc6146.html)、[RFC 6147](https://www.rfc-editor.org/rfc/rfc6147.html)、[RFC 6877](https://www.rfc-editor.org/rfc/rfc6877.html)、[RFC 6333](https://www.rfc-editor.org/rfc/rfc6333.html) | 第 49 章的 IPv4 嵌入地址及知名前缀限制、有状态 NAT64、DNS64、464XLAT 与 DS-Lite |
 
 ## 第六篇的隧道、代理、组网与测量
 

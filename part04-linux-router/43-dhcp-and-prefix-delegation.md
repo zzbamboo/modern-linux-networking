@@ -1,9 +1,9 @@
 # 第 43 章 DHCP、DHCPv6 与 IPv6 前缀委派
 
-> 状态：V0.2 知识笔记初稿。
+> 状态：V0.3 技术原理已完善。
 > 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
 > 软件与文档版本：DHCPv6 按 [RFC 9915](https://www.rfc-editor.org/rfc/rfc9915.html)，前缀变更按 [RFC 9096](https://www.rfc-editor.org/rfc/rfc9096.html)。离线计算参考 Python 3.9 的 `ipaddress`。
-> 实验状态：2026-12-15 在 macOS 使用 Python 3.9.6 运行离线计算，断言通过。DHCP 收发和前缀切换未验证。
+> 实验状态：2026-12-21 在 macOS 使用 Python 3.9.6 复跑离线计算，断言通过。DHCP 收发和前缀切换未验证。
 
 ## 1. 概述
 
@@ -26,11 +26,15 @@ IA 表示身份关联（Identity Association）。前缀委派（Prefix Delegati
 
 DHCPv4 客户端首次分配常见 Discover、Offer、Request、ACK 四步。按事务 ID 和客户端标识配对，确认选择了谁、确认了哪个地址。选项 3 是路由器列表，选项 6 是域名服务器列表。客户端常从 UDP 68 向服务器的 67 发送，初始阶段源地址可能为 `0.0.0.0`。跨广播域时可由中继转交。
 
-DHCPv6 常见 Solicit、Advertise、Request、Reply 四步，双方采用快速提交时也可由 Solicit 直接得到 Reply。客户端监听 UDP 546，服务器和中继监听 547。用DHCP 唯一标识（DUID）、身份关联标识（IAID）及 IA 类型区分资源。[RFC 9915](https://www.rfc-editor.org/rfc/rfc9915.html) 已取代 RFC 8415，分析旧实现时还要核对软件支持范围。
+DHCPv6 常见 Solicit、Advertise、Request、Reply 四步，双方采用快速提交时也可由 Solicit 直接得到 Reply。客户端监听 UDP 546，服务器和中继监听 547。用 DHCP 唯一标识（DUID）、身份关联标识（IAID）及 IA 类型区分资源。[RFC 9915](https://www.rfc-editor.org/rfc/rfc9915.html) 已取代 RFC 8415，分析旧实现时还要核对软件支持范围。
+
+一次 Reply 可以同时包含有效的 `IA_NA` 地址和带 `NoPrefixAvail` 的 `IA_PD`。此时应当分别记录配址成功与前缀委派失败。在另一次交换中，`IA_PD` 也可能返回多个具有各自寿命的前缀。除了 Reply 报文类型，还应逐个核对对应 IA 的状态和实际资源。
 
 ### 3.2 时间到了会发生什么
 
 T1 提示客户端开始向原服务器续租（Renew），到 T2 仍未成功时进入重新绑定（Rebind），可寻找其他合适的服务器。IPv6 还要看每个地址或前缀自己的首选寿命和有效寿命。首选寿命到期后应避免为新通信优先选用，失效后不能继续当作有效资源使用。
+
+以 IPv4 的 3600 秒租约为例，服务器未指定 T1、T2 时，RFC 2131 的默认计算值为 1800 和 3150 秒。T1 后向原服务器发出 DHCPREQUEST，T2 后可通过广播请求其他服务器。租约到期仍未获确认就须停止使用该地址。DHCPv6 的 T1、T2 属于 IA，地址或前缀的寿命属于 IA 内具体资源。分析倒计时时，以收到回复的时刻和该资源的参数为准。
 
 ## 4. 从一个委派前缀规划 LAN
 
@@ -48,6 +52,8 @@ R 的用户空间客户端取得委派后，需由配置程序把选定子前缀
 **为什么旧地址没有马上消失？** 以 Linux `v6.1.194` 主机上通过无状态地址自动配置（SLAAC）获得的既有地址为例。若地址还剩 3 小时有效期，收到首选和有效寿命均为 0 的相应前缀通告，在正常寿命更新分支中，首选寿命可归零，有效寿命却会缩短到 2 小时。若原本只剩 30 分钟，该分支会保留剩余的 30 分钟。地址仍在也不能证明上游还为旧前缀提供回程。
 
 可对照 [RFC 4862](https://www.rfc-editor.org/rfc/rfc4862.html) 第 5.5.3 节、[`addrconf_prefix_rcv_add_addr()`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv6/addrconf.c?h=v6.1.194) 和 [`MIN_VALID_LIFETIME`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/net/addrconf.h?h=v6.1.194)。首选与弃用状态的观察见[第 34 章](../part03-layer3/34-ipv6-ra-slaac-and-address-selection.md)。
+
+换前缀时要把四个时点对齐。WAN 客户端收到新委派，R 落实新前缀和访问策略，LAN 通告新前缀并弃用旧前缀，终端最终改用新源地址。上游可能已经停止向 R 路由旧前缀，终端却仍把旧地址保留为弃用状态。此时用实际源地址各做一次出站探测，可以区分终端地址选择与上游回程问题。旧前缀已经失效时，RFC 9096 要求按条件用原 A、L 位重新通告零寿命。
 
 ## 5. 基础练习
 
