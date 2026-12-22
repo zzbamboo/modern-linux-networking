@@ -48,6 +48,8 @@
 
 ## 第 7—14 章的系统接口与源码
 
+第 8 章区分进程视图、单线程当前的网络命名空间与已有 Socket 归属。线程目录和逐线程属性参见 [proc_pid_task(5)](https://man7.org/linux/man-pages/man5/proc_pid_task.5.html)。
+
 2026-12-14 查阅的下列 Linux man-pages 页面标注 6.20。文首资料表保留较早章节查阅时的 6.19 记录。iproute2、抓包与 Python 工具资料见[项目索引](projects.md)。
 
 | 接口资料 | 使用范围 |

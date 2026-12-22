@@ -9,7 +9,7 @@
 
 开启转发卸载后，客户端和服务器仍在交换大量数据，`forward` 链的计数却增长很慢。怎样区分丢包、计数位置改变和真正的卸载命中？
 
-Netfilter 流表（Flowtable）为符合条件的连接保存双向转发信息。软件快速路径仍在 CPU 上处理报文。硬件卸载还需要驱动和设备支持，两者的证据应分开记录。
+Netfilter 流表（Flowtable）把普通路径已经为一条连接确定的正反方向转发信息保存下来。后续包若在合适入口命中，可直接利用这些信息转发；首次决策和例外包仍需普通路径。软件实现仍在 CPU 上处理，硬件卸载则需驱动和设备真正接受相应规则。两者会改变不同的计数位置。
 
 ## 2. 建立与命中是两个时点
 
@@ -60,6 +60,12 @@ flowchart LR
 这解释了一个版本细节。`v6.1.194` 的概述文档以 SYN-ACK 描述 TCP 建流时机，但该版本实际代码还检查上述 TCP 状态和保证位。[第 41 章](41-conntrack-and-flow-marks.md)的 `ct state established` 在首个应答就可能匹配，不能据此断定该包一定成功建流。
 
 需要复核普通握手可在 [`nf_conntrack_proto_tcp.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/netfilter/nf_conntrack_proto_tcp.c?h=v6.1.194) 查看由 `TCP_CONNTRACK_SYN_RECV` 转入 `TCP_CONNTRACK_ESTABLISHED` 时设置保证位的分支。缓存路由有效性检查、MTU 和结束报文处理位于命中路径。建流条件与每次命中条件要分别核对。
+
+### 要撤销一条放行策略，哪些流项仍可能有效
+
+设 A 的业务昨天已获授权并建成流项，今天收回权限。本例假设变更仅修改普通 `forward` 策略，已有流项仍有效。A 换用新的源端口建立连接时，入口查不到旧元组，包回到普通路径，在新规则处被拒。旧连接中的一个普通数据包却仍可能命中入口快路径，跳过这条新规则。因此，同一时刻“新连接全部失败”与“旧连接仍有数据”可以同时成立。
+
+要承诺撤权生效时限，应规定如何停止新流进入快路径，以及已有转发项何时失效或被撤销。若产品不能满足这个时限，应让此类业务经过能逐包执行所需策略的路径。核验时分别追一条变更前建立且持续传输的连接和一条变更后新建的连接，检查对端收到的字节与规则计数，不能只复查新连接。[Linux 流表数据路径](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/Documentation/networking/nf_flowtable.rst?h=v6.1.194)
 
 ## 5. 基础实验
 

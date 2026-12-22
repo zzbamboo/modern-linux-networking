@@ -25,7 +25,7 @@
 
 ## 3. 转发与本机发送
 
-普通转发不要求先把整条扩展首部链按本地协议全部交付。`ip6_forward()` 检查转发条件、跳数和路径最大传输单元（MTU）。跳数不足时走超时分支，实际超出出口限制时走 ICMPv6 Packet Too Big 分支。成功路径确保可写，递减 Hop Limit 后进入 `FORWARD`。
+普通 IPv6 路由器为非本机目的转发时，无须像终点那样沿整条首部链找到最终的 TCP 或 UDP 接收者。`ip6_forward()` 在常规软件路径检查转发条件、Hop Limit 和可用 MTU。跳数不足可能触发 Time Exceeded，超出适用 MTU 可触发 Packet Too Big。成功分支取得可写首部、减小 Hop Limit，再到 `FORWARD`；本地交付则另按 Next Header 分派。
 
 本机发送可从 `ip6_local_out()` 追踪 `LOCAL_OUT` 和 `dst_output()`。普通 `ip6_output()` 处理后路由挂接点。路由器不会替源主机对普通转发 IPv6 包执行分片。
 
@@ -42,6 +42,12 @@
 选项首部的 `Hdr Ext Len` 以 8 字节为单位且不计第一个 8 字节，所以值为 0 时推进 8，值为 1 时应推进 16。若包只容纳 8 字节，却声明 16 字节，`ipv6_destopt_rcv()` 在尝试拉取完整首部时失败，UDP 查找不会发生。若配置对目的选项长度设了更小限制，还要通过该限制。
 
 把目的改为 R 右侧的另一台主机后，R 的普通转发路径通常不执行上面的本地 UDP 分派。MTU 和 Hop Limit 的检查仍会影响报文能否从右侧出去。这也是[双栈实验](../labs/dual-stack-routing/README.md)用两侧抓包验证的边界。
+
+### 相同的 Hop Limit 为何得到两种结果
+
+设 R 在同一 IPv6 接口收到两份基本首部有效、Hop Limit 都为 1 的单播包。一份目的为本机普通地址，路由将其交给本地输入，之后才需要按 Next Header 找到本地上层处理者。另一份目的在后方链路，进入转发处理后，跳数检查阻止它再经过一跳，在符合条件时生成 ICMPv6 Time Exceeded。因此收到 Hop Limit 为 1 的包本身并非格式错误。
+
+用两侧抓包分析后一种情况时，返回差错是新生成的包，具有自己的 IPv6 基本首部，引用部分才包含原包的目标。即使出口没出现原请求，仍可能从来向接口看到返回的错误。先按路由类型区分本地与转发，再解释首部字段，避免把只在转发时生效的检查套到本地服务上。[Linux `v6.1.194` 的 IPv6 转发](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/ipv6/ip6_output.c?h=v6.1.194#n562)
 
 ## 4. 内核源码索引与参考资料
 

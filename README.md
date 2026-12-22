@@ -9,7 +9,7 @@
 
 **V0.3 技术原理扩写已完成。** 全书七篇 137 章。第六篇另含一篇现实网络专题，第七篇聚焦通用 Linux 路由器原理与产品验证。
 
-各章记录设计动机、工作机制、数据路径和适用条件。书稿阶段、源码核对和实验验证分别记录，章节状态可用[书稿检查工具](scripts/README.md)统计。
+各章用具体报文或状态变化解释机制。例如，[第 28 章](part03-layer3/28-fragmentation-pmtu-and-mss.md)从出口 MTU 算到接收端缺失的字节区间，[第 68 章](part05-kernel-networking/68-fib-and-ip-forwarding-internals.md)区分前缀树内回溯与跨表查找，[第 134 章](part07-embedded-router/134-firmware-partitions-and-reliable-upgrades.md)按断电时刻推演试启动与回退。书稿阶段、源码核对和实验验证分别记录，章节状态可用[书稿检查工具](scripts/README.md)统计。
 
 查阅概念、命令和源码入口可从[附录](appendices/README.md)开始。[实验索引](labs/README.md)收录了 11 组实验步骤，Linux 网络与样机实验均未验证。源码核对和离线算例另见[版本基线](docs/version-baseline.md)。
 
