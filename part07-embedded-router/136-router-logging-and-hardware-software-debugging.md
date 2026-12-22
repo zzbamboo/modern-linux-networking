@@ -1,6 +1,6 @@
-# 第 141 章 路由器日志、软硬件调试与故障定位
+# 第 136 章 路由器日志、软硬件调试与故障定位
 
-> 状态：V0.2 知识笔记初稿。
+> 状态：V0.3 技术原理已完善。
 > 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
 > 软件与文档版本：Linux `v6.1.194` 链路统计与 ramoops，iproute2 `v6.1.0`、ethtool 在线手册。
 > 实验状态：未验证，未采集设备日志或触发故障重启。
@@ -15,9 +15,9 @@
 
 | 首个异常 | 优先找的证据 | 下一步对照 |
 | --- | --- | --- |
-| 整机重新出现启动日志 | 复位原因、上一次内核末尾信息、供电和温度记录 | 区分看门狗、异常退出和掉电，见[第 140 章](140-router-security-credentials-and-reliability.md) |
-| 仅一个面板口载波变化 | 本端与对端的速率、协商和错误增量 | 线缆、PHY 和[第 130 章](130-phy-mdio-and-interface-timing.md)的板内时序 |
-| 多个端口同时停流，载波稳定 | CPU 口、共享 DMA、队列及中断变化 | 对照[第 129 章](129-ethernet-mac-driver-and-dma-debugging.md)的接收补环与发送回收 |
+| 整机重新出现启动日志 | 复位原因、上一次内核末尾信息、供电和温度记录 | 区分看门狗、异常退出和掉电，见[第 135 章](135-router-security-credentials-and-reliability.md) |
+| 仅一个面板口载波变化 | 本端与对端的速率、协商和错误增量 | 线缆、PHY 和[第 125 章](125-phy-mdio-and-interface-timing.md)的板内时序 |
+| 多个端口同时停流，载波稳定 | CPU 口、共享 DMA、队列及中断变化 | 对照[第 124 章](124-ethernet-mac-driver-and-dma-debugging.md)的接收补环与发送回收 |
 | 地址仍在，仅部分业务失败 | 选路、连接状态、DNS、策略和硬件命中 | 固定目的地址与端口，分别验证直达、代理和隧道 |
 
 ## 3. 统计和重启记录的边界
@@ -25,6 +25,12 @@
 `rtnl_link_stats64` 的 `rx_errors` 包含 CRC 等子项，不能把总数和各子项再次相加。`tx_packets` 增长可表示主机成功交给设备，远端收到多少仍要查对端。计数器清零、设备重建和回绕会使简单相减失效，应在断点重新采基线。
 
 持久存储接口（pstore）可用 `ramoops` 把部分崩溃记录写入预留内存。先确认内核配置、保留区、记录类型和平台复位后内存是否保留。若已挂载，可在 `/sys/fs/pstore/` 查找 `dmesg-ramoops-*`。完全断电可能丢失内容，采集服务也可能已转存记录。没有文件不能排除曾经崩溃。
+
+### 用同一窗口定位首个分歧
+
+例如全屋报断网时，先核对启动标识是否变化。标识相同且同桥访问仍正常，说明至少那条二层路径可用。若本机网关探测也成功，再比较发往上联端点的请求与回包。没有出口请求时查路由、策略和发送队列，有出口请求但没有回包时查下一跳和回程。若关闭卸载后主机才出现预期抓包，结合端点计数判断原先是观测覆盖不足还是路径行为真的改变。
+
+对同一接口记录采样起止值，以及每个计数器的来源和单位。接口重建后先建立新基线，同时保留重建前的证据。故障报告标出最后一次正常样本、首次失败、恢复动作和稳定成功四个时间点，现场只剩阶段性观测时按区间表达故障起止范围。
 
 ## 4. 基础验证
 
@@ -45,4 +51,4 @@
 - Linux `v6.1.194` · [`include/uapi/linux/if_link.h`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/uapi/linux/if_link.h?h=v6.1.194#n42)、[`Documentation/networking/statistics.rst`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/Documentation/networking/statistics.rst?h=v6.1.194)、[`Documentation/admin-guide/ramoops.rst`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/Documentation/admin-guide/ramoops.rst?h=v6.1.194#n138)、[`fs/pstore/ram.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/fs/pstore/ram.c?h=v6.1.194#n307)。
 - 观测工具 · [`ip-monitor.8`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-monitor.8?h=v6.1.0)、[`ip-link.8`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-link.8.in?h=v6.1.0)、[ethtool(8)](https://man7.org/linux/man-pages/man8/ethtool.8.html)。
 
-[全书目录](../SUMMARY.md) · [本篇说明](README.md) · [上一章](140-router-security-credentials-and-reliability.md) · [下一章](142-embedded-router-integration-and-validation.md)
+[全书目录](../SUMMARY.md) · [本篇说明](README.md) · [上一章](135-router-security-credentials-and-reliability.md) · [下一章](137-embedded-router-integration-and-validation.md)

@@ -1,8 +1,8 @@
-# 第 137 章 代理、VPN 与硬件卸载的集成设计
+# 第 132 章 代理、VPN 与硬件卸载的集成设计
 
-> 状态：V0.2 知识笔记初稿。
+> 状态：V0.3 技术原理已完善。
 > 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
-> 软件与文档版本：Linux `v6.1.194` 的 TPROXY、WireGuard 和 Flowtable，OpenWrt `v24.10.0` 的 firewall4 模板另作对照。
+> 软件与文档版本：Linux `v6.1.194` 的 TPROXY、WireGuard 和 Flowtable。
 > 实验状态：未验证，未部署组合策略或硬件加速。
 
 ## 1. 概述
@@ -24,13 +24,17 @@
 
 `wg_xmit()` 用内部目的地址查找允许前缀对应的对端。封装后的发送代码把设备的 `fwmark` 用于外层路由查询。即使外层 UDP 能够快速转发，也无法据此推断加解密已卸载。还要确认隧道对端自身的路由不会再次选入隧道，见[第 97 章](../part06-advanced-networking/97-wireguard-and-cryptokey-routing.md)。
 
-产品可以为强制接管、普通转发和本机外层流量分配不同的标记位，明确写入、掩码与恢复位置。连接标记和包标记的关系见[第 41 章](../part04-linux-router/41-conntrack-and-flow-marks.md)。检查实际生成的 `fw4` 模板和规则，不能假定启用流表后会自动理解产品自定义标记。
+产品可以为强制接管、普通转发和本机外层流量分配不同的标记位，明确写入、掩码与恢复位置。连接标记和包标记的关系见[第 41 章](../part04-linux-router/41-conntrack-and-flow-marks.md)。加速的准入规则需要明确读取有关标记或地址范围，并检查正反向的实际路径。
+
+### 让策略在切换期间继续生效
+
+假设某目的从普通转发改为必须经过代理。准备阶段应能阻止旧策略继续准入，并撤销仍可能转发的快路径项。在确认旧项失效前，单凭更新入口处的代理规则无法保证已卸载报文进入主机。提交后用三种样本验收。普通业务仍可按授权转发，新的代理请求通过本地套接字交付，旧的直连会话结束或被阻断。再暂停专用测试代理，检查新请求失败期间上联无直达请求。若平台无法证实旧流撤销，应从设计上让可能改变授权的业务退出加速。
 
 ## 4. 配置变更和基础验证
 
-在[样机实验](../labs/router-validation/README.md)的可选业务组里，先关闭测试组的加速建立基线，再仅允许普通转发参与加速。保留一条旧连接，同时用新连接检查策略变化。将测试目的从允许直达切换到必须接管时，要阻止旧策略继续建流，按实现撤销受影响的流和会话，确认旧路径停止后再开放新路径。
+在[样机实验](../labs/router-validation/README.md)的可选业务组里，先关闭测试组的加速建立基线，再仅允许普通转发参与加速。对照同一目的的旧会话和新连接，在端点、代理与上联同步采样，记录旧路径最后一次交付和新路径首次成功的时刻。
 
-**预期结果**是普通业务可以改变处理位置，强制代理目标仍由代理接收，站点业务在上联只暴露预期的外层流。按预案暂停测试代理时，新请求应失败且没有直达流量。恢复服务、规则和卸载选择，重新验证两类连接。缺少可验证的撤销能力时，该类业务不纳入加速。
+**预期结果**是普通业务可以改变处理位置，强制代理目标仍由代理接收，站点业务在上联只出现预期的外层报文。恢复服务、规则和卸载选择后，重做各类业务的允许和拒绝对照。
 
 ## 5. 本章小结
 
@@ -43,6 +47,5 @@
 ## 7. 参考资料
 
 - Linux `v6.1.194` · [`net/netfilter/nft_tproxy.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/netfilter/nft_tproxy.c?h=v6.1.194#n21)、[`drivers/net/wireguard/device.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/drivers/net/wireguard/device.c?h=v6.1.194#n136)、[`drivers/net/wireguard/socket.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/drivers/net/wireguard/socket.c?h=v6.1.194#n27)、[`Documentation/networking/nf_flowtable.rst`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/Documentation/networking/nf_flowtable.rst?h=v6.1.194#n21)。
-- firewall4 `18fc0ead` · [规则模板](https://raw.githubusercontent.com/openwrt/firewall4/18fc0ead19faf06b8ce7ec5be84957278e942dfa/root/usr/share/firewall4/templates/ruleset.uc)。
 
-[全书目录](../SUMMARY.md) · [本篇说明](README.md) · [上一章](136-hostapd-wpa-supplicant-and-wifi.md) · [下一章](138-configuration-state-and-remote-operations.md)
+[全书目录](../SUMMARY.md) · [本篇说明](README.md) · [上一章](131-hostapd-wpa-supplicant-and-wifi.md) · [下一章](133-configuration-state-and-remote-operations.md)

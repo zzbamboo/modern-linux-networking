@@ -1,6 +1,6 @@
-# 第 134 章 SoC 流量加速、硬件 NAT 与 QoS 协同
+# 第 129 章 SoC 流量加速、硬件 NAT 与 QoS 协同
 
-> 状态：V0.2 知识笔记初稿。
+> 状态：V0.3 技术原理已完善。
 > 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
 > 软件与文档版本：Linux `v6.1.194` 的 Netfilter 流表与 MediaTek PPE，iproute2 `v6.1.0`。
 > 实验状态：未验证，未测量硬件命中率或整形效果。
@@ -17,19 +17,21 @@
 | 软件 Flowtable | 入口匹配已建流，复用转发与改写信息 | 命中后绕过后续部分钩子，仍需核实实际输出设备和队列 |
 | 硬件流表 | 驱动把受支持的匹配与动作交给包处理引擎（PPE） | 后续报文可能不再经过主机发送队列 |
 
-硬件 NAT 是对特定流执行地址、端口等改写的能力。它不负责替产品决定哪些连接应被授权。初始准入、例外报文、策略变化和失效处理见[第 50 章](../part04-linux-router/50-flowtable.md)及[第 137 章](137-proxy-vpn-and-offload-integration.md)。
+硬件 NAT 是对特定流执行地址、端口等改写的能力。它不负责替产品决定哪些连接应被授权。初始准入、例外报文、策略变化和失效处理见[第 50 章](../part04-linux-router/50-flowtable.md)及[第 132 章](132-proxy-vpn-and-offload-integration.md)。
 
 ## 3. “已请求”与“在转发”相差几步
 
-`nf_flow_table_offload.c` 用工作队列处理增删和统计。`flow_offload_rule_add()` 统计成功次数，返回成功不能证明两个方向都已命中。`flow_offload_work_add()` 成功后设置连接的 `IPS_HW_OFFLOAD_BIT`。
+`nf_flow_table_offload.c` 用工作队列处理增删和统计。`flow_offload_rule_add()` 尝试下发原方向，按流标志决定是否下发应答方向。只要有一次下发被接受，`flow_offload_work_add()` 就可以设置连接的 `IPS_HW_OFFLOAD_BIT`。
 
-在 MediaTek 示例中，`mtk_flow_offload_replace()` 翻译匹配键和动作，遇到不支持的组合可以返回 `-EOPNOTSUPP`。普通三层条目的 `mtk_foe_entry_commit()` 先把候选项加入软件散列表。再看 `__mtk_ppe_check_skb()` 如何匹配硬件项及调用 `__mtk_foe_entry_commit()`。删除入口是 `mtk_flow_offload_destroy()`。
+以本版 MediaTek 驱动为例，驱动先翻译匹配与改写动作，普通三层候选项可先进入软件散列表。接收路径收到硬件报告的特定未绑定原因时，再尝试匹配候选项并绑定到硬件表。可以从 `mtk_flow_offload_replace()`、`mtk_poll_rx()` 和 `__mtk_ppe_check_skb()` 核对这三步。
 
 因此，连接跟踪中的 `[HW_OFFLOAD]` 是重要的控制面证据，仍需方向性计数或端到端测试验证实际命中。这一实现不能直接推广到厂商专有加速引擎。
 
 ## 4. 服务质量怎样保留
 
 服务质量（QoS）要在真正经过的瓶颈队列执行。若业务要求[第 77 章](../part06-advanced-networking/77-dscp-ecn-cake-and-sqm.md)中的软件整形，就要让该类流经过对应队列。若转交芯片执行，应逐项核对类别映射、速率单位、突发量、调度层级和拥塞丢弃。仅有优先级映射无法保证总速率上限。
+
+假设 WAN 口协商为 1 Gbit/s，业务规定的出口上限是 200 Mbit/s。先确认普通转发在这一出口排队，且同层计量下的稳态速率符合规定。软件流表的出包仍可能经过相关队列，应沿实际设备栈定位。若换到硬件路径后主机队列字节增量降低，且接收速率超出允许范围，再从硬件出口队列确认该速率约束是否已接管。在同样的负载下分别比较排队时延和速率，可以排除将队列绕过误记为整形优化。
 
 ## 5. 基础验证
 
@@ -48,6 +50,7 @@
 ## 8. 参考资料
 
 - Linux `v6.1.194` · [`Documentation/networking/nf_flowtable.rst`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/Documentation/networking/nf_flowtable.rst?h=v6.1.194#n185)、[`net/netfilter/nf_flow_table_ip.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/netfilter/nf_flow_table_ip.c?h=v6.1.194#n346)、[`net/netfilter/nf_flow_table_offload.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/netfilter/nf_flow_table_offload.c?h=v6.1.194#n955)、[`drivers/net/ethernet/mediatek/mtk_ppe_offload.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/drivers/net/ethernet/mediatek/mtk_ppe_offload.c?h=v6.1.194#n236)、[`drivers/net/ethernet/mediatek/mtk_ppe.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/drivers/net/ethernet/mediatek/mtk_ppe.c?h=v6.1.194#n570)、[`drivers/net/ethernet/mediatek/mtk_ppe.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/drivers/net/ethernet/mediatek/mtk_ppe.c?h=v6.1.194#n629)。
+- Linux `v6.1.194` 接收路径观察 PPE 命中原因 · [`drivers/net/ethernet/mediatek/mtk_eth_soc.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/drivers/net/ethernet/mediatek/mtk_eth_soc.c?h=v6.1.194#n1938)。
 - iproute2 `v6.1.0` · [`tc.8`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/tc.8?h=v6.1.0)。
 
-[全书目录](../SUMMARY.md) · [本篇说明](README.md) · [上一章](133-switchdev-devlink-and-offload-state.md) · [下一章](135-cfg80211-and-mac80211.md)
+[全书目录](../SUMMARY.md) · [本篇说明](README.md) · [上一章](128-switchdev-devlink-and-offload-state.md) · [下一章](130-cfg80211-and-mac80211.md)

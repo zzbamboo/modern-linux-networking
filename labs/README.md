@@ -18,7 +18,7 @@
 | [分类、整形与故障注入实验](traffic-control/README.md) | 第 75、76、119、120 章。区分入口动作统计、出口令牌等待、单向延迟和随机丢弃 |
 | [双端隧道与内外层路由实验](site-tunnel/README.md) | 第 78、79、97、107 章。对照 IPIP 与 WireGuard 的内外层地址，改变允许前缀验证接收源检查 |
 | [透明接入对照实验](proxy-ingress/README.md) | 第 86、87、93 章。用同一 IPv4 TCP 请求比较直达、REDIRECT、TPROXY 以及透明监听停止后的拒绝路径 |
-| [嵌入式路由器样机验证](router-validation/README.md) | 第 122、127、129、132、134、137、141、142 章。对照同桥与跨网转发、访客隔离、软件与硬件流表、上联恢复与持续运行 |
+| [嵌入式路由器样机验证](router-validation/README.md) | 第 122、124、127、129、132、136、137 章。对照同桥与跨网转发、访客隔离、软件与硬件流表、上联恢复与持续运行 |
 
 第 1—3 章的基础观察命令和小型抓包示例，以及[第 9 章的 Dummy 与回环对照](../part01-fundamentals/09-veth-dummy-loopback.md)、[第 10 章的 TUN/TAP 生命周期](../part01-fundamentals/10-tun-tap.md)和[第 11 章的 epoll 就绪实验](../part01-fundamentals/11-socket-programming-and-event-driven-io.md)保留在对应章节，均未实际运行。
 
@@ -32,6 +32,6 @@
 
 第六篇的三组实验分别从全新的 IPv4 单跳拓扑开始，使用相同的节点名。先清理上一组再开始下一组。其余章内观察以相应的隔离软件或硬件环境为前提。[第 106 章](../part06-advanced-networking/106-cross-site-routing-addressing-and-dns.md)和[第 107 章](../part06-advanced-networking/107-remote-networking-labs-and-troubleshooting.md)已执行离线算例，未实测跨站点业务或直连率。
 
-第七篇的样机实验需要物理端口和独立管理通道，未在设备上执行。[第 121 章](../part07-embedded-router/121-embedded-router-architecture-and-platforms.md)的包率、[第 139 章](../part07-embedded-router/139-firmware-partitions-and-reliable-upgrades.md)的分区容量和[第 142 章](../part07-embedded-router/142-embedded-router-integration-and-validation.md)的统计边界算例已在本地执行。计算结果不代表产品实测值。
+第七篇的样机实验需要物理端口和独立管理通道，未在设备上执行。[第 121 章](../part07-embedded-router/121-embedded-router-architecture-and-platforms.md)的包率、[第 134 章](../part07-embedded-router/134-firmware-partitions-and-reliable-upgrades.md)的分区容量和[第 137 章](../part07-embedded-router/137-embedded-router-integration-and-validation.md)的统计边界算例已在本地执行。计算结果不代表产品实测值。
 
 实验只在自有或授权的隔离 Linux 环境运行，文档维护脚本不会执行这些实验。

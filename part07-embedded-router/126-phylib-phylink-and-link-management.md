@@ -1,9 +1,9 @@
-# 第 131 章 Phylib、Phylink 与链路管理
+# 第 126 章 Phylib、Phylink 与链路管理
 
-> 状态：V0.2 知识笔记初稿。
+> 状态：V0.3 技术原理已完善。
 > 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
 > 软件与文档版本：Linux `v6.1.194` 的 Phylib、Phylink 和 MediaTek MAC 回调，iproute2 `v6.1.0`。
-> 实验状态：已核对状态分支，链路事件未验证。
+> 实验状态：未验证，未采集链路事件。
 
 ## 1. 概述
 
@@ -27,6 +27,12 @@ PHY 库（Phylib）管理 PHY 设备、协商和状态变化。`phy_state_machin
 
 解析到链路建立后，`phylink_link_up()` 向 MAC 的 `mac_link_up` 回调传入接口、速率、双工和流控信息。若涉及速率匹配，要分别记录介质速率与 MAC 侧速率。链路事件可异步处理，不宜把上述入口拼成一条同步调用栈。
 
+### 按三个层次观察拔插
+
+面板口已置为管理启用时，拔线会使介质侧 PHY 失链。PHY 状态改变后，链路管理才会更新端口载波和 MAC 配置。若 CPU 口采用固定链路，主机 MAC 仍可维持载波。插回后即使面板口已恢复载波，地址解析、租约、转发表和上游路由仍有各自的恢复时间。用同一时间线记录管理状态、载波及首个稳定应答，才能定位延迟落在哪一段。
+
+在带内模式下还有一条单独的故障路径。若外部 PHY 报链路正常，而 PCS 无法确认串行连接，Phylink 的带内分支仍可判定链路未建立。此时优先核对串行接口两端模式，再查上层地址和防火墙。
+
 ## 4. 基础验证
 
 在有独立控制台的隔离板上启动 `ip monitor link`，另开终端分别查看 `ip -d link show` 和面板口、主机口的 `ethtool` 状态。只对空闲测试 LAN 口拔插一次网线，记录对端和本端的恢复顺序。
@@ -35,7 +41,7 @@ PHY 库（Phylib）管理 PHY 设备、协商和状态变化。`phy_state_machin
 
 ## 5. 本章小结
 
-把状态来源、解析模式和 MAC 回调连起来读。载波建立后，再查[第 129 章](129-ethernet-mac-driver-and-dma-debugging.md)的收发路径和[第 132 章](132-dsa-and-bridge-vlan-integration.md)的端口策略。
+把状态来源、解析模式和 MAC 回调连起来读。载波建立后，再查[第 124 章](124-ethernet-mac-driver-and-dma-debugging.md)的收发路径和[第 127 章](127-dsa-and-bridge-vlan-integration.md)的端口策略。
 
 ## 6. TODO
 
@@ -46,4 +52,4 @@ PHY 库（Phylib）管理 PHY 设备、协商和状态变化。`phy_state_machin
 - Linux `v6.1.194` · [`drivers/net/phy/phy.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/drivers/net/phy/phy.c?h=v6.1.194#n1180)、[`drivers/net/phy/phylink.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/drivers/net/phy/phylink.c?h=v6.1.194#n1311)、[`drivers/net/phy/phylink.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/drivers/net/phy/phylink.c?h=v6.1.194#n1244)、[`Documentation/networking/sfp-phylink.rst`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/Documentation/networking/sfp-phylink.rst?h=v6.1.194)、[`drivers/net/ethernet/mediatek/mtk_eth_soc.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/drivers/net/ethernet/mediatek/mtk_eth_soc.c?h=v6.1.194#n655)、[`drivers/net/ethernet/mediatek/mtk_eth_soc.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/drivers/net/ethernet/mediatek/mtk_eth_soc.c?h=v6.1.194#n3914)。
 - 工具 · [ethtool(8)](https://man7.org/linux/man-pages/man8/ethtool.8.html)、[`ip-link.8`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-link.8.in?h=v6.1.0)、[`ip-monitor.8`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-monitor.8?h=v6.1.0)。
 
-[全书目录](../SUMMARY.md) · [本篇说明](README.md) · [上一章](130-phy-mdio-and-interface-timing.md) · [下一章](132-dsa-and-bridge-vlan-integration.md)
+[全书目录](../SUMMARY.md) · [本篇说明](README.md) · [上一章](125-phy-mdio-and-interface-timing.md) · [下一章](127-dsa-and-bridge-vlan-integration.md)

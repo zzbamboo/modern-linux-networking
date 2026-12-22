@@ -6,7 +6,7 @@
 
 | 对象 | 当前记录 | 状态与适用范围 |
 | --- | --- | --- |
-| 书稿 | V0.3 完善技术原理 | 2026-12-15 完成 V0.2 七篇 142 章初稿，进入逐章扩写阶段。章首状态、源码核对范围与实验结果分别记录 |
+| 书稿 | V0.3 完善技术原理 | 2026-12-22 完成现行七篇 137 章的 V0.3 原理扩写。章首状态、源码核对范围与实验结果分别记录 |
 | Linux 内核版本 | **6.1.194** | 2026-12-11 按用户要求固定为全书最终基线 |
 | 源码仓库 | `https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git` | Linux 稳定树，6.1.y 系列 |
 | Git Tag | `v6.1.194` | 固定补丁版本，不跟随稳定分支 HEAD |
@@ -40,11 +40,8 @@
 | 第 94—107 章 VPN 与互联 | strongSwan 5.9.14、OpenVPN 2.6.12、wireguard-tools `v1.0.20210914`、Tailscale `v1.78.1`、Headscale `v0.25.1` | 2026-12-15 核对项目说明、选定源码与[协议资料](../references/rfcs.md)。OpenVPN DCO 作为独立可选模块讨论。未在目标内核部署服务 |
 | 第 103—105 章方案比较 | ZeroTier One 1.14.2、Nebula 1.9.5、NetBird 0.35.0、EasyTier 2.2.4、OpenSSH Portable `V_9_9_P2`、frp 0.61.0、rathole 0.5.0 | 2026-12-15 依据[项目资料](../references/projects.md)比较发现、授权、中继与服务入口。SD-WAN 参考 MEF 70.1，未验证互通或性能 |
 | 第 112—117 章虚拟化与数据平面 | CNI 规范 `spec-v1.1.0`、Open vSwitch `v3.3.0`、Virtio 1.2、DPDK `v23.11`、VPP 24.02 | 2026-12-15 查阅[项目资料](../references/projects.md)。Kubernetes 仅参考在线网络模型，未固定集群版本。未验证设备驱动和卸载能力 |
-| 第七篇内核与工具 | Linux `v6.1.194`，iproute2 `v6.1.0` | 2026-12-15 复核发布包摘要，逐一比对 47 个内核文件、8 份工具手册。核对 BPI-R64 的 MT7622、MT7531、MAC/PHY、DSA、交换和流表卸载、无线、看门狗及持久日志，见[源码索引](../references/kernel.md) |
-| 第 123—125、139 章构建与启动 | U-Boot `v2024.10`、Buildroot 2026.11 在线手册、Yocto Project 5.0.5 | 2026-12-15 查阅[构建和启动资料](../references/projects.md)。版本各自独立，不代表实际样机的启动器或构建工具 |
-| OpenWrt 构建与管理示例 | `v24.10.0`，`mediatek/mt7622` | 2026-12-15 按[`target/linux/mediatek/Makefile`](https://raw.githubusercontent.com/openwrt/openwrt/v24.10.0/target/linux/mediatek/Makefile)、[`include/kernel-6.6`](https://raw.githubusercontent.com/openwrt/openwrt/v24.10.0/include/kernel-6.6)与[MT7622 软件清单](https://downloads.openwrt.org/releases/24.10.0/targets/mediatek/mt7622/openwrt-24.10.0-mediatek-mt7622.manifest)核对 Linux 6.6.73。OpenWrt 附有发行版补丁，该目标不替代全书 Linux 6.1.194 源码基线。采用固定版本作阅读样本，未部署固件 |
-| 第 126、127、135—138 章组件 | UCI `16ff0bad`、ubus `afa57cce`、netifd `ea01ed41`、procd `42d39376`、firewall4 `18fc0ead` | 2026-12-15 核对包配方与所选组件入口，见[项目资料](../references/projects.md)。目标清单含 nftables-json 1.1.1、iw 6.9 和 wpad-basic-mbedtls。hostap 上游提交前缀 `5ace39b0`，只核对打包与角色，未验证无线功能 |
-| 第 138—142 章管理与验收 | RFC 8342、6241、9019、9124、NISTIR 8259A，iperf3 3.22.1 文档 | 2026-12-15 查阅[管理与测试规范](../references/rfcs.md)和[项目资料](../references/projects.md)。配置确认、双槽恢复及验收条件为设计示例 |
+| 第七篇内核与工具 | Linux `v6.1.194`，iproute2 `v6.1.0` | 2026-12-22 按现行目录复查发布包摘要，逐一比对 44 个内核文件、8 份工具手册。核对板级链路、MAC/PHY、DSA、流表卸载、无线、看门狗与持久日志，见[源码索引](../references/kernel.md) |
+| 第 133—137 章管理与验收 | RFC 8342、6241、9019、9124、NISTIR 8259A，iperf3 3.22.2 在线文档 | 2026-12-22 复核[管理与测试规范](../references/rfcs.md)和[项目资料](../references/projects.md)。配置确认、双槽恢复及验收条件为设计示例 |
 | 文档维护环境 | macOS（Darwin）；Python 3.9.6；Git 2.54.0 | 2026-12-11 读取，仅用于文档与本地检查 |
 | 网站工具链 | VitePress 2.0.0-alpha.21；pnpm 12.29.0；本地 Node.js 26.15.0 | 沿用用户已有版本；依赖由 `pnpm-lock.yaml` 锁定，GitHub Actions 配置使用 Node.js 24；部署结果以实际工作流为准 |
 | 网站发布 | GitHub Pages；[net.zhumouren.cn](https://net.zhumouren.cn/)；根路径 `/` | 2026-12-14 用户确认可通过 HTTPS 正常访问；维护步骤见[网站部署说明](site-deployment.md) |
@@ -70,7 +67,7 @@
 | [双端隧道](../labs/site-tunnel/README.md) | `labs/site-tunnel/`，未验证 | 第 78、79、97、107 章。IPIP 和 WireGuard 的内外层路由与允许前缀。已模拟检查探测退出状态，未验证实际隧道、站点转发或中继 |
 | [透明接入对照](../labs/proxy-ingress/README.md) | `labs/proxy-ingress/`，未验证 | 第 86、87、93 章。固定应答器用于 IPv4 TCP。已模拟有效、空白、截断与未知应答。未在 Linux 加载规则、执行 `nft -c` 或验证套接字选项 |
 | 第六篇离线核验 | macOS，Python 3.9.6，POSIX Shell，Linux `v6.1.194` 发布源码 | 2026-12-21 检查本篇及复用实验的 74 段 Shell、2 段 Python 与 3 个脚本，执行第 106、107 章断言及第 108、110 章只读源码查询。复算队列时间、DSCP/ECN、封装、标记与容量，模拟隧道辅助函数和代理应答。未执行 Linux 网络、Docker 容器、硬件或跨站点性能实验 |
-| 第七篇章内核验 | macOS，Python 3.9.6，Linux `v6.1.194` 发布源码 | 2026-12-15 运行第 121、139、142 章的包率、容量和统计断言，以及第 128 章设备树检索。第 124 章比对软件源记录。其余 Shell 命令块只检查语法，未交叉编译或运行固件 |
+| 第七篇章内核验 | macOS，Python 3.9.6，Linux `v6.1.194` 发布源码 | 2026-12-22 重跑第 121、134、137 章的包率、周期预算、容量和统计断言，以及第 123 章设备树检索。检查本篇及样机实验的 9 段 Shell 语法，并用合成抓包对照 ARP 过滤。样机实验状态单列 |
 | [嵌入式路由器样机验证](../labs/router-validation/README.md) | `labs/router-validation/`，未验证 | 端口与 VLAN、转发和授权、软件与硬件流表、代理及 VPN、上联恢复和持续运行。未执行硬件测试、凭据轮换或升级回退，未采集性能数据 |
 
 主线 `v6.1`、稳定树 `v6.1.194` 与厂商定制内核分别记录；其他版本的代码仅作对照，并注明与最终基线的差异。固定版本不代表已经完成源码分析或实验验证。

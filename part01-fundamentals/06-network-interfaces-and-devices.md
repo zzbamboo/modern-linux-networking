@@ -137,7 +137,7 @@ Linux 用统一网络设备抽象组织物理和虚拟接口。接口名称、�
 
 - [ ] 在基线环境完成 Veth 状态实验，记录状态字段与事件顺序的实际差异。
 - [x] 核对 Linux `v6.1.194` 的设备模型、接口标志和运行状态处理入口。
-- [ ] 对照[虚拟机网卡](../part06-advanced-networking/114-virtio-vhost-and-sriov.md)、[PHY 链路管理](../part07-embedded-router/131-phylib-phylink-and-link-management.md)与 [DSA 端口](../part07-embedded-router/132-dsa-and-bridge-vlan-integration.md)，记录各自的状态来源。
+- [ ] 对照[虚拟机网卡](../part06-advanced-networking/114-virtio-vhost-and-sriov.md)、[PHY 链路管理](../part07-embedded-router/126-phylib-phylink-and-link-management.md)与 [DSA 端口](../part07-embedded-router/127-dsa-and-bridge-vlan-integration.md)，记录各自的状态来源。
 - [ ] 结合[第 63 章](../part05-kernel-networking/63-segmentation-and-checksum-offloads.md)和[第 118 章](../part06-advanced-networking/118-network-observability.md)，对照分段聚合前后的抓包和接口计数。
 
 ## 9. 参考资料

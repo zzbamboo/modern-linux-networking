@@ -9,7 +9,7 @@
 
 同样是 A 访问 B 超时，有时 A 根本没有得到 B 的 MAC，有时 A 已经得到地址，第一条单播请求却没离开网桥。本章用[二层交换与 VLAN 隔离实验](../labs/vlan-aware-bridge/README.md)复现两种情形，目标是根据现场证据指出**哪一帧在哪两个观察点之间消失**。
 
-以下推演针对隔离环境中的 Linux 软件网桥，所有现象均为预期结果。实际设备若由交换芯片转发，CPU 侧抓包可能只覆盖部分流量，硬件路径见[第 132 章](../part07-embedded-router/132-dsa-and-bridge-vlan-integration.md)。
+以下推演针对隔离环境中的 Linux 软件网桥，所有现象均为预期结果。实际设备若由交换芯片转发，CPU 侧抓包可能只覆盖部分流量，硬件路径见[第 127 章](../part07-embedded-router/127-dsa-and-bridge-vlan-integration.md)。
 
 ## 2. 先定义成功和失败
 

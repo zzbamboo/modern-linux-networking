@@ -1,8 +1,8 @@
-# 第 138 章 配置管理、状态同步与远程运维
+# 第 133 章 配置管理、状态同步与远程运维
 
-> 状态：V0.2 知识笔记初稿。
+> 状态：V0.3 技术原理已完善。
 > 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
-> 软件与文档版本：RFC 8342、RFC 6241，OpenWrt `v24.10.0` 的 netifd 和 procd 作为状态来源。
+> 软件与文档版本：RFC 8342、RFC 6241。
 > 实验状态：未验证，确认及回退流程为产品设计示例。
 
 ## 1. 概述
@@ -11,7 +11,7 @@
 
 ## 2. 分开保存期望与事实
 
-借用网络管理数据存储架构（NMDA）对预期配置与运行状态的区分。以下字段是产品示例，不能当成 UCI 或 ubus 的内建事务格式。
+网络管理数据存储架构（NMDA）将系统尝试应用的预期配置与实际运行状态分开。以下记录是产品设计示例。
 
 | 记录 | 建议内容 | 回答的问题 |
 | --- | --- | --- |
@@ -20,7 +20,7 @@
 | 运行快照 | 链路、地址、路由、规则、卸载状态与采集时间 | 设备当前实际采用什么 |
 | 业务探测 | 来源区域、目标服务、地址族和结果 | 新的管理会话能否建立，旧权限是否撤销 |
 
-[第 126 章](126-uci-ubus-netifd-and-procd.md)的 `ubus call network.interface dump` 只能说明部分运行状态。事件用于及时触发检查，断线重连后应重新读取快照。过期事件不能覆盖更新的快照，设备重启还要重新识别事件所属的启动周期。
+接口事件用于及时触发检查，断线重连后应重新读取地址、路由和规则的运行快照。过期事件不能覆盖更新的快照，设备重启还要重新识别事件所属的启动周期。即便新地址已写入持久配置，仍要确认它已出现在内核接口上、回程选路正确，且远端可以建立经授权的新会话。Linux 侧状态入口见[第 7 章](../part01-fundamentals/07-iproute2-and-network-configuration.md)。
 
 ## 3. 有期限的确认
 
@@ -29,7 +29,7 @@
 3. 从目标管理网建立**新会话**，验证设备身份、配置版本和必要服务，并从非授权区域执行拒绝对照。确认后再收回临时通道。
 4. 超时未确认则由本机恢复已知可用版本，重放相关服务配置并重新检查实际路由。若重启时仍有待确认事务，按预先定义的恢复规则处理，避免无限重试。
 
-NETCONF 的 `:confirmed-commit:1.1` 提供了超时未确认则回退的协议参照。把这个思路用于 OpenWrt 时需另行实现持久记录、定时器和服务间补偿。单独调用 `uci commit` 无法提供这些保证。
+NETCONF 的 `:confirmed-commit:1.1` 提供了超时未确认则回退的协议参照，设备在确认前重启也须恢复此前配置。将这种语义用于产品时，可为每次事务持久记录候选、已确认版本和处理阶段。以版本 7 切到 8 为例，若设备已写入候选但防火墙发布失败，回退要覆盖已经执行的地址和路由变更。收到迟到的确认时校验当前仍处于待确认状态且标识一致。重启恢复和超时回退使用同一个最后确认版本，恢复后再做一次业务探测。
 
 ## 4. 基础验证
 
@@ -47,7 +47,6 @@ NETCONF 的 `:confirmed-commit:1.1` 提供了超时未确认则回退的协议�
 
 ## 7. 参考资料
 
-- 管理架构与确认语义 · [RFC 8342](https://www.rfc-editor.org/rfc/rfc8342.html)、[RFC 6241](https://www.rfc-editor.org/rfc/rfc6241.html)。
-- OpenWrt 组件 · [netifd 接口状态](https://raw.githubusercontent.com/openwrt/netifd/ea01ed41f3212ecbe000422f3c122a01b93fe874/ubus.c)、[`package/network/config/netifd/files/etc/init.d/network`](https://raw.githubusercontent.com/openwrt/openwrt/v24.10.0/package/network/config/netifd/files/etc/init.d/network)、[procd `42d39376` 服务实例](https://raw.githubusercontent.com/openwrt/procd/42d3937654508b04da64969f9d764ac2ec411904/service/instance.c)。
+- 管理架构与确认语义 · [RFC 8342 第 5.1.4 节](https://www.rfc-editor.org/rfc/rfc8342.html#section-5.1.4)、[RFC 6241 第 8.4 节](https://datatracker.ietf.org/doc/html/rfc6241#section-8.4)。
 
-[全书目录](../SUMMARY.md) · [本篇说明](README.md) · [上一章](137-proxy-vpn-and-offload-integration.md) · [下一章](139-firmware-partitions-and-reliable-upgrades.md)
+[全书目录](../SUMMARY.md) · [本篇说明](README.md) · [上一章](132-proxy-vpn-and-offload-integration.md) · [下一章](134-firmware-partitions-and-reliable-upgrades.md)

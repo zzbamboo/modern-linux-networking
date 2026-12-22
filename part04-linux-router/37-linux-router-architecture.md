@@ -58,7 +58,7 @@ A 访问 B 时，先按前缀判断 B 在链外，再解析网关的 MAC。R 收
 - **接入与服务**由用户空间程序维护。WAN 地址到期或重拨时，要同步检查默认路由、解析器上游、源地址转换及下游前缀。
 - **配置管理**要给每类对象指定写入者。若手动添加的路由被接入程序覆盖，先按[第 7 章](../part01-fundamentals/07-iproute2-and-network-configuration.md)区分运行时状态与持久配置，再决定从哪里修改。
 
-本篇用 `ip`、`sysctl`、`nft` 和前台服务进程拆开观察。内核收发入口见[第 14 章](../part01-fundamentals/14-packet-path-overview.md)，OpenWrt 的服务编排留到[第 126 章](../part07-embedded-router/126-uci-ubus-netifd-and-procd.md)。
+本篇用 `ip`、`sysctl`、`nft` 和前台服务进程拆开观察。内核收发入口见[第 14 章](../part01-fundamentals/14-packet-path-overview.md)，配置应用和运行状态同步见[第 133 章](../part07-embedded-router/133-configuration-state-and-remote-operations.md)。
 
 WAN 重新取得地址时，可沿配置依赖排查。先确认新地址、出接口、网关和路由表，再核对 R 自己的上游 DNS 查询和转发连接使用的源地址。IPv6 若同时更换委派前缀，还要更新 LAN 的前缀通告、回程和按地址匹配的规则。即使接口始终显示在线，这些状态也可能分别过期。相关生效时点见[第 42 章](42-nat-and-hairpin.md)和[第 43 章](43-dhcp-and-prefix-delegation.md)。
 

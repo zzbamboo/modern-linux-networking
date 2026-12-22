@@ -1,7 +1,7 @@
 # 嵌入式路由器样机验证
 
 > 状态：步骤已编写，Linux 样机实验未验证。
-> 对应章节：[第 122 章](../../part07-embedded-router/122-router-soc-and-hardware-datapaths.md)、[第 127 章](../../part07-embedded-router/127-firewall4-and-policy-generation.md)、[第 129 章](../../part07-embedded-router/129-ethernet-mac-driver-and-dma-debugging.md)、[第 132 章](../../part07-embedded-router/132-dsa-and-bridge-vlan-integration.md)、[第 134 章](../../part07-embedded-router/134-soc-flow-acceleration-and-hardware-qos.md)、[第 137 章](../../part07-embedded-router/137-proxy-vpn-and-offload-integration.md)、[第 141 章](../../part07-embedded-router/141-router-logging-and-hardware-software-debugging.md)、[第 142 章](../../part07-embedded-router/142-embedded-router-integration-and-validation.md)。
+> 对应章节：[第 122 章](../../part07-embedded-router/122-router-soc-and-hardware-datapaths.md)、[第 124 章](../../part07-embedded-router/124-ethernet-mac-driver-and-dma-debugging.md)、[第 127 章](../../part07-embedded-router/127-dsa-and-bridge-vlan-integration.md)、[第 129 章](../../part07-embedded-router/129-soc-flow-acceleration-and-hardware-qos.md)、[第 132 章](../../part07-embedded-router/132-proxy-vpn-and-offload-integration.md)、[第 136 章](../../part07-embedded-router/136-router-logging-and-hardware-software-debugging.md)、[第 137 章](../../part07-embedded-router/137-embedded-router-integration-and-validation.md)。
 
 ## 目标与前置条件
 
@@ -10,7 +10,7 @@
 | 项目 | 开始前填写或核对 |
 | --- | --- |
 | 设备和版本 | 板型、修订、介质、引导器、镜像摘要、配置代次、测试日期和操作者 |
-| 运行环境 | 发行版、架构、实际内核、驱动、固件、桥和 VLAN 支持。Linux 源码基线为 6.1.194，OpenWrt 24.10.0 的 MT7622 目标另用 6.6.73 |
+| 运行环境 | 发行版、架构、实际内核、驱动、固件、桥和 VLAN 支持。与全书 Linux 6.1.194 源码基线有差异时记录版本及补丁 |
 | 工具 | 端点使用 Linux、iproute2、iputils、tcpdump 和 iperf3。R 按需准备 bridge、ethtool、tc 和平台统计工具。记录安装版本和缺失能力 |
 | 权限 | 使用专用测试账户，接口配置和抓包按需取得管理员权限。端点测试服务用普通账户运行 |
 | 保护条件 | 先保存测试前接线图、已确认配置和恢复方法。设定允许温度、负载、持续时间及停测条件，不能恢复时不进入变更组 |
@@ -44,13 +44,13 @@ ping -4 -n -c 5 198.51.100.2
 ping -6 -n -c 5 2001:db8:30::2
 ```
 
-在 C 和 G 的接入口同时观察 A 发出的同一条 ARP 广播。例如首次从 A 探测 C 前，在两个终端各执行下列命令，按实际端口替换 `eth0`。已有邻居缓存时等待其重新解析，或换用已确认空闲的同网段测试目的触发请求。以 C 确实收到目标广播为比较前提。
+C 和 G 都到场时，同时观察 A 发出的同一条 ARP 请求。在探测之前，在两个观察端各执行下列命令，按实际端口替换 `eth0`。先在 G 确认该采集口能看到本 VLAN 的 ARP，再从 A 探测一个确认空闲的同网段地址，避免沿用已有的邻居缓存。以 C 确实收到目标广播为比较前提。
 
 ```sh
-sudo tcpdump -ni eth0 -e 'arp and src host 192.0.2.10'
+sudo tcpdump -ni eth0 -e 'arp and ether broadcast'
 ```
 
-再从 G 探测 B 作为可达对照。从 A 和 G 分别访问同一受限测试服务，使用全新会话，双栈各一次。核对服务日志和 R 的拒绝证据，区分策略拒绝、服务停机与没有回程。
+比较同一轮 A 的源 IP、源 MAC 与被查询地址。G 到场时，另从 G 探测 B 作为可达对照。从 A 和 G 分别访问同一受限测试服务，使用全新会话，双栈各一次。核对服务日志和 R 的拒绝证据，区分策略拒绝、服务停机与没有回程。
 
 **预期结果**是 C 能看到目标广播而 G 看不到。A 和 G 均可访问允许的上联服务，只有 A 能使用受限服务。若允许组也失败，不能把拒绝组超时记作隔离成功。停止抓包后再测性能。
 
@@ -78,9 +78,9 @@ iperf3 -c 198.51.100.2 -O 3 -t 20 -J
 iperf3 -c 198.51.100.2 -O 3 -t 20 -R -J
 ```
 
-同桥组将服务移到 C，把服务和客户端地址改为 `192.0.2.11`。双栈组改为相应 IPv6 地址并显式选 `-6`。负载期间从同一来源以固定间隔探测 B，记录每次超时和成功时延。先记录无负载时延，避免把业务流的启动时间计入基线。
+同桥组将服务移到 C，将服务绑定地址和客户端的目标都改为 `192.0.2.11`。双栈组改为相应 IPv6 地址，两端均显式选 `-6`。负载期间从同一来源以固定间隔探测本轮目的端，记录每次超时和成功时延。先记录无负载时延，将预热窗口、正式窗口和停流后的采样分开。
 
-- **普通转发组**先跑三轮，保留每轮原始 JSON、方向、接收端吞吐、重传、两端 CPU 与路由器温度。TCP 测试不能推算固定帧长的线速包率。
+- **普通转发组**每个方向先跑三轮，保留每轮原始 JSON、实际数据方向、接收端吞吐、TCP 发送端重传、两端 CPU 与路由器温度。TCP 负载组和固定帧长包率组分别报告。
 - **可选卸载组**按平台支持的方式仅改变流表模式，分别测试软件和硬件路径。每次恢复相同的策略、整形和报文条件，重新建流并核对旧项是否失效。普通组也要有相同整形条件。无法证明实际命中时，只能记录“已请求”。
 - **恢复组**还原普通转发，重新跑允许、拒绝和同负载测试。若结果与起始基线相差较大，检查热状态、后台任务、端点余量与配置残留，再评估组间差异。
 
@@ -94,12 +94,12 @@ iperf3 -c 198.51.100.2 -O 3 -t 20 -R -J
 | --- | --- |
 | 强制代理 | 在 B 准备固定应答服务，给代理上游使用可区分的出口标识。比较 A 的旧连接和新请求、代理接入记录及 B 收到的来源。仅暂停测试代理，新请求应被拒绝且 B 不应收到直连请求。恢复代理再测 |
 | 站点 VPN | B 作为实验对端，另设仅经隧道可达的测试地址。分别观察隧道接口交付和上联外层报文，核对回程。停用测试隧道时不应有内层明文经上联直达 |
-| 上联中断 | R 保持带外管理，在 A 连续探测 B 并在 R 运行 `ip monitor link`。仅断开 R 到 B 的专用线，记录断开与插回时刻。每秒尝试一次，从插回到首次连续三次成功的第三次应答计时，另记首个成功和中断期间丢失次数 |
+| 上联中断 | R 保持带外管理，在 A 连续探测 B 并在 R 运行 `ip monitor link`。仅断开 R 到 B 的专用线，记录断开和插回。以同一采集端的时间轴关联插回时刻与探测应答。每秒尝试一次，从插回到首次连续三次成功的第三次应答计时，另记首个成功、丢失次数和超时阈值 |
 | 持续运行 | 预先写下目标时长、固定负载和周期建连节奏。等间隔记录温度、频率、内存、流表占用、失败与重启。停流冷却后复测。达到平台停测条件立即停止，未达到目标时长按中止报告 |
 
 ## 实际结果与清理
 
-**未验证。** 每轮单独记录测试编号、版本、路径证据、配置差异、样本起止时间、原始结果位置和缺测原因。统计方法见[第 142 章](../../part07-embedded-router/142-embedded-router-integration-and-validation.md)。
+**未验证。** 每轮单独记录测试编号、版本、路径证据、配置差异、样本起止时间、原始结果位置和缺测原因。统计方法见[第 137 章](../../part07-embedded-router/137-embedded-router-integration-and-validation.md)。
 
 1. 停止本轮发起的探测、抓包、接口监视和负载进程，确认测试监听已退出。
 2. 恢复服务、隧道和上联，撤销本轮测试地址与路由。通过带外控制台恢复测试前的桥、策略、整形和加速配置，按原接线图复原。

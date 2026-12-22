@@ -99,13 +99,13 @@ IEEE 链接为工作组项目说明。协议目标、厂商的技术示例和 Li
 
 ## 第七篇的管理、升级与产品验收
 
-2026-12-15 查阅。管理和固件规范用于解释设计取舍，不表示 OpenWrt 已实现文中示例的事务或双槽策略。样机实验仅借鉴测试环境和记录方法，未执行完整标准测试。
+2026-12-15 初查，2026-12-22 复核确认提交、运行状态、升级清单和验收口径。章节中的事务和双槽策略为产品设计示例。样机实验借鉴测试环境和记录方法，未执行完整标准测试。
 
 | 核对范围 | 一手资料 |
 | --- | --- |
-| 第 121、142 章帧长、隔离环境和业务负载记录 | [RFC 2544](https://www.rfc-editor.org/rfc/rfc2544.html)、[RFC 6815](https://www.rfc-editor.org/rfc/rfc6815.html)、[RFC 9411](https://www.rfc-editor.org/rfc/rfc9411.html) |
-| 第 138 章 NMDA 预期与运行状态、NETCONF 确认提交 | [RFC 8342](https://www.rfc-editor.org/rfc/rfc8342.html)、[RFC 6241](https://www.rfc-editor.org/rfc/rfc6241.html) |
-| 第 139、140 章固件更新架构、清单兼容性和单调序列号 | [RFC 9019](https://www.rfc-editor.org/rfc/rfc9019.html)、[RFC 9124](https://www.rfc-editor.org/rfc/rfc9124.html) |
+| 第 121、137 章帧长、隔离环境和业务负载记录 | [RFC 2544](https://www.rfc-editor.org/rfc/rfc2544.html)、[RFC 6815](https://www.rfc-editor.org/rfc/rfc6815.html)、[RFC 9411](https://www.rfc-editor.org/rfc/rfc9411.html) |
+| 第 133 章 NMDA 预期与运行状态、NETCONF 确认提交 | [RFC 8342](https://www.rfc-editor.org/rfc/rfc8342.html)、[RFC 6241 第 8.4 节](https://datatracker.ietf.org/doc/html/rfc6241#section-8.4) |
+| 第 134、135 章固件更新架构、清单兼容性和单调序列号 | [RFC 9019](https://www.rfc-editor.org/rfc/rfc9019.html)、[RFC 9124](https://www.rfc-editor.org/rfc/rfc9124.html) |
 
 ## 模型、协议编号与抓包说明
 

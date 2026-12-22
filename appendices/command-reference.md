@@ -27,8 +27,8 @@
 | 同一拓扑中的 UDP 跟踪 | `sudo ip netns exec mln-router conntrack -L -f ipv4 -p udp` | DNS 请求后核对原始与应答方向，注意记录会过期。见[第 41 章](../part04-linux-router/41-conntrack-and-flow-marks.md) |
 | [单跳转发](../labs/ipv4-forwarding/README.md)的出口队列 | `sudo ip netns exec mln-router tc -s qdisc show dev r1` | 按[第 73 章](../part05-kernel-networking/73-qdisc-internals.md)在挂接前后比较类型、积压和丢弃统计 |
 
-## 在 OpenWrt 隔离样机上查询
+## 在隔离样机上查询
 
-[第 126 章](../part07-embedded-router/126-uci-ubus-netifd-and-procd.md)以逻辑接口 `wan` 为例。先用 `uci -q get network.wan.proto` 查协议配置，再用 `ubus call network.interface.wan status` 查看当前状态，对照 `ip address show` 和 `ip route show`。接口名以实际配置为准，输出可能含敏感信息。样机基线及恢复条件见[样机验证](../labs/router-validation/README.md)。
+用 `ip -d link show` 核对接口关系，按实际设备名用 `ethtool` 查看载波和协商速率。若有软件或硬件网桥，再查 `bridge vlan show` 和 `bridge fdb show`，结合端点交付判断流量经过的位置。采样条件和恢复步骤见[样机验证](../labs/router-validation/README.md)。
 
 [附录入口](README.md) · [术语表](glossary.md) · [源码索引](source-index.md)

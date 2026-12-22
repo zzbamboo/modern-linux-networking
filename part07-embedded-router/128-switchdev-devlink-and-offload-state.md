@@ -1,6 +1,6 @@
-# 第 133 章 Switchdev、Devlink 与硬件转发状态管理
+# 第 128 章 Switchdev、Devlink 与硬件转发状态管理
 
-> 状态：V0.2 知识笔记初稿。
+> 状态：V0.3 技术原理已完善。
 > 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
 > 软件与文档版本：Linux `v6.1.194` 的 Switchdev、Devlink 与 DSA，iproute2 `v6.1.0`。
 > 实验状态：未验证，设备资源及健康报告能力待实板确认。
@@ -27,6 +27,12 @@
 
 同一广播若已由芯片分发又上送 CPU，桥还需要避免向同一硬件转发域重复泛洪。`offload_fwd_mark` 用于这一判断，与 FDB 输出中单个条目的 `offload` 标志作用不同。
 
+### 有条目，也要查归属和时间
+
+为某个终端配置静态条目后，先查同一地址和 VID 的桥记录，再查异步下发证据。看到 `offload` 可说明桥接到了相应的卸载通知。若芯片驱动支持转储，可以继续比较硬件视图和端口实际交付。学习条目移到另一个端口时，也要检查旧端口记录是否清除。静态配置、芯片学习、表项老化和首个报文交付是不同事件，需按时间观察。
+
+芯片资源即使可查询，容量也可能由多个端口共享。资源占用升高时，先确认所报资源确实容纳该类条目，再对照驱动返回和未知单播的实际行为。设备健康报告提供驱动上报的错误类别，正常条目是否成功转发还要依赖数据面验证。
+
 ## 4. 基础验证
 
 在已启用 DSA 的隔离交换板上，记下一台测试终端的 MAC 和 VLAN。发起同桥通信前后分别采集以下信息。
@@ -51,6 +57,7 @@ devlink health show
 ## 7. 参考资料
 
 - Linux `v6.1.194` · [`Documentation/networking/switchdev.rst`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/Documentation/networking/switchdev.rst?h=v6.1.194#n200)、[`net/switchdev/switchdev.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/switchdev/switchdev.c?h=v6.1.194#n280)、[`net/dsa/slave.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/dsa/slave.c?h=v6.1.194#n3247)、[`net/dsa/dsa2.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/dsa/dsa2.c?h=v6.1.194#n529)、[`net/devlink/leftover.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/devlink/leftover.c?h=v6.1.194#n10911)、[`net/devlink/leftover.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/devlink/leftover.c?h=v6.1.194#n7485)、[`Documentation/networking/devlink/devlink-health.rst`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/Documentation/networking/devlink/devlink-health.rst?h=v6.1.194)。
+- Linux `v6.1.194` 桥硬件转发域 · [`net/bridge/br_switchdev.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/bridge/br_switchdev.c?h=v6.1.194#n67)。
 - iproute2 `v6.1.0` · [`bridge.8`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/bridge.8?h=v6.1.0)、[`devlink-dev.8`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/devlink-dev.8?h=v6.1.0)、[`devlink-port.8`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/devlink-port.8?h=v6.1.0)、[`devlink-resource.8`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/devlink-resource.8?h=v6.1.0)、[`devlink-health.8`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/devlink-health.8?h=v6.1.0)。
 
-[全书目录](../SUMMARY.md) · [本篇说明](README.md) · [上一章](132-dsa-and-bridge-vlan-integration.md) · [下一章](134-soc-flow-acceleration-and-hardware-qos.md)
+[全书目录](../SUMMARY.md) · [本篇说明](README.md) · [上一章](127-dsa-and-bridge-vlan-integration.md) · [下一章](129-soc-flow-acceleration-and-hardware-qos.md)

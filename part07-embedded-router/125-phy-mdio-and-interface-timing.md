@@ -1,6 +1,6 @@
-# 第 130 章 PHY、MDIO 与以太网接口时序
+# 第 125 章 PHY、MDIO 与以太网接口时序
 
-> 状态：V0.2 知识笔记初稿。
+> 状态：V0.3 技术原理已完善。
 > 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
 > 软件与文档版本：Linux `v6.1.194` PHY 文档、以太网绑定和 MDIO 总线实现，ethtool 在线手册。
 > 实验状态：未验证，未测量信号时序。
@@ -13,7 +13,7 @@
 
 物理层收发器（PHY）处理介质侧信号。管理数据输入输出总线（MDIO）由管理时钟 MDC 配合传输寄存器访问。能读出 PHY 标识只说明管理访问有响应。以太网帧另走 MAC 与 PHY 之间的数据接口。
 
-Linux 的 `mdiobus_read()` 在总线锁保护下访问设备。MediaTek 的 `mtk_mdio_init()` 注册读写回调。总线地址、复位释放、参考时钟和引脚复用都可能影响探测。排查时先按原理图和[第 128 章](128-device-tree-networking.md)核实目标是独立 PHY 还是整个交换芯片。
+Linux 的 `mdiobus_read()` 在总线锁保护下访问设备。MediaTek 的 `mtk_mdio_init()` 注册读写回调。总线地址、复位释放、参考时钟和引脚复用都可能影响探测。排查时先按原理图和[第 123 章](123-device-tree-networking.md)核实目标是独立 PHY 还是整个交换芯片。
 
 ## 3. RGMII 的延迟由谁提供
 
@@ -27,6 +27,10 @@ Linux 的 `mdiobus_read()` 在总线锁保护下访问设备。MediaTek 的 `mtk
 | `rgmii-rxid` | 仅 RX 信号组 |
 
 沿 TXD/TXC、RXD/RXC 两组网名逐项列出发送侧、走线和接收侧贡献。漏加或重复加入都可能让采样偏离窗口。检查启动时硬件默认值是否又被驱动重设。该表不适用于[第 122 章](122-router-soc-and-hardware-datapaths.md)的 2500BASE-X 串行链路。
+
+### 从错误的接收位置反查信号组
+
+假设从网线进入 PHY 的业务在本端 MAC 出现接收错误，而相反方向正常。板内由 PHY 到 MAC 的 RX 信号组是候选故障点，线缆、对端发送和介质侧 PHY 也可能造成同一现象。先换已知正常的对端或线缆并重复同方向负载，再核对计数是由哪一端、哪一层产生。若怀疑板内采样，查器件手册对 `phy-mode` 的实现和实际测量条件，记录复位前后驱动配置。千兆协商只覆盖介质链路的一部分状态。
 
 ## 4. 基础验证
 
@@ -47,4 +51,4 @@ Linux 的 `mdiobus_read()` 在总线锁保护下访问设备。MediaTek 的 `mtk
 - Linux `v6.1.194` · [`Documentation/networking/phy.rst`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/Documentation/networking/phy.rst?h=v6.1.194#n72)、[`Documentation/devicetree/bindings/net/ethernet-controller.yaml`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/Documentation/devicetree/bindings/net/ethernet-controller.yaml?h=v6.1.194#n77)、[`drivers/net/phy/mdio_bus.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/drivers/net/phy/mdio_bus.c?h=v6.1.194#n884)、[`drivers/net/ethernet/mediatek/mtk_eth_soc.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/drivers/net/ethernet/mediatek/mtk_eth_soc.c?h=v6.1.194#n665)。
 - 工具 · [ethtool(8)](https://man7.org/linux/man-pages/man8/ethtool.8.html)。
 
-[全书目录](../SUMMARY.md) · [本篇说明](README.md) · [上一章](129-ethernet-mac-driver-and-dma-debugging.md) · [下一章](131-phylib-phylink-and-link-management.md)
+[全书目录](../SUMMARY.md) · [本篇说明](README.md) · [上一章](124-ethernet-mac-driver-and-dma-debugging.md) · [下一章](126-phylib-phylink-and-link-management.md)

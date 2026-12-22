@@ -1,8 +1,8 @@
-# 第 140 章 路由器安全、身份凭据与系统可靠性
+# 第 135 章 路由器安全、身份凭据与系统可靠性
 
-> 状态：V0.2 知识笔记初稿。
+> 状态：V0.3 技术原理已完善。
 > 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
-> 软件与文档版本：NISTIR 8259A、RFC 9124、U-Boot `v2024.10` 及 Linux `v6.1.194` 看门狗接口。
+> 软件与文档版本：NISTIR 8259A、RFC 9124 及 Linux `v6.1.194` 看门狗接口。
 > 实验状态：未验证，未操作真实凭据或启动看门狗。
 
 ## 1. 概述
@@ -20,17 +20,21 @@
 
 设备序列号可用于查找记录，不能单独作为认证秘密。生产镜像、通用配置备份和支持包都要避免携带可跨设备使用的秘密。恢复出厂应区分用户数据、出厂校准和制造身份，并和服务端绑定状态一起验收。
 
+例如设备移交给新所有者时，旧管理凭据、远程令牌、活动会话和旧配置备份各自需要处理。删除本地账户后，还要检查服务端绑定和已有会话是否已撤销。若设备离线，远端可记录待完成的解绑或退役状态，再在重连时核对；本地恢复流程则应限制远程管理，直至完成新的受控认领。只有新所有者可以建立新会话、旧权限已失效且本地恢复仍可用时，才算完成移交。
+
 ## 3. 从接口授权到持续可用
 
 把管理服务按有线 LAN、访客、WAN、VPN 和本地维护接口分别列出，检查 IPv4、IPv6 的监听、过滤和应用授权。开放给限定网络的运维接口仍需认证和审计。日志只记操作主体、对象、结果和可用于关联的短期标识，避免记录认证内容。
 
-对照[第 139 章](139-firmware-partitions-and-reliable-upgrades.md)，更新前验证来源、适配对象和版本。安装后观察本地关键服务进度。远端控制平台故障时，已授权的本地转发应按既定降级策略运行，避免把一次外网不可达解释成整机失去响应。
+对照[第 134 章](134-firmware-partitions-and-reliable-upgrades.md)，更新前验证来源、适配对象和版本。安装后观察本地关键服务进度。远端控制平台故障时，已授权的本地转发应按既定降级策略运行，避免把一次外网不可达解释成整机失去响应。
 
 ## 4. 看门狗由谁负责
 
 硬件看门狗（Watchdog）需要在超时前收到保活。产品可先尝试局部服务恢复，再由监督进程根据关键任务是否持续推进决定是否继续保活。单独的定时线程即使还活着，也可能掩盖业务死锁。连续重启应有次数上限和受限恢复模式。
 
 Linux `watchdog_open()` 可能启动计时。`nowayout`、驱动是否支持停止及特殊关闭语义都会影响关闭后的结果。不要为读取状态随手打开 `/dev/watchdog`。需要先核对实际驱动和当前监督进程。
+
+可将恢复分为服务重启、系统重启和受限维护。地址租约暂时失败时，先由相关服务尝试重连，管理控制台和同网段转发可继续工作。只有本地关键任务在规定窗口内持续无进展，才进入整机恢复。连续失败时记录原因并进入受限维护，避免反复清除现场证据。
 
 ## 5. 基础验证
 
@@ -48,7 +52,7 @@ Linux `watchdog_open()` 可能启动计时。`nowayout`、驱动是否支持停�
 
 ## 8. 参考资料
 
-- 设备能力与更新授权 · [NISTIR 8259A 设备网络安全能力基线](https://nvlpubs.nist.gov/nistpubs/ir/2020/NIST.IR.8259A.pdf)、[RFC 9124](https://www.rfc-editor.org/rfc/rfc9124.html)、[U-Boot 验证启动](https://docs.u-boot.org/en/v2024.10/usage/fit/verified-boot.html)。
+- 设备能力与更新授权 · [NISTIR 8259A 设备网络安全能力基线](https://csrc.nist.gov/pubs/ir/8259/a/final)、[RFC 9124](https://www.rfc-editor.org/rfc/rfc9124.html)。
 - Linux `v6.1.194` · [`Documentation/watchdog/watchdog-api.rst`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/Documentation/watchdog/watchdog-api.rst?h=v6.1.194#n43)、[`drivers/watchdog/watchdog_dev.c`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/drivers/watchdog/watchdog_dev.c?h=v6.1.194#n842)。
 
-[全书目录](../SUMMARY.md) · [本篇说明](README.md) · [上一章](139-firmware-partitions-and-reliable-upgrades.md) · [下一章](141-router-logging-and-hardware-software-debugging.md)
+[全书目录](../SUMMARY.md) · [本篇说明](README.md) · [上一章](134-firmware-partitions-and-reliable-upgrades.md) · [下一章](136-router-logging-and-hardware-software-debugging.md)

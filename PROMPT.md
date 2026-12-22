@@ -1,6 +1,6 @@
 # 《现代 Linux 网络》书籍编写指南与 AI 提示词
 
-> 进度说明（2026-12-15）：V0.2 七篇 142 章知识笔记初稿已完成。当前执行第 5 节的阶段三（V0.3 完善技术原理），只扩写用户指定章节。第 12 节保留最初的目录规划任务。章序见[全书目录](SUMMARY.md)，阶段要求见[编写规范](docs/writing-guide.md)。
+> 进度说明（2026-12-22）：当前目录共七篇 137 章，V0.3 技术原理扩写已完成。继续修订时按用户指定的章节范围执行。第 12 节保留最初的目录规划任务。章序见[全书目录](SUMMARY.md)，阶段要求见[编写规范](docs/writing-guide.md)。
 
 ## 1. 项目背景
 
@@ -40,7 +40,6 @@
 - eBPF、XDP 和 TC
 - 网络性能分析与优化
 - 嵌入式 Linux 系统研发
-- OpenWrt、Buildroot 和 Yocto
 - Ethernet MAC、PHY、MDIO、DSA 和 Switchdev
 - 路由器 SoC 与硬件转发加速
 - 网络设备调试与故障定位
@@ -572,12 +571,6 @@ Embedded Linux Router Development
 - 路由器硬件组成
 - 路由器 SoC 网络架构
 - ARM 与嵌入式 Linux
-- Bootloader、BSP 与交叉编译
-- Buildroot、Yocto 与 OpenWrt
-- OpenWrt 系统架构
-- OpenWrt 网络管理架构
-- UCI、ubus、netifd 与 procd
-- firewall4 与 nftables
 - Device Tree 网络设备描述
 - Ethernet MAC 驱动
 - PHY 与 MDIO
@@ -595,13 +588,13 @@ Embedded Linux Router Development
 - 路由器 VPN 与异地组网功能开发
 - 代理、VPN 与硬件流量卸载的协同
 - 网络配置管理与状态同步
-- 路由器固件构建与升级
+- 固件分区与可靠升级
 - 路由器日志、调试与故障定位
 - 网络吞吐量、时延与稳定性测试
 - 路由器安全与可靠性设计
 - 完整嵌入式路由器研发案例
 
-目标：建立从硬件平台、内核驱动、系统软件到路由器产品功能的完整研发知识体系。
+目标：以通用 Linux 网络机制串起路由器硬件路径、网络功能集成、可靠升级和整机验证。具体板级与驱动只作观察实例。
 
 ## 5. 编写阶段规划
 
@@ -804,7 +797,7 @@ Embedded Linux Router Development
 - 区分主线 Linux 内核、稳定分支和厂商定制内核。
 - 不要将其他版本的源码直接当作 Linux 6.1.194 源码。
 - 如涉及版本差异，应单独说明。
-- OpenWrt、FRRouting、iproute2 等独立软件应记录各自的版本。
+- FRRouting、iproute2 等独立软件应记录各自的版本。
 - 代理软件、VPN 软件和异地组网软件应记录具体版本或 Git Commit。
 
 ### 7.2 真实性要求
@@ -911,7 +904,6 @@ Embedded Linux Router Development
 - Linux Man Pages：https://man7.org/
 - Netfilter：https://www.netfilter.org/
 - nftables Wiki：https://wiki.nftables.org/
-- OpenWrt：https://openwrt.org/
 - FRRouting：https://docs.frrouting.org/
 - eBPF Documentation：https://docs.ebpf.io/
 - WireGuard：https://www.wireguard.com/

@@ -39,7 +39,6 @@
 | GSO / TSO | Generic Segmentation Offload，通用分段卸载。TCP Segmentation Offload，TCP 分段卸载。前者描述通用分段机制，后者由支持的设备执行 TCP 分段 | [第 63 章](../part05-kernel-networking/63-segmentation-and-checksum-offloads.md) |
 | Qdisc | Queueing Discipline，排队规则。决定包怎样排队、调度或丢弃 | [第 73 章](../part05-kernel-networking/73-qdisc-internals.md)、[第 76 章](../part06-advanced-networking/76-queueing-shaping-and-aqm.md) |
 | XDP | eXpress Data Path，快速数据路径。挂接模式影响程序所处的接收位置 | [第 109 章](../part06-advanced-networking/109-xdp-and-af-xdp.md) |
-| BSP | Board Support Package，板级支持包。组织目标板启动、内核、设备树与驱动等适配内容 | [第 123 章](../part07-embedded-router/123-cross-compilation-bootloader-and-bsp.md) |
-| DSA | Distributed Switch Architecture，分布式交换架构。Linux 将交换芯片的用户端口呈现为网络设备 | [第 132 章](../part07-embedded-router/132-dsa-and-bridge-vlan-integration.md) |
+| DSA | Distributed Switch Architecture，分布式交换架构。Linux 将交换芯片的用户端口呈现为网络设备 | [第 127 章](../part07-embedded-router/127-dsa-and-bridge-vlan-integration.md) |
 
 [附录入口](README.md) · [命令速查](command-reference.md) · [源码索引](source-index.md)

@@ -1,8 +1,8 @@
-# 第 139 章 固件构建、分区设计与可靠升级
+# 第 134 章 固件分区与可靠升级
 
-> 状态：V0.2 知识笔记初稿。
+> 状态：V0.3 技术原理已完善。
 > 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`。
-> 软件与文档版本：OpenWrt `v24.10.0` MT7622 镜像规则，U-Boot `v2024.10` 文档，RFC 9019 与 RFC 9124，Python 3.9.6。
+> 软件与文档版本：RFC 9019 与 RFC 9124，Python 3.9.6。
 > 实验状态：已执行离线容量断言，未验证写入、断电恢复或启动回退。
 
 ## 1. 概述
@@ -11,7 +11,7 @@
 
 ## 2. 先算每个分区能放什么
 
-沿[第 125 章](125-openwrt-packages-and-firmware.md)的构建记录，逐项核对板型、启动介质、内核、设备树、根文件系统、签名和镜像封装。对原始闪存要考虑擦除粒度、坏块与管理开销，对块设备要核对分区边界和实际写入长度。出厂校准数据和每机身份单独保护。
+按镜像交付清单核对目标硬件、存储介质、内容摘要、兼容标识及写入长度。对原始闪存要考虑擦除粒度、坏块与管理开销，对块设备要核对分区边界和实际写入长度。出厂校准数据和每机身份单独保护。
 
 以下为假设的双槽位（A/B）布局，用 MiB 表示容量。假设扣除介质管理开销后有 128 MiB 可分配，引导及恢复区、设备数据区与持久配置区分别占 12、4、16 MiB。剩余空间均分，槽位大小向下对齐到 1 MiB。
 
@@ -25,7 +25,7 @@ assert 47 * mib + 512 * 1024 <= slot
 assert 48 * mib + 1 > slot
 ```
 
-这是容量边界算例，不对应 BPI-R64 的真实分区。应比较包含头部、签名和填充的最终写入长度。下载包的压缩大小不能替代它。
+这是采用假设容量的离线算例。产品应比较包含头部、签名和填充的最终写入长度。若镜像包含分别写入多个分区的组件，各组件也要单独通过容量检查。
 
 ## 3. 从写入到确认
 
@@ -38,11 +38,11 @@ assert 48 * mib + 1 > slot
 
 启动选择记录自身也可能在写入时断电。可用带代次和校验的冗余记录，在新副本完整前保留旧副本。配置采用版本化副本，避免 B 首次启动就把共享配置改成 A 无法解析的格式。防降级策略与授权回退窗口要一起设计，提前提高不可逆的最低允许版本可能封死恢复路径。
 
-## 4. 区分现成机制与产品设计
+## 4. 定义试运行成功的条件
 
-U-Boot 启用 `CONFIG_BOOTCOUNT_LIMIT` 并设置 `bootlimit` 后，在启动计数**超过**限制时可执行 `altbootcmd`。计数如何保存、备用命令怎样选槽、何时由系统清零都需要平台配套。签名验证还依赖受保护的可信公钥和实际执行的校验链。
+假设 B 已通过写入校验，也能进入用户空间，但新版本的 VLAN 配置迁移失败。若此时就标记成功，设备会继续选择 B，管理面仍不可用。试运行健康检查至少应覆盖需要交付的本地管理、关键网络和配置兼容性。失败时恢复最后确认的镜像与配套配置，然后重新核对权限和服务。软件复位与掉电都要覆盖，因为两种场景可保留的状态可能不同。
 
-OpenWrt 此版 `sysupgrade` 的 `-T` 分支在检查后退出，不进入后面的系统升级调用。镜像检查、保留配置、A/B 试启动是不同能力。不能据此推断任意 OpenWrt 板型都有双槽回退。
+区分发布清单序列与固件版本。RFC 9124 用单调增加的序列防止接收旧清单，固件版本仍是独立的交付信息。产品还须明确何时更新持久化的最低允许状态，以及待确认期间最后可用镜像有何恢复授权。签名校验应使用设备信任的验证密钥，恢复路径也纳入相同的授权和兼容性检查。
 
 ## 5. 基础验证
 
@@ -58,8 +58,6 @@ OpenWrt 此版 `sysupgrade` 的 `-T` 分支在检查后退出，不进入后面�
 
 ## 8. 参考资料
 
-- 固件更新 · [RFC 9019](https://www.rfc-editor.org/rfc/rfc9019.html)、[RFC 9124](https://www.rfc-editor.org/rfc/rfc9124.html)。
-- U-Boot `v2024.10` · [U-Boot 启动计数](https://docs.u-boot.org/en/v2024.10/api/bootcount.html)、[U-Boot 验证启动](https://docs.u-boot.org/en/v2024.10/usage/fit/verified-boot.html)。
-- OpenWrt `v24.10.0` · [`target/linux/mediatek/image/mt7622.mk`](https://raw.githubusercontent.com/openwrt/openwrt/v24.10.0/target/linux/mediatek/image/mt7622.mk)、[`package/base-files/files/sbin/sysupgrade`](https://raw.githubusercontent.com/openwrt/openwrt/v24.10.0/package/base-files/files/sbin/sysupgrade)。
+- 固件更新 · [RFC 9019](https://www.rfc-editor.org/rfc/rfc9019.html)、[RFC 9124 第 3.2 节](https://www.rfc-editor.org/rfc/rfc9124.html#section-3.2)。
 
-[全书目录](../SUMMARY.md) · [本篇说明](README.md) · [上一章](138-configuration-state-and-remote-operations.md) · [下一章](140-router-security-credentials-and-reliability.md)
+[全书目录](../SUMMARY.md) · [本篇说明](README.md) · [上一章](133-configuration-state-and-remote-operations.md) · [下一章](135-router-security-credentials-and-reliability.md)

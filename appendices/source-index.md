@@ -19,7 +19,7 @@
 | TPROXY 怎样选择本地套接字 | [`nft_tproxy_eval_v4()`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/netfilter/nft_tproxy.c?h=v6.1.194#n21) | [第 87 章](../part06-advanced-networking/87-transparent-proxy-tproxy.md) |
 | WireGuard 如何按内层目的地址选择对端 | [`wg_allowedips_lookup_dst()`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/drivers/net/wireguard/allowedips.c?h=v6.1.194#n356) | [第 97 章](../part06-advanced-networking/97-wireguard-and-cryptokey-routing.md) |
 | AF_XDP 收包时在哪里检查设备与队列 | [`xsk_rcv_check()`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/xdp/xsk.c?h=v6.1.194#n217) | [第 109 章](../part06-advanced-networking/109-xdp-and-af-xdp.md) |
-| MediaTek 交换端口标签与 VLAN 配置有何区别 | [`mtk_tag_xmit()`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/dsa/tag_mtk.c?h=v6.1.194#n21)、[`mt7530_port_vlan_add()`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/drivers/net/dsa/mt7530.c?h=v6.1.194#n1896) | [第 132 章](../part07-embedded-router/132-dsa-and-bridge-vlan-integration.md) |
+| MediaTek 交换端口标签与 VLAN 配置有何区别 | [`mtk_tag_xmit()`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/net/dsa/tag_mtk.c?h=v6.1.194#n21)、[`mt7530_port_vlan_add()`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/drivers/net/dsa/mt7530.c?h=v6.1.194#n1896) | [第 127 章](../part07-embedded-router/127-dsa-and-bridge-vlan-integration.md) |
 
 ## 用户空间项目
 
@@ -29,7 +29,5 @@
 | --- | --- | --- |
 | iproute2 `v6.1.0` | [`ip/iproute.c`](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/ip/iproute.c?h=v6.1.0) 中的 `iproute_get()` 构造路由查询请求 | [第 29 章](../part03-layer3/29-linux-routing-model-and-fib.md) |
 | nftables `v1.0.6` | 对照[包元数据](https://git.netfilter.org/nftables/tree/doc/primary-expression.txt?h=v1.0.6)和[赋值语句](https://git.netfilter.org/nftables/tree/doc/statements.txt?h=v1.0.6)，区分包标记与连接标记 | [第 31 章](../part03-layer3/31-policy-routing-and-fwmark.md)、[第 41 章](../part04-linux-router/41-conntrack-and-flow-marks.md) |
-| netifd `ea01ed41` | [`config.c`](https://raw.githubusercontent.com/openwrt/netifd/ea01ed41f3212ecbe000422f3c122a01b93fe874/config.c) 与 [`ubus.c`](https://raw.githubusercontent.com/openwrt/netifd/ea01ed41f3212ecbe000422f3c122a01b93fe874/ubus.c) 分别查看配置加载与接口状态 | [第 126 章](../part07-embedded-router/126-uci-ubus-netifd-and-procd.md) |
-| firewall4 `18fc0ead` | 从 [`ruleset.uc`](https://raw.githubusercontent.com/openwrt/firewall4/18fc0ead19faf06b8ce7ec5be84957278e942dfa/root/usr/share/firewall4/templates/ruleset.uc) 查规则集生成方式 | [第 127 章](../part07-embedded-router/127-firewall4-and-policy-generation.md) |
 
 [附录入口](README.md) · [术语表](glossary.md) · [命令速查](command-reference.md)
