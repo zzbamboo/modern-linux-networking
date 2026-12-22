@@ -36,7 +36,7 @@
 | --- | --- |
 | 首部（Header） | 当前协议的控制信息，例如地址、类型、长度 |
 | 载荷（Payload） | 当前协议承载的数据，可能包含完整的上层首部 |
-| 协议数据单元（Protocol Data Unit，PDU） | 某一层按协议处理的数据单位 |
+| 协议数据单元（Protocol Data Unit，PDU） | 本层协议解释的完整单位。例如 UDP 首部和数据合起来是一份 UDP 数据报，在下层则整体成为 IP 载荷；只有知道从哪层开始计数，长度才有意义 |
 | 封装与解封装 | 添加当前层信息，或解析这些信息并将载荷交给对应处理者 |
 
 本书将 Ethernet 的 PDU 称为“帧”，IP 的 PDU 称为“包”或“IP 数据报”，TCP 的 PDU 称为“报文段”，UDP 的 PDU 称为“UDP 数据报”。“数据包”也会作为统称，阅读时需要确认所指层次。
@@ -91,6 +91,12 @@ Ethernet 帧长度     =  14 + 128 + 4 字节 FCS = 146 字节
 A 先根据路由找到网关，再将网关的 MAC 地址写入当前帧。R 按目的 IP 选出接口和下一跳，并为出链路形成新的 Ethernet 首部。本例 B 在 R 的直连网段，因此出帧的目的 MAC 属于 B。普通二层交换机根据目的 MAC 选择端口，源和目的 MAC 地址可随原帧通过交换机。[RFC 826](https://www.rfc-editor.org/rfc/rfc826.html)、[RFC 1812 第 5.2.4.3 节](https://www.rfc-editor.org/rfc/rfc1812.html#section-5.2.4.3)
 
 Linux 的普通 IPv4 转发将 `TTL` 减 1，并更新覆盖 IPv4 首部的校验和。UDP 校验和的计算范围不含 TTL，因此单独改变 TTL 时，UDP 校验和值保持原样。IPv6 转发减小 `Hop Limit`，其基本首部没有首部校验和。使用现成的[单跳转发实验](../labs/ipv4-forwarding/README.md)可以用 ICMP Echo 请求观察同样的 MAC 和 TTL 变化。[RFC 1812 第 5.3.1 节](https://www.rfc-editor.org/rfc/rfc1812.html#section-5.3.1)、[RFC 8200 第 3 节](https://www.rfc-editor.org/rfc/rfc8200.html#section-3)、[RFC 768](https://www.rfc-editor.org/rfc/rfc768.html)
+
+### 3.4 以太网补齐的字节属于谁
+
+设一条无 VLAN 的以太网链路承载普通 IPv4/UDP，应用只发送 1 字节。UDP 长度为 9，IPv4 总长度为 29。加上 14 字节以太网首部仍只有 43 字节。按最小 64 字节以太网帧计算，MAC 客户数据和填充合计至少 46 字节，因此需要 17 字节填充，最后另有 4 字节 FCS。接收方依据 IP 总长度确定 IP 包末端，再按 UDP 长度提取数据，填充随链路封装一起被去掉。
+
+若抓包显示的帧比上述计算短，应先问捕获点是否在网卡补齐之前、是否保留了 FCS，以及捕获长度是否受限。反过来，若文件中确有多余字节，也不能把文件末尾当成 UDP 数据末尾。这解释了为什么同一条 1 字节消息可以有几个不同且各自正确的长度。帧长口径见[第 15 章](../part02-layer2/15-ethernet-and-layer2-forwarding.md)。
 
 ## 4. Linux 实现概览
 
