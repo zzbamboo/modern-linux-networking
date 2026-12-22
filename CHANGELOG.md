@@ -6,6 +6,7 @@
 
 ### 2026-12-22
 
+- 第六篇将家庭接入、运营商互联和云网络合写为 [V0.3 现实网络专题](part06-advanced-networking/topics/home-to-cloud-service-path.md)，按一次 HTTPS 连接说明 DNS、两级 NAT、BGP 选路、云端公网映射和应用响应回程。专题纳入全书目录和网站侧栏。
 - 精简[第七篇](part07-embedded-router/README.md)，移除原第 123—127 章的交叉编译、Bootloader、BSP、构建框架与 OpenWrt 专题。保留的 17 章连续编为第 121—137 章，全书七篇 137 章均已完成 V0.3。目录、章间导航、附录、实验和参考索引已同步。
 - 补充硬件选型与负载预算、交换与驱动数据路径、无线并发、卸载和限速的协同，以及配置确认、固件恢复和验收取证。修订[样机实验](labs/router-validation/README.md)的广播对照、测试方向和恢复计时。
 - 通过书稿检查、静态网站构建、发布包逐文件比对、Shell 语法和离线算例检查。样机业务、性能与升级恢复未实测，详见[版本基线](docs/version-baseline.md)。

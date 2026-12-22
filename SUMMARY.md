@@ -1,6 +1,6 @@
 # 全书目录
 
-> 全书七篇 137 章，已完成 V0.3 技术原理扩写。章节状态见章首，实验验证状态见[实验索引](labs/README.md)。
+> 全书七篇 137 章，第六篇另含一篇现实网络专题，均已完成 V0.3 技术原理扩写。书稿状态见各页页首，实验验证状态见[实验索引](labs/README.md)。
 
 [项目首页](README.md) · [编写规范](docs/writing-guide.md) · [版本基线](docs/version-baseline.md)
 
@@ -135,6 +135,7 @@
   - [第 118 章 网络可观测性、统计指标与路径跟踪](part06-advanced-networking/118-network-observability.md)
   - [第 119 章 网络性能基准、流量生成与 netem 故障注入](part06-advanced-networking/119-network-benchmarks-and-netem.md)
   - [第 120 章 网络丢包、TCP 重传与时延故障定位](part06-advanced-networking/120-packet-loss-retransmission-and-latency.md)
+  - [从家庭网络到云服务器的 HTTPS 访问全程](part06-advanced-networking/topics/home-to-cloud-service-path.md)
 
 - [第七篇：嵌入式 Linux 路由器研发与产品工程](part07-embedded-router/README.md)
   - [第 121 章 嵌入式路由器架构与硬件选型](part07-embedded-router/121-embedded-router-architecture-and-platforms.md)

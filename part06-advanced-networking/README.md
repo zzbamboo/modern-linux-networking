@@ -28,4 +28,8 @@
 
 离线复核覆盖算例、Shell 与 Python 示例、只读源码检索和实验代码的模拟分支。Linux 网络实验及性能测量未验证。软件版本、归档比对和检查范围见[版本基线](../docs/version-baseline.md)与[参考资料](../references/README.md)。
 
+## 现实网络
+
+沿着一次 HTTPS 请求阅读[从家庭网络到云服务器的 HTTPS 访问全程](topics/home-to-cloud-service-path.md)，逐步看电脑如何解析域名、家用网关和运营商如何转发、云平台如何把连接交给应用，以及响应如何回到浏览器。
+
 [返回项目首页](../README.md)

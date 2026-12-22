@@ -7,7 +7,7 @@
 
 ## 当前进度
 
-**V0.3 技术原理扩写已完成。** 当前全书七篇 137 章，第七篇收敛到通用 Linux 路由器原理与产品验证。
+**V0.3 技术原理扩写已完成。** 全书七篇 137 章。第六篇另含一篇现实网络专题，第七篇聚焦通用 Linux 路由器原理与产品验证。
 
 各章记录设计动机、工作机制、数据路径和适用条件。书稿阶段、源码核对和实验验证分别记录，章节状态可用[书稿检查工具](scripts/README.md)统计。
 
@@ -20,6 +20,7 @@
 - [第 1 章：Linux 网络全景与全书学习路线](part01-fundamentals/01-linux-network-overview.md)
 - [第 2 章：网络分层模型与数据包封装](part01-fundamentals/02-network-models-and-encapsulation.md)
 - [第 3 章：Ethernet、IP、TCP 与 UDP 协议概览](part01-fundamentals/03-ethernet-ip-tcp-udp-overview.md)
+- [从家庭网络到云服务器的 HTTPS 访问全程](part06-advanced-networking/topics/home-to-cloud-service-path.md)
 - [全书编写主提示词](PROMPT.md)
 - [AI 协作规则](AGENTS.md)
 - [编写规范](docs/writing-guide.md)

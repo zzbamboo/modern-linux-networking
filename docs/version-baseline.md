@@ -6,7 +6,7 @@
 
 | 对象 | 当前记录 | 状态与适用范围 |
 | --- | --- | --- |
-| 书稿 | V0.3 完善技术原理 | 2026-12-22 完成现行七篇 137 章的 V0.3 原理扩写。章首状态、源码核对范围与实验结果分别记录 |
+| 书稿 | V0.3 完善技术原理 | 2026-12-22 完成现行七篇 137 章及第六篇一篇现实网络专题的 V0.3 原理扩写。页首状态、源码核对范围与实验结果分别记录 |
 | Linux 内核版本 | **6.1.194** | 2026-12-11 按用户要求固定为全书最终基线 |
 | 源码仓库 | `https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git` | Linux 稳定树，6.1.y 系列 |
 | Git Tag | `v6.1.194` | 固定补丁版本，不跟随稳定分支 HEAD |
@@ -36,6 +36,7 @@
 | 第四篇服务与路由 | dnsmasq 2.90、BIND 9.18.32、pppd 2.4.9、FRR 10.2 系列手册 | 2026-12-15 按[项目资料](../references/projects.md)核对选项和职责。DHCPv6 采用 RFC 9915，VRRPv3 采用 RFC 9568，FRR 的 VRRP 文档仍引用 RFC 5798。见[协议资料](../references/rfcs.md) |
 | 第 43、49 章地址计算 | Python 3.9.6，`ipaddress` 3.9 系列官方文档 | 2026-12-15 在 macOS 执行两段离线断言。2026-12-21 重跑子网边界和修订后的网络专用 /96 地址换算，断言通过。未验证网络协议交互 |
 | 第六篇源码与网络工具 | Linux `v6.1.194`，iproute2 `v6.1.0`，nftables `v1.0.6` | 2026-12-15 初查，2026-12-21 按三份发布包复核第 75—120 章、三个专题实验与本篇参考索引，共比对内核 69 个文件、iproute2 23 个文件、nftables 1 个文件。bpftool、libbpf 取同版内核随树资料。第 119 章按当日 iperf3 3.22.2 在线手册复核，实际工具版本待记录。见[内核资料](../references/kernel.md)和[项目资料](../references/projects.md) |
+| 第六篇现实网络专题 | Broadband Forum TR-101 Issue 2、TR-156 Issue 4，3GPP TS 23.501 V18.11.0，RFC 4271、9293、8446、9112，云平台在线文档 | 2026-12-22 核对家庭接入与 DNS、两级 NAT、BGP 选路、云端公网映射、TCP 与 HTTPS 请求和回程。地址、路径和连接为原理算例，资料见[参考索引](../references/README.md#现实网络) |
 | 第 82—93 章代理 | shadowsocks-rust `v1.21.2`、Trojan `v1.16.0`、Xray-core `v1.8.24`、tun2socks `v2.5.2`、sing-box `v1.10.7`、Mihomo `v1.18.10` | 2026-12-15 查阅所列版本的协议处理或项目文档。NGINX 1.26.2、HAProxy 3.0.0、Squid 6.10、Dante 1.4.4（手册为 1.4.x）、redsocks 0.5 用于入口和转发对照。见[项目资料](../references/projects.md) |
 | 第 94—107 章 VPN 与互联 | strongSwan 5.9.14、OpenVPN 2.6.12、wireguard-tools `v1.0.20210914`、Tailscale `v1.78.1`、Headscale `v0.25.1` | 2026-12-15 核对项目说明、选定源码与[协议资料](../references/rfcs.md)。OpenVPN DCO 作为独立可选模块讨论。未在目标内核部署服务 |
 | 第 103—105 章方案比较 | ZeroTier One 1.14.2、Nebula 1.9.5、NetBird 0.35.0、EasyTier 2.2.4、OpenSSH Portable `V_9_9_P2`、frp 0.61.0、rathole 0.5.0 | 2026-12-15 依据[项目资料](../references/projects.md)比较发现、授权、中继与服务入口。SD-WAN 参考 MEF 70.1，未验证互通或性能 |

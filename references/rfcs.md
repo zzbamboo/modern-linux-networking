@@ -77,7 +77,7 @@ IEEE 链接为工作组项目说明。协议目标、厂商的技术示例和 Li
 | [RFC 9568](https://www.rfc-editor.org/rfc/rfc9568.html) | 第 48 章的 VRRPv3 虚拟地址、角色与定时器。该规范取代 RFC 5798，FRR 10.2 的说明仍采用旧版术语 |
 | [RFC 6052](https://www.rfc-editor.org/rfc/rfc6052.html)、[RFC 6146](https://www.rfc-editor.org/rfc/rfc6146.html)、[RFC 6147](https://www.rfc-editor.org/rfc/rfc6147.html)、[RFC 6877](https://www.rfc-editor.org/rfc/rfc6877.html)、[RFC 6333](https://www.rfc-editor.org/rfc/rfc6333.html) | 第 49 章的 IPv4 嵌入地址及知名前缀限制、有状态 NAT64、DNS64、464XLAT 与 DS-Lite |
 
-## 第六篇的隧道、代理、组网与测量
+## 第六篇的隧道、代理、组网、测量与现实网络
 
 2026-12-15 按主题整理，2026-12-21 扩写时复核完整 SRH、HTTP Datagram 的请求流关联、ICE 提名、TURN 许可与通道、NAT 映射与过滤及 DNS-SD 的服务解析。非 RFC 协议和实现资料见[项目索引](projects.md)，包括 SOCKS4/4a、Shadowsocks、WireGuard、UPnP IGD、MEF 与 Virtio。
 
@@ -96,6 +96,7 @@ IEEE 链接为工作组项目说明。协议目标、厂商的技术示例和 Li
 | 第 106 章 mDNS、DNS-SD 与 DNS 术语 | [RFC 6762](https://www.rfc-editor.org/rfc/rfc6762.html)、[RFC 6763](https://www.rfc-editor.org/rfc/rfc6763.html)、[RFC 9499](https://www.rfc-editor.org/rfc/rfc9499.html) |
 | 第 105、107、118—119 章时延变化、丢失与测量方法 | [RFC 3393](https://www.rfc-editor.org/rfc/rfc3393.html)、[RFC 7680](https://www.rfc-editor.org/rfc/rfc7680.html)、[RFC 7799](https://www.rfc-editor.org/rfc/rfc7799.html)、[RFC 7679](https://www.rfc-editor.org/rfc/rfc7679.html) |
 | 第 120 章 TCP 拥塞响应、重传定时与 RACK | [RFC 5681](https://www.rfc-editor.org/rfc/rfc5681.html)、[RFC 6298](https://www.rfc-editor.org/rfc/rfc6298.html)、[RFC 8985](https://www.rfc-editor.org/rfc/rfc8985.html) |
+| [现实网络专题](../part06-advanced-networking/topics/home-to-cloud-service-path.md)中的 AS、BGP、示例 ASN 和域名，2026-12-22 核对。DNS、TCP、TLS 和 HTTP/1.1 沿用前文索引 | [RFC 1930](https://www.rfc-editor.org/rfc/rfc1930.html)、[RFC 4271](https://www.rfc-editor.org/rfc/rfc4271.html)、[RFC 5398](https://www.rfc-editor.org/rfc/rfc5398.html)、[RFC 6793](https://www.rfc-editor.org/rfc/rfc6793.html)、[RFC 2606](https://www.rfc-editor.org/rfc/rfc2606.html) |
 
 ## 第七篇的管理、升级与产品验收
 
