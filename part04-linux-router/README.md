@@ -18,6 +18,6 @@
 
 从[第 37 章](37-linux-router-architecture.md)的 LAN/WAN 地址规划开始，沿同一条路径比较网关本机服务、跨网段转发与地址转换。[第 51 章](51-linux-router-integration-lab.md)配套的[软件路由器实验](../labs/linux-router/README.md)复用第三篇的双栈拓扑，增加访问控制、DNS 缓存和可选的地址伪装、软件流表对照。
 
-已核对 Linux `v6.1.194` 源码和相关协议版本，并运行离线算例及共用实验的 Shell 语法检查。Linux 网络实验均未验证。核对范围见[版本基线](../docs/version-baseline.md)。
+已核对 Linux `v6.1.194` 源码和相关协议版本，并运行离线算例及共用实验的 Shell 语法检查。Linux 网络实验均未验证。源码与协议核对范围见[参考资料](../references/README.md)。
 
 [返回项目首页](../README.md)

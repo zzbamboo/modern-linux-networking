@@ -183,4 +183,4 @@ ROUTES
 - Linux `v6.1.194` 的[IP 参数说明](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/Documentation/networking/ip-sysctl.rst?h=v6.1.194)，参见 IPv4 的 `fib_multipath_hash_policy`。
 - [ip-netns(8)](https://man7.org/linux/man-pages/man8/ip-netns.8.html)、[ip-link(8)](https://man7.org/linux/man-pages/man8/ip-link.8.html)与 [ip-address(8)](https://man7.org/linux/man-pages/man8/ip-address.8.html) 的在线手册。
 
-[实验索引](../README.md) · [版本基线](../../docs/version-baseline.md)
+[实验索引](../README.md)

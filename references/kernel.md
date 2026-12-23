@@ -4,7 +4,7 @@
 
 | 资料 | 版本与用途 |
 | --- | --- |
-| [Linux 6.1.194 官方变更记录](https://cdn.kernel.org/pub/linux/kernel/v6.x/ChangeLog-6.1.194) | 已核对发布版本及首个提交，即版本基线记录的发布 Commit |
+| [Linux 6.1.194 官方变更记录](https://cdn.kernel.org/pub/linux/kernel/v6.x/ChangeLog-6.1.194) | 已核对发布版本及首个提交，发布 Commit 为 `4560fa720c48d7341a248bbd0d722db71ba6b421` |
 | [Linux 6.1.194 Makefile](https://raw.githubusercontent.com/gregkh/linux/v6.1.194/Makefile) | 已核对版本字段 6、1、194 |
 | [Linux Networking](https://docs.kernel.org/6.1/networking/index.html) | 6.1 系列辅助文档，网络子系统主题入口 |
 | [Network Devices, the Kernel, and You](https://docs.kernel.org/6.1/networking/netdevices.html) | 6.1 系列辅助文档，网络设备模型 |
@@ -27,7 +27,7 @@
 | [tcpdump(8)](https://man7.org/linux/man-pages/man8/tcpdump.8.html) | 上游工具手册的 man7 镜像，核对抓包参数；实验安装版本待记录 |
 | [ping(8)](https://man7.org/linux/man-pages/man8/ping.8.html) | 在线页面标注 iputils 20250605，核对 Echo 数据长度等参数；实验安装版本待记录 |
 
-在线 man-pages 的版本独立于 Linux 内核版本；以上资料不构成实验运行记录。全书稳定补丁基线见[版本基线](../docs/version-baseline.md)。
+在线 man-pages 的版本独立于 Linux 内核版本；以上资料不构成实验运行记录。全书稳定补丁基线固定为 Linux `v6.1.194`。
 
 ## 第 1—6 章的源码与配置入口
 
@@ -152,7 +152,7 @@
 
 2026-12-15 复核 [Linux 6.1.194 发布包](https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.1.194.tar.xz)的 SHA-256 与留存的[官方清单](https://cdn.kernel.org/pub/linux/kernel/v6.x/sha256sums.asc)一致。按各章引用路径将本地文件与发布归档逐字节比对。下表按问题列出检索起点，各章第 4 节给出具体文件、行号和核对范围，均固定到 Linux 稳定树 `v6.1.194`。这里的核对限于源码阅读，不代表已构建或运行内核。
 
-2026-12-21 按 `v6.1.194` 复核第五篇的 V0.3 扩写。补查设备发布与失败回退、DMA 映射失败后的返回和释放、NAPI 补调度、双栈分派、路由结果抑制、组播套接字过滤、规则裁决与调度记账。各章源码表记录具体位置，离线验证范围见[版本基线](../docs/version-baseline.md)。
+2026-12-21 按 `v6.1.194` 复核第五篇的 V0.3 扩写。补查设备发布与失败回退、DMA 映射失败后的返回和释放、NAPI 补调度、双栈分派、路由结果抑制、组播套接字过滤、规则裁决与调度记账。各章源码表记录具体位置，离线验证范围见[第五篇说明](../part05-kernel-networking/README.md)。
 
 | 主题与章节 | 主要源码和核对范围 |
 | --- | --- |

@@ -27,6 +27,6 @@
 | 选定出口之后还要等什么 | [第 65 章](65-neighbor-state-machine.md)的邻居解析与[第 62 章](62-packet-transmit-path.md)的发送队列 |
 | 如何确认在哪一步出现差异 | [第 74 章](74-kernel-network-debugging-and-regression.md)与[内核收发跟踪实验](../labs/kernel-tracing/README.md) |
 
-复核以 Linux `v6.1.194` 发布包为依据，已完成书稿、示例语法、离线算例及跟踪脚本模拟检查。Linux 内核构建、物理网卡收发及网络实验均未验证。核对范围见[版本基线](../docs/version-baseline.md)，运行条件与清理步骤见[实验索引](../labs/README.md)。
+复核以 Linux `v6.1.194` 发布包为依据，已完成书稿、示例语法、离线算例及跟踪脚本模拟检查。Linux 内核构建、物理网卡收发及网络实验均未验证。源码核对范围见[内核资料](../references/kernel.md)，运行条件与清理步骤见[实验索引](../labs/README.md)。
 
 [返回项目首页](../README.md)

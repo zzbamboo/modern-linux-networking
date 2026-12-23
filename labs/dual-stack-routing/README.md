@@ -179,4 +179,4 @@ sudo ip netns exec mln-left ping -6 -n -c 2 -W 2 2001:db8:2::2
 - iputils Tag `20250605` 的 [ping6_common.c](https://raw.githubusercontent.com/iputils/iputils/20250605/ping/ping6_common.c) 可核对 IPv6 单播跳数和路径 MTU 发现选项。IPv6 首部没有 IPv4 的 DF 位。
 - Linux `v6.1.194` 的[IP 参数说明](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/Documentation/networking/ip-sysctl.rst?h=v6.1.194)，iproute2 `v6.1.0` 的 [ip-route(8)](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-route.8.in?h=v6.1.0)、[ip-neighbour(8)](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-neighbour.8?h=v6.1.0)，iputils [ping(8)](https://man7.org/linux/man-pages/man8/ping.8.html) 和 [tcpdump(8)](https://man7.org/linux/man-pages/man8/tcpdump.8.html)。
 
-[实验索引](../README.md) · [版本基线](../../docs/version-baseline.md)
+[实验索引](../README.md)

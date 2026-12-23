@@ -25,6 +25,6 @@
 | 加速后如何保留限速、访客隔离与代理策略 | [第 129 章](129-soc-flow-acceleration-and-hardware-qos.md)、[第 131 章](131-hostapd-wpa-supplicant-and-wifi.md)和[第 132 章](132-proxy-vpn-and-offload-integration.md)分别核对实际处理位置 |
 | 远程变更或升级失败，设备由谁恢复 | [第 133 章](133-configuration-state-and-remote-operations.md)的确认期限、[第 134 章](134-firmware-partitions-and-reliable-upgrades.md)的试启动和[第 136 章](136-router-logging-and-hardware-software-debugging.md)的日志证据 |
 
-板级与驱动示例取自 Linux `v6.1.194`，实际样机按[版本基线](../docs/version-baseline.md)记录其内核、驱动和固件。三组离线算例及设备树只读检索已运行，[样机验证](../labs/router-validation/README.md)未执行。
+板级与驱动示例取自 Linux `v6.1.194`，实际样机在[样机实验](../labs/router-validation/README.md)中记录其内核、驱动和固件。三组离线算例及设备树只读检索已运行，[样机验证](../labs/router-validation/README.md)未执行。
 
 [返回项目首页](../README.md)

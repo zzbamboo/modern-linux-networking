@@ -28,7 +28,7 @@
 
 2026-12-14 复核上列 iproute2 `v6.1.0` 发行包的 SHA-256 与留存清单一致，按该版本核对下列参数和显示逻辑。工具未在实验机运行。
 
-2026-12-18 重核所引文件与发行包，复查 `bridge vlan add` 的端口标志、组播查询配置、FDB 类型和筛选语义与 Bonding 的模式和状态观察命令。合成抓包和脚本离线检查记录见[版本基线](../docs/version-baseline.md)。
+2026-12-18 重核所引文件与发行包，复查 `bridge vlan add` 的端口标志、组播查询配置、FDB 类型和筛选语义与 Bonding 的模式和状态观察命令。合成抓包和脚本已做离线检查，Linux 网络实验未运行；实验步骤见[实验索引](../labs/README.md)。
 
 | 资料 | 使用范围 |
 | --- | --- |
@@ -139,4 +139,4 @@
 - [GitHub Pages 自定义工作流](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages)：用于部署权限、产物上传及发布步骤；远程部署结果以实际运行记录为准。
 - [GitHub Pages 自定义域名管理](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site)与[多仓库域名规则](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/about-custom-domains-and-github-pages#using-a-custom-domain-across-multiple-repositories)：2026-12-14 查阅，用于 `net.zhumouren.cn` 的仓库绑定、CNAME 解析和 HTTPS 设置；线上访问确认见[网站部署说明](../docs/site-deployment.md#当前线上状态)。
 
-[参考资料入口](README.md) · [版本基线](../docs/version-baseline.md)
+[参考资料入口](README.md)

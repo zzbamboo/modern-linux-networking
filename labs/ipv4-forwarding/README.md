@@ -158,4 +158,4 @@ sudo ip netns list
 - [RFC 792](https://www.rfc-editor.org/rfc/rfc792.html)、[RFC 1812 第 5.3.1 节](https://www.rfc-editor.org/rfc/rfc1812.html#section-5.3.1)。
 - Linux `v6.1.194` [IP 参数说明](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/Documentation/networking/ip-sysctl.rst?h=v6.1.194)、iproute2 `v6.1.0` [ip-route(8)](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ip-route.8.in?h=v6.1.0)、[ping(8)](https://man7.org/linux/man-pages/man8/ping.8.html)、[tcpdump(8)](https://man7.org/linux/man-pages/man8/tcpdump.8.html)。
 
-[实验索引](../README.md) · [版本基线](../../docs/version-baseline.md)
+[实验索引](../README.md)

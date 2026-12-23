@@ -1,7 +1,7 @@
 # 第 5 章 Linux 网络实验环境与版本基线
 
 > 状态：V0.3 技术原理已完善。
-> 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`；完整版本身份统一见版本基线。
+> 内核基线：Linux 6.1.194，稳定树 Tag `v6.1.194`；版本身份见[内核资料](../references/kernel.md)。
 > 软件与文档版本：在线 iproute2、tcpdump、ethtool 等手册；实验安装版本尚未确定。
 > 实验状态：未建立 Linux 运行环境；本章命令与关联实验均未验证。
 
@@ -9,7 +9,7 @@
 
 同一条命令在一台机器上能创建 Veth，在另一台机器上却返回 `Operation not permitted`。即使两边安装了相同版本的 `ip`，执行进程的权限、运行的内核和挂载环境也可能不同。先确定实验依赖哪些边界，再讨论报文现象，才能复现和定位差异。
 
-全书唯一的技术基线入口是[版本基线](../docs/version-baseline.md)，本章说明如何记录和使用它，不另外维护一份完整版本表。当前 macOS 文档维护环境只能用于编辑和检查书稿，不能作为 Linux 6.1.194 的实验结果。
+内核版本身份与源码核对范围见[内核资料](../references/kernel.md)，工具和独立软件版本见[项目资料](../references/projects.md)。本章说明如何记录实际实验环境及其与目标基线的差异。当前 macOS 文档维护环境只能用于编辑和检查书稿，不能作为 Linux 6.1.194 的实验结果。
 
 ## 2. 基本概念
 
@@ -152,7 +152,7 @@ python3 --version
 - [network_namespaces(7)](https://man7.org/linux/man-pages/man7/network_namespaces.7.html)：网络资源隔离范围；在线 man-pages 6.19。
 - [ip-netns(8)](https://man7.org/linux/man-pages/man8/ip-netns.8.html)、[ip-link(8)](https://man7.org/linux/man-pages/man8/ip-link.8.html)、[veth(4)](https://man7.org/linux/man-pages/man4/veth.4.html)：命名空间与虚拟链路接口。
 - [RFC 5737](https://www.rfc-editor.org/rfc/rfc5737.html)：IPv4 文档地址。
-- [全书版本基线](../docs/version-baseline.md)、[Linux 内核和系统接口索引](../references/kernel.md)：版本身份与工具资料入口。
+- [Linux 内核和系统接口索引](../references/kernel.md)、[用户空间项目资料](../references/projects.md)：版本身份与工具资料入口。
 
 协议和接口资料于 2026-12-11 查阅，内核配置定义于 2026-12-15 核对，2026-12-18 补核包套接字和命名空间准备条件。
 

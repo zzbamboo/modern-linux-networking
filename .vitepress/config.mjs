@@ -81,7 +81,6 @@ export default defineConfig({
     nav: [
       { text: '首页', link: '/' },
       { text: '全书目录', link: '/SUMMARY' },
-      { text: '版本基线', link: '/docs/version-baseline' },
       { text: '部署说明', link: '/docs/site-deployment' },
     ],
     sidebar: bookSidebar(),

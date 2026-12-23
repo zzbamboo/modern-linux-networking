@@ -95,4 +95,4 @@ cat "$run/ttl.log"
 - 探测的标识符、超时和退出状态见 iputils `20250605` 的 [ping(8)](https://man7.org/linux/man-pages/man8/ping.8.html)。
 - [第 74 章的调用位置与诊断顺序](../../part05-kernel-networking/74-kernel-network-debugging-and-regression.md)、[用户空间工具索引](../../references/projects.md)。
 
-[实验索引](../README.md) · [版本基线](../../docs/version-baseline.md)
+[实验索引](../README.md)

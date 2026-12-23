@@ -1,6 +1,6 @@
 # 命令速查
 
-以下为书稿中已有的查询示例，**Linux 网络与样机实验均未验证**。先按[第 5 章](../part01-fundamentals/05-network-lab-environment.md)记录内核、工具版本和权限。默认目标为 Linux 6.1.194，工具版本另见[版本基线](../docs/version-baseline.md)。仅在自有或授权的隔离环境使用。
+以下为书稿中已有的查询示例，**Linux 网络与样机实验均未验证**。先按[第 5 章](../part01-fundamentals/05-network-lab-environment.md)记录内核、工具版本和权限。默认目标为 Linux 6.1.194，工具资料版本见[项目索引](../references/projects.md)，实际运行版本在实验中记录。仅在自有或授权的隔离环境使用。
 
 ## 在当前网络命名空间查询
 

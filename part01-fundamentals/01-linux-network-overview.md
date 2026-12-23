@@ -105,7 +105,7 @@ flowchart TB
 
 ## 5. 内核源码索引
 
-按 Linux 6.1.194 发布包核对下列入口，链接固定到稳定树 Tag `v6.1.194`。发布 Commit 与归档核对依据见[版本基线](../docs/version-baseline.md)。
+按 Linux 6.1.194 发布包核对下列入口，链接固定到稳定树 Tag `v6.1.194`。发布 Commit 与归档核对依据见[内核资料](../references/kernel.md)。
 
 | 路径 | 用途 |
 | --- | --- |

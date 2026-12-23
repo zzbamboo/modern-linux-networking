@@ -116,7 +116,7 @@ IEEE 链接为工作组项目说明。协议目标、厂商的技术示例和 Li
 | [IANA Protocol Numbers](https://www.iana.org/assignments/protocol-numbers) | 在线注册表，核对 TCP、UDP 与 IPv6 后续首部编号 |
 | [Wireshark Ethernet](https://wiki.wireshark.org/Ethernet) | 在线项目说明，Ethernet 帧组成及前导码、FCS 的抓包可见性 |
 
-工具和接口资料见[内核与系统接口](kernel.md)以及[项目资料](projects.md)。原 V0.1 规划引用的资料仍保留在[规划记录](../docs/planning/outline-v0.1.md)，其查阅状态与当前章节分别记录。
+工具和接口资料见[内核与系统接口](kernel.md)以及[项目资料](projects.md)。
 
 TODO：在深入各协议主题时补齐相关更新、勘误与具体实现差异。
 

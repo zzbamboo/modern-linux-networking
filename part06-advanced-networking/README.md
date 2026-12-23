@@ -26,7 +26,7 @@
 | 节点在线，怎样区分直连和中继 | [连接候选](99-stun-turn-and-ice.md)、[协调服务](102-tailscale-and-headscale.md)和[直连率口径](107-remote-networking-labs-and-troubleshooting.md) |
 | 网卡有计数，为什么常规抓包看不到 | [XDP](109-xdp-and-af-xdp.md)、[虚拟机网络](114-virtio-vhost-and-sriov.md)、[用户空间数据平面](117-dpdk-vpp-and-userspace-dataplanes.md)与[丢包定位](120-packet-loss-retransmission-and-latency.md) |
 
-离线复核覆盖算例、Shell 与 Python 示例、只读源码检索和实验代码的模拟分支。Linux 网络实验及性能测量未验证。软件版本、归档比对和检查范围见[版本基线](../docs/version-baseline.md)与[参考资料](../references/README.md)。
+离线复核覆盖算例、Shell 与 Python 示例、只读源码检索和实验代码的模拟分支。Linux 网络实验及性能测量未验证。软件版本与源码核对范围见[参考资料](../references/README.md)，离线检查与运行状态见对应章节和实验说明。
 
 ## 现实网络
 

@@ -20,4 +20,4 @@
 - AWS 公网接入和访问控制参考 [互联网网关](https://docs.aws.amazon.com/vpc/latest/userguide/VPC_Internet_Gateway.html)、[网络 ACL](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-network-acls.html)、[安全组](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html)、[NAT 网关](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-gateway.html)、[应用负载均衡器](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/application-load-balancers.html) 和 [目标组健康检查](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/target-group-health-checks.html)。
 - 阿里云的公网地址映射与实例网络策略参考 [ECS 绑定 EIP](https://help.aliyun.com/zh/ecs/user-guide/associate-or-disassociate-an-eip) 和 [ECS 安全组](https://help.aliyun.com/zh/ecs/user-guide/security-group-rules/)。
 
-[技术基线](../docs/version-baseline.md) · [全书目录](../SUMMARY.md)
+[全书目录](../SUMMARY.md)

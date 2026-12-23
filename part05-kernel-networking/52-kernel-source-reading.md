@@ -11,7 +11,7 @@
 
 ## 2. 先定位版本和目录
 
-本篇使用[稳定树发布提交](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/commit/?id=4560fa720c48d7341a248bbd0d722db71ba6b421)。使用 Git 工作树时，对照 `git rev-parse HEAD` 和 `git rev-parse 'v6.1.194^{commit}'`，再检查本地改动。使用发布包时，按[版本基线](../docs/version-baseline.md)核对归档摘要和顶层 `Makefile`。本篇复核的 `linux-6.1.194.tar.xz` 的 SHA-256 为 `d89a1bde5bb55bd15cb2a25403b71b16f34df137108280469c69323ba3ab155b`。厂商同名版本另记补丁集。
+本篇使用[稳定树发布提交](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/commit/?id=4560fa720c48d7341a248bbd0d722db71ba6b421)。使用 Git 工作树时，对照 `git rev-parse HEAD` 和 `git rev-parse 'v6.1.194^{commit}'`，再检查本地改动。使用发布包时，对照[官方 SHA-256 清单](https://cdn.kernel.org/pub/linux/kernel/v6.x/sha256sums.asc)核对归档摘要，并检查顶层 `Makefile` 的版本字段是否为 6、1、194。本篇复核的 `linux-6.1.194.tar.xz` 的 SHA-256 为 `d89a1bde5bb55bd15cb2a25403b71b16f34df137108280469c69323ba3ab155b`。厂商同名版本另记补丁集。
 
 | 要回答的问题 | 从哪里读 |
 | --- | --- |

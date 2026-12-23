@@ -2,7 +2,7 @@
 
 > 全书七篇 137 章，第六篇另含一篇现实网络专题，均已完成 V0.3 技术原理扩写。书稿状态见各页页首，实验验证状态见[实验索引](labs/README.md)。
 
-[项目首页](README.md) · [编写规范](docs/writing-guide.md) · [版本基线](docs/version-baseline.md)
+[项目首页](README.md) · [编写规范](docs/writing-guide.md)
 
 - [第一篇：Linux 网络基础与实验方法](part01-fundamentals/README.md)
   - [第 1 章 Linux 网络全景与全书学习路线](part01-fundamentals/01-linux-network-overview.md)

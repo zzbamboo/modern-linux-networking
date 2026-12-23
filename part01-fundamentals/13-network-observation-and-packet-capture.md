@@ -121,6 +121,6 @@ sudo ip netns exec mln-b tcpdump -i mln-b0 -nn -e -vv -s 0 'tcp port 39004'
 
 - [packet(7)](https://man7.org/linux/man-pages/man7/packet.7.html)、[tcpdump(8)](https://man7.org/linux/man-pages/man8/tcpdump.8.html)、iproute2 `v6.1.0` [ss(8)](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/tree/man/man8/ss.8?h=v6.1.0)。
 - [Linux 6.1 分段卸载](https://docs.kernel.org/6.1/networking/segmentation-offloads.html)、[Wireshark 校验和说明](https://www.wireshark.org/docs/wsug_html_chunked/ChAdvChecksums.html)、[RFC 9293](https://www.rfc-editor.org/rfc/rfc9293.html)。
-- 2026-12-18 补查 libpcap 的方向、截取长度与[捕获统计](https://www.tcpdump.org/manpages/pcap_stats.3pcap.html)。在线工具手册和实验实际安装版本分开记录，见[版本基线](../docs/version-baseline.md)。
+- 2026-12-18 补查 libpcap 的方向、截取长度与[捕获统计](https://www.tcpdump.org/manpages/pcap_stats.3pcap.html)。在线工具手册版本见[项目资料](../references/projects.md)，实验实际安装版本在对应实验中记录。
 
 [全书目录](../SUMMARY.md) · [本篇说明](README.md) · [上一章](12-netlink-fundamentals.md) · [下一章](14-packet-path-overview.md)
