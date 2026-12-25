@@ -1,52 +1,35 @@
-import { readFileSync } from 'node:fs'
-import { posix } from 'node:path'
+import { copyFileSync } from 'node:fs'
+import { join, posix } from 'node:path'
 import { defineConfig } from 'vitepress'
+import { bookSidebar } from './sidebar.mjs'
 
 const repository = 'https://github.com/zzbamboo/modern-linux-networking'
-
-function pageLink(path) {
-  return `/${path.replace(/(^|\/)README\.md$/, '$1index.md')}`
-    .replace(/\.md$/, '.html')
-    .replace(/index\.html$/, '')
-}
-
-// SUMMARY.md 是章序的唯一维护入口，网站侧栏直接读取同一份目录。
-function bookSidebar() {
-  const summary = readFileSync(new URL('../SUMMARY.md', import.meta.url), 'utf8')
-  const sidebar = []
-  let group
-
-  for (const line of summary.split('\n')) {
-    const entry = /^(  )?- \[([^\]]+)\]\(([^)]+\.md)\)$/.exec(line)
-    if (!entry) continue
-
-    const [, nested, label, path] = entry
-    const item = { text: label.replace(/`/g, ''), link: pageLink(path) }
-    if (nested) {
-      group.items ??= []
-      group.collapsed = true
-      group.items.push(item)
-    } else {
-      group = item
-      sidebar.push(group)
-    }
-  }
-
-  return sidebar
-}
 
 export default defineConfig({
   lang: 'zh-CN',
   title: '现代 Linux 网络',
-  description: '基于 Linux 6.1.194 的网络原理、源码、实验与路由器开发知识笔记',
+  description: '计算机网络协议、Linux 网络子系统、内核源码分析与可复现的网络实验。源码版本为 Linux 6.1.194。',
   // 自定义域名 https://net.zhumouren.cn/ 使用域名根路径。
   base: '/',
   lastUpdated: true,
-  // 本地下载的第三方源码可能包含 Markdown，不作为书稿页面构建。
-  srcExclude: ['downloads/**'],
+  srcExclude: ['AGENTS.md', 'downloads/**', 'assets/**', 'labs/**', 'examples/**', 'scripts/**'],
 
   // 保留 GitHub 使用的 README.md，构建时映射为网站目录首页。
-  rewrites: (path) => path.replace(/(^|\/)README\.md$/, '$1index.md'),
+  rewrites: path => path.replace(/(^|\/)README\.md$/, '$1index.md'),
+  buildEnd({ root, outDir }) {
+    copyFileSync(join(root, 'CNAME'), join(outDir, 'CNAME'))
+  },
+  vite: {
+    server: { watch: { ignored: ['**/downloads/**'] } },
+    plugins: [{
+      name: 'book-summary',
+      apply: 'serve',
+      // 目录也是站点配置的输入，修改时让 VitePress 重新加载导航。
+      configureServer({ config }) {
+        config.vitepress.configDeps.push(posix.join(config.vitepress.srcDir, 'SUMMARY.md'))
+      },
+    }],
+  },
 
   markdown: {
     config(md) {
@@ -81,7 +64,7 @@ export default defineConfig({
     nav: [
       { text: '首页', link: '/' },
       { text: '全书目录', link: '/SUMMARY' },
-      { text: '部署说明', link: '/docs/site-deployment' },
+      { text: '部署说明', link: '/#网站预览与发布' },
     ],
     sidebar: bookSidebar(),
     socialLinks: [{ icon: 'github', link: repository }],
